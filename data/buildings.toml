@@ -1,0 +1,344 @@
+# Tipos de edificio. El identificador de cada tipo es su posición en la lista.
+# size_tiles: lado de la huella (bloquea esas casillas desde que se colocan los cimientos).
+# cost: se cobra al colocar. build_ticks: ticks de trabajo de un aldeano; n aldeanos
+#   construyen n veces más rápido.
+# accepts: recursos que se pueden descargar aquí (almacén).
+# population: plazas de población que aporta cuando está terminado.
+# trains: unidades que produce (nombres de units.toml).
+# farm_food: si es mayor que 0, es una granja: al terminarse la cultiva su dueño y da
+#   esa comida; al agotarse desaparece (hay que construir otra).
+# material: "madera" o "piedra". Sin armas de asedio no se daña un edificio: se le
+#   prende fuego. La madera arde hasta caer; en la piedra el fuego consume tejado e
+#   interior y el edificio queda quemado (inutilizado) hasta repararlo; solo el
+#   asedio la derriba.
+# requires: edificios (terminados) que hay que tener para poder colocarlo.
+# supplies: abastece; las tropas propias a su alrededor reponen víveres y munición
+#   (engine.toml, [supply]): el centro urbano, el molino (grano) y el cuartel.
+# store_capacity: campamento de campaña: abastece desde su propio almacén (esta
+#   capacidad), que llenan los convoyes, no desde el del jugador (0 = no lo es). Lo
+#   que entrena también lo paga ese almacén. store_target: lo que los convoyes
+#   procuran tener en él (cada viaje lleva lo que falta).
+# beds: puesto médico (0 = no lo es): camas; nurses: enfermeros (aldeanos) que admite;
+#   care_percent: calidad de los cuidados (% del ritmo base de engine.toml [medicine]);
+#   heal_to_percent: hasta qué % de la vida cura (lo que queda, si es leve, sana solo).
+# sight_tiles: vista del edificio (niebla de guerra): el centro urbano y el
+#   campamento vigilan lejos; una casa, poco.
+# vital: quien tuvo alguno terminado pierde la partida cuando ya no le queda ninguno
+#   terminado (los que estén en obra no cuentan).
+# armor: armadura { cuerpo, proyectil }; class: clase de armadura (de units.toml).
+# color: RGB provisional; el dueño se indica con el color del jugador.
+#
+# Valores de diseño propios, a ajustar jugando.
+
+[[building]]
+name = "centro_urbano"
+size_tiles = 3
+cost = { madera = 275, piedra = 100 }
+build_ticks = 3000
+hp = 2400
+accepts = ["comida", "madera", "piedra", "oro", "hierro"]
+population = 5
+armor = { cuerpo = 20, proyectil = 8 }
+class = "edificio"
+trains = ["aldeano", "acemila", "carreta"]
+requires = []
+farm_food = 0
+vital = true
+supplies = true
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 8
+material = "piedra"
+color = [196, 176, 140]
+
+[[building]]
+name = "casa"
+size_tiles = 2
+cost = { madera = 30 }
+build_ticks = 500
+hp = 550
+accepts = []
+population = 5
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = []
+requires = []
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 3
+material = "madera"
+color = [176, 132, 96]
+
+[[building]]
+name = "aserradero"
+size_tiles = 2
+cost = { madera = 100 }
+build_ticks = 700
+hp = 600
+accepts = ["madera"]
+population = 0
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = []
+requires = []
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 4
+material = "madera"
+color = [120, 92, 60]
+
+[[building]]
+name = "campamento_minero"
+size_tiles = 2
+cost = { madera = 100 }
+build_ticks = 700
+hp = 600
+accepts = ["piedra", "oro", "hierro"]
+population = 0
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = []
+requires = []
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 4
+material = "madera"
+color = [132, 132, 140]
+
+[[building]]
+name = "molino"
+size_tiles = 2
+cost = { madera = 100 }
+build_ticks = 700
+hp = 600
+accepts = ["comida"]
+population = 0
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = []
+requires = []
+farm_food = 0
+vital = false
+supplies = true
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 4
+material = "madera"
+color = [206, 184, 110]
+
+[[building]]
+name = "cuartel"
+size_tiles = 3
+cost = { madera = 175 }
+build_ticks = 1000
+hp = 1200
+accepts = []
+population = 0
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero"]
+requires = []
+farm_food = 0
+vital = false
+supplies = true
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 6
+material = "madera"
+color = [150, 70, 60]
+
+[[building]]
+name = "granja"
+size_tiles = 2
+cost = { madera = 60 }
+build_ticks = 300
+hp = 200
+accepts = []
+population = 0
+armor = { cuerpo = 0, proyectil = 0 }
+class = "edificio"
+trains = []
+requires = []
+farm_food = 250
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 2
+material = "madera"
+color = [214, 190, 92]
+
+# Carpinteros que construyen arietes. Exige un cuartel: sin tropas que los protejan,
+# los ingenios de asedio no sirven de nada.
+[[building]]
+name = "taller_asedio"
+size_tiles = 3
+cost = { madera = 200 }
+build_ticks = 1000
+hp = 900
+accepts = []
+population = 0
+armor = { cuerpo = 3, proyectil = 8 }
+class = "edificio"
+trains = ["ariete", "zapador"]
+requires = ["cuartel"]
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 5
+material = "madera"
+color = [120, 96, 64]
+
+# Campamento de campaña: almacén avanzado de madera. Abastece a las tropas de
+# alrededor con lo que le traen los convoyes (clic derecho con acémilas o carretas).
+# Allí se monta el trabuquete, con madera y hierro traídos en convoy. Objetivo
+# prioritario del enemigo: arde como cualquier edificio de madera.
+[[building]]
+name = "campamento"
+size_tiles = 2
+cost = { madera = 120 }
+build_ticks = 600
+hp = 500
+accepts = []
+population = 0
+armor = { cuerpo = 2, proyectil = 6 }
+class = "edificio"
+trains = ["trabuquete"]
+requires = ["cuartel"]
+farm_food = 0
+vital = false
+supplies = true
+store_capacity = 300
+store_target = { comida = 150, madera = 120, hierro = 30 }
+beds = 0
+nurses = 0
+care_percent = 0
+heal_to_percent = 0
+sight_tiles = 7
+material = "madera"
+color = [168, 140, 84]
+
+# Sanidad. Un herido no vuelve solo al combate: hay que llevarlo a un puesto médico.
+# Los cirujanos de la época trataban sobre todo heridas de filo y extraían flechas;
+# los hospitales de las órdenes acogían a enfermos y heridos. Tres escalones:
+# - puesto de socorro: tienda de barbero cirujano junto al frente; pocas camas y solo
+#   estabiliza (hasta el 70 %: lo que queda es leve y sana solo).
+# - hospital de campaña: tiendas y carros detrás de las líneas; cura del todo.
+# - hospital: de piedra, como los de las órdenes; muchas camas y mejores cuidados.
+[[building]]
+name = "puesto_socorro"
+size_tiles = 2
+cost = { madera = 60 }
+build_ticks = 300
+hp = 250
+accepts = []
+population = 0
+armor = { cuerpo = 1, proyectil = 4 }
+class = "edificio"
+trains = []
+requires = ["cuartel"]
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 4
+nurses = 1
+care_percent = 70
+heal_to_percent = 70
+sight_tiles = 4
+material = "madera"
+color = [220, 220, 210]
+
+[[building]]
+name = "hospital_campana"
+size_tiles = 3
+cost = { madera = 150 }
+build_ticks = 700
+hp = 500
+accepts = []
+population = 0
+armor = { cuerpo = 2, proyectil = 6 }
+class = "edificio"
+trains = ["cirujano"]
+requires = ["cuartel"]
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 10
+nurses = 3
+care_percent = 100
+heal_to_percent = 100
+sight_tiles = 4
+material = "madera"
+color = [235, 235, 225]
+
+[[building]]
+name = "hospital"
+size_tiles = 3
+cost = { madera = 100, piedra = 150 }
+build_ticks = 1500
+hp = 1500
+accepts = []
+population = 0
+armor = { cuerpo = 15, proyectil = 8 }
+class = "edificio"
+trains = ["cirujano"]
+requires = []
+farm_food = 0
+vital = false
+supplies = false
+store_capacity = 0
+store_target = {}
+beds = 20
+nurses = 6
+care_percent = 150
+heal_to_percent = 100
+sight_tiles = 5
+material = "piedra"
+color = [240, 240, 240]
