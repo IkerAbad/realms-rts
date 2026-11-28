@@ -1,7 +1,7 @@
 #pragma once
 
-// Traducción de lo que hay que dibujar (mapa, marcadores, selección) a un lote de
-// sprites. Sin SDL ni GPU: se prueba contando y comprobando instancias.
+// Translation of what has to be drawn (map, markers, selection) into a batch of
+// sprites. No SDL or GPU: it is tested by counting and checking instances.
 
 #include <array>
 #include <cstdint>
@@ -18,43 +18,43 @@
 namespace realms::render {
 
 struct Marker {
-    Vec2 screen_pos;  // centro (sin arte) o pies (con arte), píxeles de pantalla
+    Vec2 screen_pos;  // centre (without art) or feet (with art), screen pixels
     bool selected = false;
     Rgba color{};     // color propio (tipo de unidad); seleccionado usa marker_selected_color
-    Rgba owner{};     // anillo fino del color del jugador (con arte: su tela); alfa 0 = nada
-    Rgba badge{};     // punto pequeño encima (p. ej. lo que lleva un aldeano); alfa 0 = nada
-    std::int32_t health_permille = -1;  // barra de vida encima; -1 = sin barra
-    bool hero = false;                  // anillo de héroe
-    // Arte (F1): tipo de unidad cuya figura se dibuja (-1: disco plano), pose y sentido.
+    Rgba owner{};     // thin ring in the player's colour (with art: their cloth); alpha 0 = nothing
+    Rgba badge{};     // small dot above (e.g. what a villager carries); alpha 0 = nothing
+    std::int32_t health_permille = -1;  // health bar above; -1 = no bar
+    bool hero = false;                  // hero ring
+    // Art (F1): unit type whose figure is drawn (-1: flat disc), pose and facing.
     std::int32_t unit_type = -1;
     Pose pose = Pose::Idle;
     bool mirror = false;               // mira a la izquierda
     Rgba tint{255, 255, 255, 255};     // multiplica la figura (penumbra, recuerdo)
 };
 
-// Objeto estático en el suelo (edificio o nodo de recurso): un rombo del tamaño de su
-// huella y otro interior, más pequeño, con el color del tipo.
+// Static object on the ground (building or resource node): a diamond the size of its
+// footprint and another, smaller one inside, with the colour of the type.
 struct SceneObject {
     sim::TileCoord origin;
     std::int32_t size = 1;
-    Rgba base{};                      // rombo de toda la huella; alfa 0 = sin él
+    Rgba base{};                      // diamond of the whole footprint; alpha 0 = none
     Rgba body{};                      // rombo interior
-    std::int32_t body_percent = 100;  // lado del rombo interior respecto a la huella
-    bool highlighted = false;         // seleccionado: se cubre con hover_tile_color
-    std::int32_t health_permille = -1;  // barra de vida sobre el centro; -1 = sin barra
-    // Arte (F1). Con art_type >= 0 se dibuja el sprite del edificio o del recurso en vez
-    // de los rombos; base y body se ignoran.
+    std::int32_t body_percent = 100;  // side of the inner diamond relative to the footprint
+    bool highlighted = false;         // selected: covered with hover_tile_color
+    std::int32_t health_permille = -1;  // health bar over the centre; -1 = no bar
+    // Art (F1). With art_type >= 0 the sprite of the building or resource is drawn instead
+    // of the diamonds; base and body are ignored.
     enum class Art : std::uint8_t { None, Building, Node };
     Art art = Art::None;
     std::int32_t art_type = -1;
     std::int32_t variant = 0;               // recursos: variante del dibujo
-    Rgba team{};                            // color del dueño para estandartes y lonas
+    Rgba team{};                            // owner's colour for banners and canvas
     Rgba tint{255, 255, 255, 255};          // penumbra, recuerdo, ruina
-    std::int32_t build_permille = 1000;     // en obra: se ve la parte de abajo
+    std::int32_t build_permille = 1000;     // under construction: the lower part shows
     std::int32_t fire_permille = 0;         // llamas y humo
 };
 
-// Casilla teñida para superposiciones de depuración (sectores, campo de flujo).
+// Tinted tile for debug overlays (sectors, flow field).
 struct TileTint {
     sim::TileCoord tile;
     Rgba color;
@@ -69,16 +69,16 @@ struct Scene {
     const sim::TileMap* map = nullptr;
     Camera camera;
     Vec2 screen;
-    std::span<const SceneObject> objects;  // en orden de pintado, bajo los marcadores
-    std::span<const Marker> markers;       // en orden de pintado
+    std::span<const SceneObject> objects;  // in painting order, under the markers
+    std::span<const Marker> markers;       // in painting order
     std::optional<Rect> drag_rect;
     std::optional<sim::TileCoord> hovered_tile;
-    std::span<const TileTint> tile_tints;  // se dibujan sobre el terreno, bajo los marcadores
-    std::span<const Vec2> path_points;     // puntos de ruta en pantalla
-    std::span<const Vec2> projectiles;     // proyectiles en vuelo, en pantalla
-    // Niebla de guerra del jugador que mira (sim::Fog por casilla); vacía = sin niebla.
+    std::span<const TileTint> tile_tints;  // drawn on the terrain, under the markers
+    std::span<const Vec2> path_points;     // waypoints on screen
+    std::span<const Vec2> projectiles;     // projectiles in flight, on screen
+    // Fog of war of the watching player (sim::Fog per tile); empty = no fog.
     std::span<const std::uint8_t> fog;
-    // Reloj de la presentación (segundos) para llamas y humo: no viene de la simulación.
+    // Presentation clock (seconds) for flames and smoke: it does not come from the simulation.
     float time_s = 0.0f;
 };
 
@@ -90,12 +90,12 @@ struct SceneStats {
 
 class SceneBuilder {
 public:
-    // terrain_colors[id] es el color RGB provisional del terreno id.
+    // terrain_colors[id] is the provisional RGB colour of terrain id.
     SceneBuilder(const ViewParams& view, const Atlas& atlas, std::vector<std::array<std::uint8_t, 3>> terrain_colors);
 
     SceneStats build(const Scene& scene, SpriteBatch& out);
 
-    // Color final de una casilla (terreno + sombreado). Público para las pruebas.
+    // Final colour of a tile (terrain + shading). Public for the tests.
     [[nodiscard]] Rgba tile_color(const sim::TileMap& map, sim::TileCoord c);
 
 private:
@@ -130,7 +130,7 @@ private:
     AtlasRegion solid_;
     std::vector<std::array<std::uint8_t, 3>> terrain_colors_;
 
-    // Colores por casilla, recalculados solo cuando cambia el mapa (puntero o revisión).
+    // Colours per tile, recomputed only when the map changes (pointer or revision).
     std::vector<Rgba> tile_colors_;
     const sim::TileMap* cached_map_ = nullptr;
     std::uint32_t cached_revision_ = 0;

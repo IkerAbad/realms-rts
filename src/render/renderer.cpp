@@ -20,8 +20,8 @@ namespace realms::render {
 
 namespace {
 
-// Capacidad inicial del búfer de instancias: 16 384 sprites = 448 KiB. Crece al doble
-// cuando un fotograma la supera (1080p con el mapa entero visible: ~2 200 casillas).
+// Initial capacity of the instance buffer: 16 384 sprites = 448 KiB. It doubles
+// when a frame exceeds it (1080p with the whole map visible: ~2 200 tiles).
 constexpr std::uint32_t kInitialInstanceCapacity = 16'384;
 constexpr float kColorByteMax = 255.0f;
 
@@ -35,7 +35,7 @@ struct ViewUniforms {
 
 SDL_GPUPresentMode choose_present_mode(SDL_GPUDevice* device, SDL_Window* window, bool vsync) {
     if (vsync) {
-        return SDL_GPU_PRESENTMODE_VSYNC;  // soportado siempre, según SDL_gpu.h
+        return SDL_GPU_PRESENTMODE_VSYNC;  // always supported, according to SDL_gpu.h
     }
     if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
         return SDL_GPU_PRESENTMODE_IMMEDIATE;
@@ -46,8 +46,8 @@ SDL_GPUPresentMode choose_present_mode(SDL_GPUDevice* device, SDL_Window* window
     return SDL_GPU_PRESENTMODE_VSYNC;
 }
 
-// Formatos de shader que podemos entregar: SPIR-V siempre; DXIL si el build lo generó
-// (Windows). DXBC se anuncia con DXIL porque el backend de ImGui usa DXBC en D3D12.
+// Shader formats we can provide: SPIR-V always; DXIL if the build generated it
+// (Windows). DXBC is announced with DXIL because the ImGui backend uses DXBC on D3D12.
 SDL_GPUShaderFormat available_shader_formats() {
     SDL_GPUShaderFormat formats = SDL_GPU_SHADERFORMAT_SPIRV;
     if (!shaders::sprite_vert_dxil().empty()) {
@@ -73,7 +73,7 @@ SDL_GPUShader* create_shader(SDL_GPUDevice* device, SDL_GPUShaderStage stage, st
         info.code = dxil.data();
         info.code_size = dxil.size();
     } else {
-        SDL_SetError("el backend no acepta ninguno de los formatos de shader compilados");
+        SDL_SetError("the backend accepts none of the compiled shader formats");
         return nullptr;
     }
     return SDL_CreateGPUShader(device, &info);
@@ -87,9 +87,9 @@ std::expected<std::unique_ptr<Renderer>, std::string> Renderer::create(const Ren
 #else
     constexpr bool debug_mode = true;
 #endif
-    // Primero el backend que elija SDL (Direct3D 12 en Windows); si no arranca, Vulkan,
-    // que también existe en casi todas las GPU de Windows. Así un fallo de un backend
-    // en una máquina concreta no deja el juego sin abrir.
+    // First the backend SDL chooses (Direct3D 12 on Windows); if it does not start, Vulkan,
+    // which also exists on almost every Windows GPU. That way a failure of one backend
+    // on a particular machine does not leave the game unable to open.
     std::string first_error;
     for (const char* driver : {static_cast<const char*>(nullptr), "vulkan"}) {
         SDL_GPUDevice* device = SDL_CreateGPUDevice(available_shader_formats(), debug_mode, driver);
@@ -100,14 +100,14 @@ std::expected<std::unique_ptr<Renderer>, std::string> Renderer::create(const Ren
             continue;
         }
         const std::string name = SDL_GetGPUDeviceDriver(device);
-        // Desde aquí el destructor libera lo que se haya creado.
+        // From here on the destructor frees whatever has been created.
         std::unique_ptr<Renderer> renderer(new Renderer(desc.window, device, desc, build_atlas(desc.view, desc.art != nullptr ? *desc.art : ArtSpec{})));
         if (auto ok = renderer->init_gpu_resources(desc.vsync); !ok) {
             const std::string error = std::format("{} ({})", ok.error(), name);
             first_error = first_error.empty() ? error : first_error;
             spdlog::warn("Render con {} no disponible: {}", name, error);
             if (driver != nullptr || name == "vulkan") {
-                break;  // ya era Vulkan: no hay más que probar
+                break;  // it was already Vulkan: there is nothing more to try
             }
             continue;
         }
@@ -192,7 +192,7 @@ std::expected<void, std::string> Renderer::init_gpu_resources(bool vsync) {
         return ok;
     }
     SDL_GPUSamplerCreateInfo sampler_info{};
-    // Muestreo al texel más cercano: los sprites se dibujan a escala 1:1.
+    // Nearest-texel sampling: sprites are drawn at 1:1 scale.
     sampler_info.min_filter = SDL_GPU_FILTER_NEAREST;
     sampler_info.mag_filter = SDL_GPU_FILTER_NEAREST;
     sampler_info.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
@@ -204,7 +204,7 @@ std::expected<void, std::string> Renderer::init_gpu_resources(bool vsync) {
         return std::unexpected(std::format("SDL_CreateGPUSampler: {}", SDL_GetError()));
     }
     if (!ensure_instance_capacity(kInitialInstanceCapacity)) {
-        return std::unexpected(std::format("búfer de instancias: {}", SDL_GetError()));
+        return std::unexpected(std::format("instance buffer: {}", SDL_GetError()));
     }
 
     // --- ImGui -----------------------------------------------------------------
@@ -213,7 +213,7 @@ std::expected<void, std::string> Renderer::init_gpu_resources(bool vsync) {
     imgui_ready_ = true;
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.IniFilename = nullptr;  // sin imgui.ini junto al ejecutable
+    io.IniFilename = nullptr;  // no imgui.ini next to the executable
     ImGui::StyleColorsDark();
     const float scale = SDL_GetWindowDisplayScale(window_);
     ImGuiStyle& style = ImGui::GetStyle();
@@ -380,12 +380,12 @@ void Renderer::end_frame() {
 
     auto count = static_cast<std::uint32_t>(batch_.size());
     if (count > 0 && !ensure_instance_capacity(count)) {
-        count = 0;  // sin memoria de GPU: se dibuja solo la interfaz
+        count = 0;  // out of GPU memory: only the interface is drawn
     }
     sprites_last_frame_ = count;
     if (count > 0) {
         const std::uint32_t bytes = count * static_cast<std::uint32_t>(sizeof(SpriteInstance));
-        // cycle = true: si la GPU aún lee el búfer del fotograma anterior, SDL da otro.
+        // cycle = true: if the GPU is still reading the previous frame's buffer, SDL gives another.
         void* mapped = SDL_MapGPUTransferBuffer(device_, instance_transfer_, true);
         if (mapped != nullptr) {
             std::memcpy(mapped, batch_.instances().data(), bytes);
@@ -424,7 +424,7 @@ void Renderer::end_frame() {
             SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
             const SDL_GPUTextureSamplerBinding tex{atlas_texture_, sampler_};
             SDL_BindGPUFragmentSamplers(pass, 0, &tex, 1);
-            // 6 vértices por quad; una instancia por sprite: una sola llamada de dibujo.
+            // 6 vertices per quad; one instance per sprite: a single draw call.
             SDL_DrawGPUPrimitives(pass, 6, count, 0, 0);
         }
         ImGui_ImplSDLGPU3_RenderDrawData(draw_data, cmd, pass);

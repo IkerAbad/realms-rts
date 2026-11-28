@@ -1,6 +1,6 @@
 #pragma once
 
-// Macros de perfilado. Sin REALMS_TRACY se reducen a nada: coste cero en el binario.
+// Profiling macros. Without REALMS_TRACY they reduce to nothing: zero cost in the binary.
 
 #if defined(REALMS_TRACY)
 #include <tracy/Tracy.hpp>

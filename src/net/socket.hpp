@@ -1,9 +1,9 @@
 #pragma once
 
-// Sockets TCP propios, sin dependencias (POSIX o Winsock). Todo es no bloqueante: el
-// bucle del juego llama a pump() y espera como mucho lo que pida a wait(). Los mensajes
-// viajan en tramas: u32 longitud en little-endian + bytes. Esta capa no sabe nada de la
-// simulación; el protocolo de turnos está en game/lockstep.
+// Own TCP sockets, without dependencies (POSIX or Winsock). Everything is non-blocking: the
+// game loop calls pump() and waits at most as long as it asks wait() to. Messages
+// travel in frames: u32 length in little-endian + bytes. This layer knows nothing about the
+// simulation; the turn protocol is in game/lockstep.
 
 #include <cstdint>
 #include <expected>
@@ -15,7 +15,7 @@
 
 namespace realms::net {
 
-// Descriptor del sistema; el tipo concreto (int o SOCKET) queda en socket.cpp.
+// System descriptor; the concrete type (int or SOCKET) stays in socket.cpp.
 class Socket {
 public:
     using Handle = std::int64_t;
@@ -37,22 +37,22 @@ private:
     Handle h_ = kInvalid;
 };
 
-// Conexión con tramas. send() solo encola; pump() envía lo que acepte el sistema y lee
-// lo que haya llegado. Un error o el cierre del otro lado la dejan cerrada con el motivo.
+// Connection with frames. send() only queues; pump() sends what the system accepts and reads
+// whatever has arrived. An error or the other side closing leaves it closed with the reason.
 class Connection {
 public:
     Connection(Socket socket, std::uint32_t max_frame_bytes);
 
-    // Empieza a conectar sin esperar: pump() termina la conexión cuando el otro acepta
-    // (connecting() deja de ser cierto) o la cierra con el motivo si la rechaza. Lo
-    // que se envíe antes sale al conectar.
+    // Starts connecting without waiting: pump() completes the connection when the other side accepts
+    // (connecting() stops being true) or closes it with the reason if it refuses. Whatever
+    // is sent before goes out on connecting.
     static std::expected<Connection, std::string> start_connect(std::string_view host, std::uint16_t port,
                                                                 std::uint32_t max_frame_bytes);
 
     void send(std::span<const std::uint8_t> frame);
-    // Falso si la conexión está cerrada (por error, por el otro lado o por close()).
+    // False if the connection is closed (by an error, by the other side or by close()).
     bool pump();
-    // Siguiente trama completa recibida, si la hay.
+    // Next complete frame received, if any.
     std::optional<std::vector<std::uint8_t>> receive();
     void close(std::string reason);
 
@@ -76,10 +76,10 @@ private:
 
 class Listener {
 public:
-    // Escucha en todas las interfaces. Con port 0, el sistema elige uno libre (pruebas).
+    // Listens on all interfaces. With port 0, the system picks a free one (tests).
     static std::expected<Listener, std::string> listen(std::uint16_t port);
 
-    // Una conexión pendiente, si la hay (no espera).
+    // A pending connection, if any (it does not wait).
     std::optional<Socket> accept();
     [[nodiscard]] std::uint16_t port() const noexcept { return port_; }
     [[nodiscard]] Socket::Handle handle() const noexcept { return socket_.handle(); }
@@ -89,8 +89,8 @@ private:
     std::uint16_t port_ = 0;
 };
 
-// Espera hasta timeout_ms a que alguno de estos descriptores tenga algo que leer (o que
-// escribir, si want_write). Vuelve antes si pasa algo.
+// Waits up to timeout_ms for one of these descriptors to have something to read (or to
+// write, if want_write). Returns earlier if something happens.
 void wait(std::span<const Socket::Handle> read, std::span<const Socket::Handle> write, std::int32_t timeout_ms);
 
 }  // namespace realms::net

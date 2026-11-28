@@ -12,8 +12,8 @@ namespace realms::render {
 namespace {
 
 constexpr std::int32_t kPercent = 100;
-// El anillo de selección se dibuja algo mayor que el disco para rodearlo; el del dueño,
-// justo por fuera del disco. El punto de estado es un disco a media escala.
+// The selection ring is drawn somewhat larger than the disc to surround it; the owner's,
+// just outside the disc. The status dot is a disc at half scale.
 constexpr float kRingScale = 1.6f;
 constexpr float kOwnerRingScale = 1.25f;
 constexpr float kBadgeScale = 0.5f;
@@ -23,7 +23,7 @@ constexpr float kOpaqueF = 255.0f;
 constexpr std::int32_t kPermille = 1000;
 constexpr float kMsPerSecond = 1000.0f;
 
-// Producto de dos colores (cada canal en 0-255).
+// Product of two colours (each channel in 0-255).
 Rgba modulate(Rgba a, Rgba b) noexcept {
     Rgba out{};
     for (std::size_t i = 0; i < 4; ++i) {
@@ -32,8 +32,8 @@ Rgba modulate(Rgba a, Rgba b) noexcept {
     return out;
 }
 
-// Mezcla entera de las coordenadas de una casilla: variante estable del terreno y de
-// los árboles (siempre la misma para la misma casilla).
+// Integer mix of the coordinates of a tile: a stable variant of the terrain and of
+// the trees (always the same for the same tile).
 std::uint32_t tile_hash(std::int32_t x, std::int32_t y) noexcept {
     auto h = static_cast<std::uint32_t>(x) * 0x9E3779B1U ^ static_cast<std::uint32_t>(y) * 0x85EBCA77U;
     h ^= h >> 15U;
@@ -79,8 +79,8 @@ void SceneBuilder::refresh_tile_colors(const sim::TileMap& map) {
         for (std::int32_t x = 0; x < map.width(); ++x) {
             const sim::TileCoord c{x, y};
             const std::int32_t level = map.elevation(c);
-            // La casilla (x-1, y-1) queda justo detrás en pantalla: si esta es más alta,
-            // su cara mira a la luz y se aclara; si es más baja, queda en sombra.
+            // Tile (x-1, y-1) is just behind on screen: if this one is higher,
+            // its face looks towards the light and brightens; if it is lower, it is in shadow.
             const sim::TileCoord behind{x - 1, y - 1};
             const std::int32_t step = map.contains(behind) ? level - map.elevation(behind) : 0;
             const std::int32_t percent =
@@ -123,14 +123,14 @@ void SceneBuilder::add_sprite(const Sprite& sprite, Vec2 at, Rgba color, bool mi
     float top = at.y - sprite.anchor.y;
     float height = h;
     if (visible_fraction < 1.0f) {
-        // Solo la parte de abajo (obra): se recortan filas por arriba.
+        // Only the lower part (under construction): rows are cropped from the top.
         const float hidden = h * (1.0f - visible_fraction);
         shown.v0 = static_cast<std::uint16_t>(r.v0 + static_cast<float>(r.v1 - r.v0) * (1.0f - visible_fraction));
         top += hidden;
         height -= hidden;
     }
     if (mirror) {
-        // Espejo: el quad de ancho negativo invierte la imagen alrededor del ancla.
+        // Mirror: a quad of negative width flips the image around the anchor.
         out.add({at.x + sprite.anchor.x, top}, {-w, height}, shown, color);
     } else {
         out.add({at.x - sprite.anchor.x, top}, {w, height}, shown, color);
@@ -152,7 +152,7 @@ void SceneBuilder::draw_flat_object(const Scene& scene, const SceneObject& o, Sp
     const Vec2 top_left =
         scene.camera.world_to_screen(proj_.tile_top(o.origin.x, o.origin.y)) + Vec2{-proj_.half_width() * n, 0.0f};
     if (o.art != SceneObject::Art::None && o.art_type >= 0) {
-        // Campo o camino: el sprite a ras de suelo, debajo de todo lo que tiene altura.
+        // Field or road: the sprite at ground level, under everything that has height.
         const SpritePair& sp = atlas_->buildings[static_cast<std::size_t>(o.art_type)];
         const Vec2 center = top_left + size * 0.5f;
         if (o.highlighted) {
@@ -190,7 +190,7 @@ void SceneBuilder::draw_fire(const Scene& scene, const SceneObject& o, Vec2 cent
     const float hh = proj_.half_height() * n * 0.6f;
     for (std::int32_t i = 0; i < count; ++i) {
         const std::uint32_t h = tile_hash(o.origin.x * 31 + i, o.origin.y * 17 - i);
-        // Punto al azar (fijo) dentro del rombo de la huella, algo elevado.
+        // Random (fixed) point inside the footprint's diamond, somewhat raised.
         const float u = static_cast<float>(h & 0xFFU) / kOpaqueF * 2.0f - 1.0f;
         const float v = static_cast<float>((h >> 8U) & 0xFFU) / kOpaqueF * 2.0f - 1.0f;
         const Vec2 at = center + Vec2{(u - v) * hw * 0.5f, (u + v) * hh * 0.5f - static_cast<float>(view_.tile_height_px) * 0.4f};
@@ -199,7 +199,7 @@ void SceneBuilder::draw_fire(const Scene& scene, const SceneObject& o, Vec2 cent
                            frames;
         add_sprite(atlas_->flames[static_cast<std::size_t>(frame)], at, {kOpaque, kOpaque, kOpaque, kOpaque},
                    ((h >> 4U) & 1U) != 0, out);
-        // Humo: bocanadas que suben, crecen y se deshacen, desfasadas entre sí.
+        // Smoke: puffs that rise, grow and dissolve, out of phase with each other.
         constexpr int kPuffs = 3;
         for (int k = 0; k < kPuffs; ++k) {
             const float phase = fract(scene.time_s * kMsPerSecond / static_cast<float>(view_.smoke_period_ms) +
@@ -219,7 +219,7 @@ void SceneBuilder::draw_fire(const Scene& scene, const SceneObject& o, Vec2 cent
 
 void SceneBuilder::draw_art_object(const Scene& scene, const SceneObject& o, SpriteBatch& out) {
     const auto n = static_cast<float>(o.size);
-    // Centro de la huella en pantalla.
+    // Centre of the footprint on screen.
     const Vec2 center = scene.camera.world_to_screen(proj_.tile_to_world(
         {static_cast<float>(o.origin.x) + n * 0.5f, static_cast<float>(o.origin.y) + n * 0.5f}));
     if (o.art == SceneObject::Art::Node) {
@@ -291,7 +291,7 @@ void SceneBuilder::draw_marker(const Marker& m, SpriteBatch& out) {
         out.add(m.screen_pos - ring_size * 0.5f, ring_size, ring_, view_.marker_selected_color);
     }
     if (m.badge[3] != 0) {
-        // Encima del disco, algo a la derecha.
+        // Above the disc, a little to the right.
         const Vec2 at = m.screen_pos + Vec2{disc_size.x * 0.5f, -disc_size.y * 0.5f};
         out.add(at - badge_size * 0.5f, badge_size, disc_, m.badge);
     }
@@ -349,9 +349,9 @@ SceneStats SceneBuilder::build(const Scene& scene, SpriteBatch& out) {
         }
     }
 
-    // Lo que está a ras de suelo (rombos planos, campos, caminos) va primero; lo que tiene
-    // altura (edificios, árboles, figuras) se ordena de atrás hacia delante por la y en
-    // pantalla de su punto más adelantado, para que lo de delante tape a lo de detrás.
+    // Whatever is at ground level (flat diamonds, fields, roads) goes first; whatever has
+    // height (buildings, trees, figures) is sorted from back to front by the screen y
+    // of its frontmost point, so what is in front covers what is behind.
     drawables_.clear();
     for (std::size_t i = 0; i < scene.objects.size(); ++i) {
         const SceneObject& o = scene.objects[i];
@@ -359,7 +359,7 @@ SceneStats SceneBuilder::build(const Scene& scene, SpriteBatch& out) {
         const Vec2 top_left =
             scene.camera.world_to_screen(proj_.tile_top(o.origin.x, o.origin.y)) + Vec2{-proj_.half_width() * n, 0.0f};
         const Vec2 size = tile_size * n;
-        // Recorte generoso: los sprites altos asoman por encima de su huella.
+        // Generous crop: tall sprites stick out above their footprint.
         const float tall = size.y * 2.0f + static_cast<float>(view_.tile_height_px) * 4.0f;
         if (top_left.x > scene.screen.x || top_left.y - tall > scene.screen.y || top_left.x + size.x < 0.0f ||
             top_left.y + size.y < 0.0f) {
@@ -376,7 +376,7 @@ SceneStats SceneBuilder::build(const Scene& scene, SpriteBatch& out) {
     const Vec2 ring_size = disc_size * kRingScale;
     for (std::size_t i = 0; i < scene.markers.size(); ++i) {
         const Marker& m = scene.markers[i];
-        // Recorte: fuera de pantalla (con el margen de la figura) no se dibuja.
+        // Crop: off screen (with the figure's margin) nothing is drawn.
         const float above = m.unit_type >= 0 ? static_cast<float>(view_.tile_height_px) * 2.0f : ring_size.y;
         if (m.screen_pos.x < -ring_size.x * 2.0f || m.screen_pos.y < -ring_size.y ||
             m.screen_pos.x > scene.screen.x + ring_size.x * 2.0f || m.screen_pos.y > scene.screen.y + above) {
@@ -393,18 +393,18 @@ SceneStats SceneBuilder::build(const Scene& scene, SpriteBatch& out) {
             draw_art_object(scene, scene.objects[d.index], out);
         }
     }
-    // Barras de vida por encima de todo.
+    // Health bars above everything.
     for (const Bar& b : bars_) {
         add_health_bar(b.center_top, b.permille, out);
     }
 
-    // Proyectiles: puntos a un cuarto del disco.
+    // Projectiles: dots a quarter of the disc.
     const Vec2 shot_size = disc_size * 0.25f;
     for (const Vec2& p : scene.projectiles) {
         out.add(p - shot_size * 0.5f, shot_size, disc_, view_.projectile_color);
     }
 
-    // Puntos de ruta: discos a la mitad de tamaño.
+    // Waypoints: discs at half size.
     const Vec2 dot_size = disc_size * 0.5f;
     for (const Vec2& p : scene.path_points) {
         out.add(p - dot_size * 0.5f, dot_size, disc_, view_.marker_selected_color);
