@@ -1,19 +1,19 @@
 #pragma once
 
-// La estación de campaña (H2). Las guerras de antes se hacían en buen tiempo: «In
-// premodern times, campaigns were usually interrupted during the winter season», y en
-// Europa la campaña iba «between the planting (late spring) and harvest times (late
-// autumn)» (Wikipedia, «Military campaign»). Cada estación cambia, en tanto por ciento:
-//   - farm_percent: el ritmo de la cosecha en las granjas (0: no hay nada que cosechar);
-//   - forage_percent: lo que da el bosque a la tropa que forrajea (0: nada);
-//   - march_percent: la velocidad de marcha (lluvia y barro);
-//   - ration_percent: lo que come la tropa (125: un 25 % más, por el frío).
-// Las cifras son de diseño (data/config/engine.toml, [[season.kind]]). El verano es la
-// estación de campaña y va al 100 % en todo: con él, el juego es el de siempre.
+// The campaign season (H2). Wars of the past were fought in good weather: "In
+// premodern times, campaigns were usually interrupted during the winter season", and in
+// Europe the campaign ran "between the planting (late spring) and harvest times (late
+// autumn)" (Wikipedia, "Military campaign"). Each season changes, as a percentage:
+//   - farm_percent: the harvest rate on farms (0: there is nothing to harvest);
+//   - forage_percent: what the forest gives to troops foraging (0: nothing);
+//   - march_percent: marching speed (rain and mud);
+//   - ration_percent: what the troops eat (125: 25 % more, because of the cold).
+// The figures are design values (data/config/engine.toml, [[season.kind]]). Summer is the
+// campaign season and is at 100 % in everything: with it, the game is the usual one.
 //
-// Un día de juego dura 18 minutos, así que una partida cubre dos o tres días: por
-// omisión la estación no cambia (season_ticks = 0) y la fija el escenario o el capítulo.
-// Con season_ticks > 0, cambia cada tantos ticks: primavera, verano, otoño, invierno.
+// A game day lasts 18 minutes, so a match covers two or three days: by
+// default the season does not change (season_ticks = 0) and the scenario or chapter sets it.
+// With season_ticks > 0, it changes every so many ticks: spring, summer, autumn, winter.
 
 #include <array>
 #include <cstddef>
@@ -23,7 +23,7 @@
 
 namespace realms::sim {
 
-inline constexpr std::size_t kSeasonCount = 4;  // primavera, verano, otoño, invierno, en ese orden
+inline constexpr std::size_t kSeasonCount = 4;  // spring, summer, autumn, winter, in that order
 inline constexpr std::uint8_t kSummer = 1;
 
 struct SeasonEffects {
@@ -34,12 +34,12 @@ struct SeasonEffects {
 };
 
 struct SeasonParams {
-    std::array<SeasonEffects, kSeasonCount> seasons{};  // todas al 100 %: sin efecto
-    std::uint8_t start = kSummer;  // con qué estación empieza la partida
+    std::array<SeasonEffects, kSeasonCount> seasons{};  // all at 100 %: no effect
+    std::uint8_t start = kSummer;  // which season the match starts in
     Tick season_ticks = 0;         // 0: no cambia
 };
 
-// Estación en el tick dado (índice en seasons).
+// Season at the given tick (index in seasons).
 [[nodiscard]] inline std::uint8_t season_at(const SeasonParams& p, Tick tick) noexcept {
     const Tick passed = p.season_ticks > 0 ? tick / p.season_ticks : 0;
     return static_cast<std::uint8_t>((p.start + passed) % kSeasonCount);

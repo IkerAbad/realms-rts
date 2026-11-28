@@ -1,7 +1,7 @@
 #pragma once
 
-// Generación determinista de mapas: ruido de valor en dos octavas, todo en enteros.
-// Misma semilla y mismos parámetros dan el mismo mapa en cualquier plataforma.
+// Deterministic map generation: value noise in two octaves, all in integers.
+// The same seed and the same parameters give the same map on any platform.
 
 #include <cstdint>
 #include <vector>
@@ -10,30 +10,30 @@
 
 namespace realms::sim {
 
-// Elevación normalizada del generador: [0, kElevationRange).
+// Normalised elevation of the generator: [0, kElevationRange).
 inline constexpr std::int32_t kElevationRange = 65536;
 
-// Las casillas con elevación < max_elevation (y >= la banda anterior) reciben este terreno.
+// Tiles with elevation < max_elevation (and >= the previous band) get this terrain.
 struct TerrainBand {
     std::int32_t max_elevation = 0;
     TerrainId terrain = 0;
 };
 
-// Ríos (F3): de un borde al opuesto, con meandros, lejos de los puntos keep_dry y con
-// vados (agua somera que se puede cruzar) repartidos a lo largo. Con count = 0 no se
-// toca nada (ni el generador aleatorio): el mapa es el de siempre.
+// Rivers (F3): from one edge to the opposite one, meandering, far from the keep_dry points and with
+// fords (shallow water that can be crossed) spread along them. With count = 0 nothing
+// is touched (not even the random generator): the map is the usual one.
 struct RiverParams {
     std::int32_t count = 0;
     std::int32_t width_tiles = 0;
-    std::int32_t fords = 0;             // vados por río
-    std::int32_t ford_length_tiles = 0; // largo de cada vado a lo largo del cauce
-    std::int32_t meander_percent = 0;   // probabilidad de desviarse una casilla en cada paso
-    std::int32_t clearance_tiles = 0;   // distancia mínima a cada punto de keep_dry
-    std::int32_t bed_level = 0;         // nivel de altura del cauce
+    std::int32_t fords = 0;             // fords per river
+    std::int32_t ford_length_tiles = 0; // length of each ford along the riverbed
+    std::int32_t meander_percent = 0;   // probability of straying one tile at each step
+    std::int32_t clearance_tiles = 0;   // minimum distance to each keep_dry point
+    std::int32_t bed_level = 0;         // height level of the riverbed
     TerrainId water = 0;
     TerrainId ford = 0;
-    // Orillas de cada vado: la tierra a menos de landing_tiles pasa a este terreno (sin
-    // bosque), para que los árboles no tapen el paso.
+    // Banks of each ford: the land within landing_tiles becomes this terrain (no
+    // forest), so trees do not block the way.
     TerrainId landing = 0;
     std::int32_t landing_tiles = 0;
 };
@@ -42,16 +42,16 @@ struct MapGenParams {
     std::uint64_t seed = 0;
     std::int32_t width = 0;
     std::int32_t height = 0;
-    // Distancia entre puntos de la retícula de la primera octava, en casillas.
-    // La segunda octava usa la mitad.
+    // Distance between points of the lattice of the first octave, in tiles.
+    // The second octave uses half.
     std::int32_t noise_cell_tiles = 0;
-    // Número de niveles de altura: la elevación se cuantiza a [0, elevation_levels).
+    // Number of height levels: elevation is quantised to [0, elevation_levels).
     std::int32_t elevation_levels = 0;
-    // Ordenadas por max_elevation creciente; la última debe llegar a kElevationRange.
+    // Sorted by increasing max_elevation; the last must reach kElevationRange.
     std::vector<TerrainBand> bands;
     RiverParams rivers;
-    std::vector<TileCoord> keep_dry;  // inicios de los jugadores: los ríos no pasan cerca
-    std::vector<std::uint8_t> passable;  // por TerrainId: para poner los vados donde sirven
+    std::vector<TileCoord> keep_dry;  // player starts: rivers do not pass near them
+    std::vector<std::uint8_t> passable;  // by TerrainId: to put the fords where they help
 };
 
 [[nodiscard]] TileMap generate_map(const MapGenParams& params);

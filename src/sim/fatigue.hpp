@@ -1,14 +1,14 @@
 #pragma once
 
-// Fatiga (B3). Marchar cansa, y más en terreno difícil y a paso forzado; golpear,
-// también. Parado se descansa. El cansancio resta velocidad y ataque, a lo sumo hasta
-// exhausted_*_percent con la unidad agotada. El paso forzado va más deprisa a costa de
-// cansar mucho más: Vegetius da 20 millas en cinco horas al paso militar y 24 al «full
-// step», y «If they exceed this pace, they no longer march but run» («De re militari»,
-// libro I).
+// Fatigue (B3). Marching tires, more so on difficult terrain and at forced march; striking
+// does too. Standing still, one rests. Tiredness takes away speed and attack, at most down to
+// exhausted_*_percent with the unit exhausted. The forced march goes faster at the cost of
+// tiring much more: Vegetius gives 20 miles in five hours at the military step and 24 at the "full
+// step", and "If they exceed this pace, they no longer march but run" ("De re militari",
+// book I).
 //
-// Determinismo: recorrido en el orden de la vista; los golpes, en el orden en que los
-// deja el combate.
+// Determinism: iterated in view order; the blows, in the order in which
+// combat leaves them.
 
 #include <cstdint>
 #include <span>
@@ -25,12 +25,12 @@ namespace realms::sim {
 
 class StateHasher;
 
-// data/config/engine.toml, sección [fatigue]. Ritmos en cienmilésimas de cansancio
-// (kFullFatigue = agotada), escalados por 100 / stamina del tipo.
+// data/config/engine.toml, section [fatigue]. Rates in hundred-thousandths of tiredness
+// (kFullFatigue = exhausted), scaled by 100 / stamina of the type.
 struct FatigueParams {
     bool enabled = false;
-    std::int32_t march_per_tick = 0;     // marchando en llano, al paso
-    std::int32_t strike = 0;             // por golpe dado
+    std::int32_t march_per_tick = 0;     // marching on flat ground, at normal pace
+    std::int32_t strike = 0;             // per blow struck
     std::int32_t rest_per_tick = 0;      // parada (no escalado: descansar no depende del aguante)
     std::int32_t forced_speed_percent = 100;
     std::int32_t forced_fatigue_percent = 100;
@@ -42,10 +42,10 @@ class FatigueSystem {
 public:
     FatigueSystem(const FatigueParams& params, std::vector<UnitType> units);
 
-    // SetStance con kind kPaceNormal o kPaceForced: el paso de marcha.
+    // SetStance with kind kPaceNormal or kPaceForced: the marching pace.
     void apply(entt::registry& registry, const Command& command, std::span<const entt::entity> units) const;
-    // Después del movimiento del tick: quien se movió se cansa (según el terreno que
-    // pisa) y quien no, descansa; hits son los golpes dados este tick.
+    // After the tick's movement: whoever moved gets tired (depending on the terrain they
+    // stand on) and whoever did not rests; hits are the blows struck this tick.
     void update(entt::registry& registry, const MovementSystem& movement, std::span<const MoraleHit> hits) const;
 
     [[nodiscard]] bool enabled() const noexcept { return params_.enabled; }

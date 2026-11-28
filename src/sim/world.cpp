@@ -13,9 +13,9 @@ namespace realms::sim {
 
 namespace {
 
-// Intentos por unidad para caer en una casilla transitable libre del área.
+// Attempts per unit to land on a free passable tile of the area.
 constexpr std::int32_t kSpawnAttempts = 64;
-// Intentos para colocar el primer nodo de un grupo cerca de un inicio.
+// Attempts to place the first node of a group near a start.
 constexpr std::int32_t kStartNodeAttempts = 64;
 constexpr std::uint32_t kPermille = 1000;
 
@@ -48,8 +48,8 @@ std::int32_t chebyshev(TileCoord a, TileCoord b) noexcept {
     return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
 }
 
-// Primer origen que cumple fits, en anillos de Chebyshev crecientes alrededor de want
-// (dentro de cada anillo, orden de filas y columnas: determinista).
+// First origin that satisfies fits, in growing Chebyshev rings around want
+// (within each ring, row and column order: deterministic).
 template <typename Fits>
 std::optional<TileCoord> nearest_origin(TileCoord want, std::int32_t radius, Fits&& fits) {
     for (std::int32_t r = 0; r <= radius; ++r) {
@@ -90,7 +90,7 @@ World::World(const WorldParams& params)
                   static_cast<std::size_t>(player_count(params))),
       season_(params.season),
       rng_(params.demo.seed) {
-    // Terreno transitable donde no se construye (vados): un muro o una casa no tapa el paso.
+    // Passable terrain where nothing is built (fords): a wall or a house does not block the way.
     if (std::ranges::any_of(params.buildable_by_terrain, [](std::uint8_t b) { return b == 0; })) {
         std::vector<std::uint8_t> unbuildable(static_cast<std::size_t>(map_->width()) *
                                               static_cast<std::size_t>(map_->height()));
@@ -126,10 +126,10 @@ void World::setup_game(const SetupParams& setup) {
 
     std::vector<StartSite> starts(setup.starts.size());
 
-    // 1. Edificio inicial de cada jugador en el sitio válido más cercano al pedido, en
-    //    la región de tierra más grande del mapa, que es una sola: así todos los
-    //    jugadores pueden llegar unos a otros por tierra (F3). Si no la hay a su alcance,
-    //    en cualquier región lo bastante grande (no en un islote).
+    // 1. Starting building of each player at the valid site nearest to the one requested, in
+    //    the largest land region of the map, which is a single one: that way all the
+    //    players can reach each other by land (F3). If there is none within reach,
+    //    in any region large enough (not on an islet).
     std::uint32_t largest = 0;
     std::uint32_t largest_size = 0;
     for (std::int32_t y = 0; y < map_->height(); ++y) {
@@ -155,14 +155,14 @@ void World::setup_game(const SetupParams& setup) {
             });
         }
         if (!origin) {
-            continue;  // sin sitio: el jugador empieza sin edificio ni aldeanos
+            continue;  // no room: the player starts with no building or villagers
         }
         starts[p].region = grid.component(*origin);
         starts[p].center = {origin->x + start_size / 2, origin->y + start_size / 2};
         starts[p].building = economy_.place_building(registry_, movement_, player, setup.start_building, *origin, true);
     }
 
-    // 2. Recursos alrededor de cada inicio, en su misma región.
+    // 2. Resources around each start, in its same region.
     for (const StartSite& start : starts) {
         if (!start.building) {
             continue;
@@ -189,7 +189,7 @@ void World::setup_game(const SetupParams& setup) {
                 if (!first) {
                     const auto span = static_cast<std::uint32_t>(2 * group.max_distance + 1);
                     for (std::int32_t attempt = 0; attempt < kStartNodeAttempts && !origin; ++attempt) {
-                        // Cada extracción en su propia sentencia (orden de evaluación).
+                        // Each draw in its own statement (evaluation order).
                         const std::int32_t dx = static_cast<std::int32_t>(rng.next_below(span)) - group.max_distance;
                         const std::int32_t dy = static_cast<std::int32_t>(rng.next_below(span)) - group.max_distance;
                         const TileCoord o{start.center.x + dx, start.center.y + dy};
@@ -209,8 +209,8 @@ void World::setup_game(const SetupParams& setup) {
         }
     }
 
-    // 3. Bosques. Una extracción por casilla de bosque, se use o no: el resultado de
-    //    cada casilla no depende de las anteriores.
+    // 3. Forests. One draw per forest tile, whether it is used or not: the result of
+    //    each tile does not depend on the previous ones.
     if (setup.tree_density_permille > 0) {
         for (std::int32_t y = 0; y < map_->height(); ++y) {
             for (std::int32_t x = 0; x < map_->width(); ++x) {
@@ -229,9 +229,9 @@ void World::setup_game(const SetupParams& setup) {
         }
     }
 
-    // 3b. Sendas (F3): todos los jugadores han de poder llegar unos a otros. Si el bosque
-    //     corta el paso (orillas boscosas de un río, por ejemplo), se talan los árboles
-    //     del camino más corto por terreno transitable entre el primero y cada otro.
+    // 3b. Trails (F3): all players must be able to reach each other. If the forest
+    //     blocks the way (wooded banks of a river, for example), the trees
+    //     on the shortest path over passable terrain between the first and each other one are felled.
     open_paths(starts_footprints(starts), setup.tree_type);
 
     // 4. Aldeanos iniciales alrededor del edificio inicial.
@@ -258,15 +258,15 @@ void World::place_scenario(const ScenarioParams& scenario, const Stock& stock) {
         economy_.player_state(static_cast<PlayerId>(p)).stock = i < scenario.stocks.size() ? scenario.stocks[i] : stock;
     }
     const EconomyCatalog& catalog = economy_.catalog();
-    // En el orden del fichero: lo que no cabe (fuera del mapa, encima de otra cosa) se
-    // omite; el editor no deja guardarlo así.
+    // In file order: whatever does not fit (outside the map, on top of something else) is
+    // skipped; the editor does not let you save it like that.
     for (const ScenarioPlacement& pl : scenario.placements) {
         switch (pl.kind) {
             case ScenarioPlacement::Kind::Building:
                 if (pl.type < catalog.buildings.size() && pl.owner < economy_.players().size() &&
                     economy_.can_place(registry_, movement_.grid(), catalog.buildings[pl.type].size, pl.at)) {
                     const auto b = economy_.place_building(registry_, movement_, pl.owner, pl.type, pl.at, true);
-                    // Campamento ya abastecido (F4), hasta lo que cabe: lo trajeron de casa.
+                    // Camp already supplied (F4), up to what fits: it was brought from home.
                     const std::int32_t capacity = catalog.buildings[pl.type].store_capacity;
                     if (b && capacity > 0 && std::ranges::any_of(pl.store, [](std::int32_t v) { return v > 0; })) {
                         Stock s{};
@@ -314,7 +314,7 @@ void World::open_paths(const std::vector<Footprint>& feet, NodeTypeId tree_type)
     const auto index = [w](TileCoord c) {
         return static_cast<std::size_t>(c.y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(c.x);
     };
-    // Casillas por las que se sale de un edificio.
+    // Tiles through which one leaves a building.
     const auto ring = [&](const Footprint& f) {
         std::vector<TileCoord> out;
         for (std::int32_t y = f.origin.y - 1; y <= f.origin.y + f.size; ++y) {
@@ -328,7 +328,7 @@ void World::open_paths(const std::vector<Footprint>& feet, NodeTypeId tree_type)
         return out;
     };
     constexpr std::array<TileCoord, 4> kSteps{TileCoord{1, 0}, TileCoord{-1, 0}, TileCoord{0, 1}, TileCoord{0, -1}};
-    // Anchura desde el primero; through_trees: los árboles no cortan (para trazar la senda).
+    // Breadth-first from the first; through_trees: trees do not block (to lay out the trail).
     const auto search = [&](bool through_trees, std::vector<std::int32_t>& parent) {
         parent.assign(static_cast<std::size_t>(map_->tile_count()), -2);
         std::vector<TileCoord> frontier;
@@ -346,7 +346,7 @@ void World::open_paths(const std::vector<Footprint>& feet, NodeTypeId tree_type)
                     continue;
                 }
                 const entt::entity occ = economy_.occupant(n);
-                // Solo árboles: una mina o unas bayas no se quitan del camino.
+                // Only trees: a mine or some berries are not removed from the way.
                 const ResourceNode* node = occ != entt::null ? registry_.try_get<ResourceNode>(occ) : nullptr;
                 const bool tree = node != nullptr && node->type == tree_type;
                 const bool open = grid.passable(n) || (through_trees && grid.terrain_passable(n) && tree);
@@ -362,12 +362,12 @@ void World::open_paths(const std::vector<Footprint>& feet, NodeTypeId tree_type)
         search(false, parent);
         const auto target = ring(feet[p]);
         if (std::ranges::any_of(target, [&](TileCoord c) { return parent[index(c)] != -2; })) {
-            continue;  // ya se llega
+            continue;  // already reachable
         }
         search(true, parent);
         const auto reached = std::ranges::find_if(target, [&](TileCoord c) { return parent[index(c)] != -2; });
         if (reached == target.end()) {
-            continue;  // ni talando: separados por agua o roca
+            continue;  // not even by felling: separated by water or rock
         }
         for (std::int32_t at = static_cast<std::int32_t>(index(*reached)); at >= 0;
              at = parent[static_cast<std::size_t>(at)]) {
@@ -390,14 +390,14 @@ void World::spawn_demo_units(const DemoParams& demo) {
 
     const std::int32_t side = std::min({demo.area_tiles, map_->width(), map_->height()});
     const std::int32_t lo = (map_->width() - side) / 2;
-    // Posiciones al azar dentro del área, solo en casillas transitables y sin repetir
-    // casilla: así ninguna unidad nace solapada ni encima de agua.
+    // Random positions within the area, only on passable tiles and without repeating a
+    // tile: that way no unit is born overlapping or on water.
     std::vector<std::uint8_t> taken(static_cast<std::size_t>(map_->tile_count()), 0);
     const PassGrid& grid = movement_.grid();
     for (std::int32_t i = 0; i < demo.count; ++i) {
         for (std::int32_t attempt = 0; attempt < kSpawnAttempts; ++attempt) {
-            // Cada extracción del RNG en su propia sentencia: el orden de evaluación de
-            // los argumentos de una llamada no está especificado en C++.
+            // Each RNG draw in its own statement: the evaluation order of
+            // the arguments of a call is unspecified in C++.
             const std::int32_t tx = lo + static_cast<std::int32_t>(rng_.next_below(static_cast<std::uint32_t>(side)));
             const std::int32_t ty = lo + static_cast<std::int32_t>(rng_.next_below(static_cast<std::uint32_t>(side)));
             const TileCoord t{tx, ty};
@@ -420,8 +420,8 @@ void World::apply_command(const Command& command) {
         ai_.add_seat({command.player, command.kind}, economy_.players().size());
         return;
     }
-    // Solo las unidades del jugador que da la orden, cada una una vez (una orden con una
-    // unidad repetida, que puede llegar por la red, no debe aplicarse dos veces; G2).
+    // Only the units of the player giving the order, each one once (an order with a
+    // repeated unit, which can arrive over the network, must not be applied twice; G2).
     std::vector<entt::entity> units;
     for (const std::uint32_t id : command.units) {
         const auto e = static_cast<entt::entity>(id);
@@ -430,10 +430,10 @@ void World::apply_command(const Command& command) {
             units.push_back(e);
         }
     }
-    // En desbandada no se obedece: primero hay que rehacerse.
+    // Routing units do not obey: they must rally first.
     std::erase_if(units, [this](entt::entity e) { return registry_.all_of<Routing>(e); });
-    // Movimiento encolado (Mayús): quien ya va a algún sitio lo añade a sus puntos de
-    // paso sin dejar lo que hace; el resto obedece como a un movimiento normal.
+    // Queued movement (Shift): whoever is already going somewhere adds it to their way
+    // points without dropping what they are doing; the rest obey it as a normal movement.
     if (command.type == CommandType::Move && command.kind == kQueueMove) {
         std::erase_if(units, [&](entt::entity e) {
             const MoveGoal* g = registry_.try_get<MoveGoal>(e);
@@ -449,7 +449,7 @@ void World::apply_command(const Command& command) {
         });
     } else if (command.type != CommandType::SetStance) {
         for (const entt::entity e : units) {
-            registry_.remove<Waypoints>(e);  // otra orden: se olvidan los puntos de paso
+            registry_.remove<Waypoints>(e);  // another order: the waypoints are forgotten
         }
     }
     garrison_.apply(registry_, movement_, economy_, command, units, next_order_id_, tick_);
@@ -461,7 +461,7 @@ void World::apply_command(const Command& command) {
     supply_.apply(registry_, movement_, command, units, next_order_id_, tick_);
     medicine_.apply(registry_, movement_, command, units, next_order_id_, tick_);
     fatigue_.apply(registry_, command, units);
-    // En formación, cada una a su puesto; el resto, al destino como siempre.
+    // In formation, each one to its place; the rest, to the destination as usual.
     const std::vector<entt::entity> placed =
         formation_.apply(registry_, movement_, command, units, next_order_id_, tick_);
     if (!placed.empty()) {
@@ -476,18 +476,18 @@ void World::apply_command(const Command& command) {
 
 void World::step() {
     movement_.begin_tick();
-    // Cambios de ocupación hechos fuera de un tick (preparación de escenarios, pruebas).
+    // Occupancy changes made outside a tick (scenario setup, tests).
     movement_.commit_grid_changes(registry_);
-    // La IA decide sobre el estado del principio del tick; sus órdenes van detrás de las
-    // de los jugadores humanos y siguen el mismo camino (se validan igual).
+    // The AI decides on the state at the start of the tick; its orders go after those
+    // of the human players and follow the same path (they are validated the same way).
     ai_orders_.clear();
     vision_.update(registry_, tick_);
     ai_.think(registry_, economy_, movement_.grid(), tick_, ai_orders_, &vision_, &market_);
     for (Command& c : ai_orders_) {
         pending_.push_back(std::move(c));
     }
-    // Órdenes de este tick (o atrasadas), en orden de llegada. stable_partition conserva
-    // el orden relativo de las que se quedan para ticks futuros.
+    // Orders of this tick (or late ones), in order of arrival. stable_partition keeps
+    // the relative order of those that stay for future ticks.
     const auto rest = std::ranges::stable_partition(pending_, [this](const Command& c) { return c.tick <= tick_; });
     for (auto it = pending_.begin(); it != rest.begin(); ++it) {
         apply_command(*it);
@@ -495,7 +495,7 @@ void World::step() {
     pending_.erase(pending_.begin(), rest.begin());
     advance_waypoints();
 
-    // Estación de campaña (H2): lo que cambia en este tick (con verano, nada).
+    // Campaign season (H2): what changes in this tick (in summer, nothing).
     const SeasonEffects& season = season_effects(season_, tick_);
     economy_.set_farm_percent(season.farm_percent);
     supply_.set_season(season.forage_percent, season.ration_percent);
@@ -513,7 +513,7 @@ void World::step() {
     morale_.update(registry_, movement_, combat_.morale_hits(), combat_.morale_deaths(),
                    vision_.daylight_percent(tick_), next_order_id_, tick_);
     fire_.update(registry_, movement_, economy_, next_order_id_, tick_);
-    // Edificios colocados o destruidos y nodos agotados en este tick: rejilla, HPA* y caminos.
+    // Buildings placed or destroyed and nodes exhausted in this tick: grid, HPA* and paths.
     movement_.commit_grid_changes(registry_);
     movement_.update(registry_, tick_);
     fatigue_.update(registry_, movement_, combat_.morale_hits());
@@ -544,7 +544,7 @@ void World::advance_waypoints() {
         const entt::entity node = economy_.occupant(next);
         if (registry_.all_of<Worker>(e) && node != entt::null && registry_.all_of<ResourceNode>(node) &&
             EconomySystem::can_gather(registry_, node, player)) {
-            // Aldeano a un recurso: a recogerlo (como si se lo hubieran ordenado).
+            // Villager to a resource: to gather it (as if they had been ordered to).
             Command gather;
             gather.tick = tick_;
             gather.player = player;
@@ -610,8 +610,8 @@ std::uint64_t World::state_hash() const {
     h.add_u32(next_order_id_);
     h.add_u64(pending_.size());
     movement_.hash_into(h);
-    // El orden de iteración de una vista de EnTT es el del array denso del pool,
-    // que depende solo de la secuencia de create/emplace/destroy: determinista.
+    // The iteration order of an EnTT view is that of the pool's dense array,
+    // which depends only on the create/emplace/destroy sequence: deterministic.
     const auto units = registry_.view<const Position, const Velocity, const Unit>();
     for (const entt::entity e : units) {
         const auto& [p, v, u] = units.get<const Position, const Velocity, const Unit>(e);
@@ -628,7 +628,7 @@ std::uint64_t World::state_hash() const {
             h.add_i32(g->flow_field);
             h.add_i32(g->stuck_ticks);
             if (g->passing_ticks != 0) {
-                h.add_i32(g->passing_ticks);  // solo mientras se cruza: si no, el hash de siempre
+                h.add_i32(g->passing_ticks);  // only while passing through: otherwise, the usual hash
             }
             h.add_i32(g->group_size);
             h.add_u32(g->arrived ? 1U : 0U);
@@ -702,7 +702,7 @@ void World::write_snapshot(Snapshot& out) const {
                     s.has_target = true;
                     s.target_pos = *tp;
                 } else if (const Footprint* fp = registry_.try_get<Footprint>(c->target)) {
-                    // Edificio: el centro de su huella.
+                    // Building: the centre of its footprint.
                     s.has_target = true;
                     const Fixed half = Fixed::from_int(fp->size) / Fixed::from_int(2);
                     s.target_pos = {Fixed::from_int(fp->origin.x) + half, Fixed::from_int(fp->origin.y) + half};
@@ -766,8 +766,8 @@ void World::write_snapshot(Snapshot& out) const {
         o.id = entt::to_integral(e);
         o.origin = f.origin;
         o.size = f.size;
-        // Un edificio puede ser también un nodo (granja terminada): se presenta como
-        // edificio y su cantidad restante va en amount.
+        // A building can also be a node (finished farm): it is presented as a
+        // building and its remaining amount goes in amount.
         if (const Building* b = registry_.try_get<Building>(e)) {
             o.kind = ObjectKind::Building;
             o.type = b->type;
@@ -809,7 +809,7 @@ void World::write_snapshot(Snapshot& out) const {
         }
         out.objects.push_back(std::move(o));
     }
-    // Guarnición de cada torre.
+    // Garrison of each tower.
     for (const auto [e, g] : registry_.view<const Garrisoned>().each()) {
         if (!g.inside) {
             continue;

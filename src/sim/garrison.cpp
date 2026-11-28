@@ -64,7 +64,7 @@ void GarrisonSystem::leave(entt::registry& registry, const MovementSystem& movem
     if (!g.inside) {
         return;
     }
-    // Sale a una casilla libre junto a la torre (o se queda donde está si no la hay).
+    // It comes out onto a free tile next to the tower (or stays where it is if there is none).
     if (const auto t = economy.spawn_tile(movement.grid(), g.tower_footprint, entt::to_integral(e))) {
         Position& p = registry.get<Position>(e);
         p.x = Fixed::from_int(t->x) + Fixed::from_ratio(1, 2);
@@ -94,9 +94,9 @@ void GarrisonSystem::apply(entt::registry& registry, MovementSystem& movement, c
         return;
     }
     if (command.type == CommandType::SetStance) {
-        return;  // cambiar de postura o de paso no saca a nadie
+        return;  // changing stance or pace takes nobody out
     }
-    // Cualquier orden saca de la torre (o anula el camino hacia ella)...
+    // Any order takes them out of the tower (or cancels the way to it)...
     for (const entt::entity e : units) {
         if (registry.all_of<Garrisoned>(e)) {
             leave(registry, movement, economy, e);
@@ -105,7 +105,7 @@ void GarrisonSystem::apply(entt::registry& registry, MovementSystem& movement, c
     if (command.type != CommandType::Garrison || !is_tower(registry, object, command.player)) {
         return;
     }
-    // ...y la de guarnecer lleva a la torre.
+    // ...and the garrison order takes them to the tower.
     const Footprint& f = registry.get<Footprint>(object);
     std::vector<entt::entity> walkers;
     for (const entt::entity e : units) {
@@ -126,7 +126,7 @@ void GarrisonSystem::apply(entt::registry& registry, MovementSystem& movement, c
 
 void GarrisonSystem::update(entt::registry& registry, MovementSystem& movement, const EconomySystem& economy,
                             std::uint32_t& next_order_id, Tick tick) {
-    // Torres que ya no lo son (derribadas, quemadas del todo): fuera todos.
+    // Towers that no longer are (brought down, completely burnt): everyone out.
     std::vector<entt::entity> out;
     for (const auto [e, g] : registry.view<const Garrisoned>().each()) {
         const PlayerId owner = registry.get<Owner>(e).player;
@@ -138,7 +138,7 @@ void GarrisonSystem::update(entt::registry& registry, MovementSystem& movement, 
     for (const entt::entity e : out) {
         leave(registry, movement, economy, e);
     }
-    // Llegadas: entran por orden de entidad mientras haya plaza.
+    // Arrivals: they enter in entity order while there is room.
     std::vector<entt::entity> coming;
     for (const auto [e, g] : registry.view<const Garrisoned>().each()) {
         if (!g.inside) {

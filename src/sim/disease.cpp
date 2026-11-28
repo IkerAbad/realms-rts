@@ -10,7 +10,7 @@ namespace realms::sim {
 
 namespace {
 
-// Mezcla de bits sin estado (la de MurmurHash3): reparte los umbrales por unidad.
+// Stateless bit mixing (that of MurmurHash3): spreads the thresholds per unit.
 [[nodiscard]] std::uint32_t mix(std::uint32_t x) noexcept {
     x ^= x >> 16;
     x *= 0x85eb'ca6bU;
@@ -20,7 +20,7 @@ namespace {
     return x;
 }
 
-// Distancia al cuadrado, en casillas, de una casilla al rectángulo de una huella.
+// Squared distance, in tiles, from a tile to the rectangle of a footprint.
 [[nodiscard]] std::int64_t distance_sq(TileCoord t, const Footprint& f) noexcept {
     const std::int32_t dx = std::max({f.origin.x - t.x, 0, t.x - (f.origin.x + f.size - 1)});
     const std::int32_t dy = std::max({f.origin.y - t.y, 0, t.y - (f.origin.y + f.size - 1)});
@@ -83,7 +83,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         return pt != nullptr && pt->admitted;
     };
 
-    // 1. Las enfermas, cada tick: cuenta atrás, vida perdida y alta.
+    // 1. The sick, every tick: countdown, health lost and recovery.
     dead_.clear();
     for (const auto [e, sk, hp] : registry.view<Sickness, Health>().each()) {
         if (!sk.sick()) {
@@ -91,7 +91,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         }
         ++stats_.sick;
         const bool ward = admitted(e);
-        // Ingresada sana ward_recovery_percent más deprisa, repartido sin fracciones.
+        // Admitted, it heals ward_recovery_percent faster, spread without fractions.
         const std::int64_t pace = ward ? params_.ward_recovery_percent : kPercent;
         const auto t = static_cast<std::int64_t>(tick);
         sk.sick_ticks -= static_cast<std::int32_t>((t + 1) * pace / kPercent - t * pace / kPercent);
@@ -104,7 +104,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
             }
         }
         if (sk.sick_ticks <= 0) {
-            sk = Sickness{};  // sana: la exposición vuelve a 0
+            sk = Sickness{};  // healed: exposure goes back to 0
             ++stats_.recovered;
         }
     }
@@ -114,7 +114,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         ++stats_.died;
     }
 
-    // 2. La exposición, cada check_every_ticks.
+    // 2. Exposure, every check_every_ticks.
     if (params_.check_every_ticks <= 0 || tick % static_cast<Tick>(params_.check_every_ticks) != 0) {
         return;
     }
@@ -135,7 +135,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         const Sickness* sk = registry.try_get<Sickness>(e);
         sick_[c] += sk != nullptr && sk->sick() ? 1 : 0;
     }
-    // Puestos médicos propios que funcionan: higiene y enfermeros.
+    // Own medical posts that work: hygiene and nurses.
     std::vector<std::pair<PlayerId, Footprint>> posts;
     for (const auto [b, building, foot, owner] : registry.view<const Building, const Footprint, const Owner>().each()) {
         if (building.working() && building.type < buildings_.size() && buildings_[building.type].beds > 0) {
@@ -150,7 +150,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         }
         Sickness* sk = registry.try_get<Sickness>(e);
         if (sk != nullptr && sk->sick()) {
-            continue;  // ya enferma: cuenta atrás en el paso 1
+            continue;  // already sick: counts down in step 1
         }
         const TileCoord t = tile_of(pos);
         if (camped(e) && around(crowd_, t, owner.player) >= params_.crowd_troops) {
@@ -177,7 +177,7 @@ void DiseaseSystem::update(entt::registry& registry, EconomySystem& economy, Tic
         } else if (sk != nullptr) {
             sk->exposure = std::max(sk->exposure - every, 0);
             if (sk->exposure == 0) {
-                registry.remove<Sickness>(e);  // como si nunca se hubiera expuesto
+                registry.remove<Sickness>(e);  // as if it had never been exposed
             }
         }
     }

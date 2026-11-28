@@ -18,7 +18,7 @@ namespace realms::sim {
 
 namespace {
 
-// Escala entera de las estimaciones de combate (fracciones de vida por tick).
+// Integer scale of the combat estimates (fractions of health per tick).
 constexpr std::int64_t kScale = 1'000'000;
 constexpr std::int64_t kScoreScale = 1'000;
 
@@ -63,19 +63,19 @@ std::optional<TileCoord> nearest(const std::vector<TileCoord>& targets, TileCoor
     return best;
 }
 
-// Unidad vista: la IA solo usa lo que un jugador ve en pantalla (tipo, vida, posición,
-// si está peleando).
+// A seen unit: the AI only uses what a player sees on screen (type, health, position,
+// whether it is fighting).
 struct UnitSeen {
     entt::entity entity = entt::null;
     TileCoord tile;
     UnitTypeId type = 0;
     std::int32_t hp = 0;
-    bool armed = false;          // ataca solo (no es aldeano)
-    bool carrier = false;        // bagaje (acémila, carreta): se ve qué es
+    bool armed = false;          // attacks on its own (not a villager)
+    bool carrier = false;        // baggage (pack mule, cart): you can see what it is
     entt::entity target = entt::null;
     bool attack_move = false;
-    // Solo de las propias (el jugador ve las barras de las suyas): lo que le queda de
-    // víveres y munición, en % de lo que puede llevar (el menor de los dos).
+    // Only for one's own units (a player sees their health bars): what is left of their
+    // rations and ammunition, as a % of what they can carry (the lower of the two).
     std::int32_t supply_percent = kPercent;
     bool needs_rations = false;
     bool needs_ammo = false;
@@ -89,22 +89,22 @@ std::int64_t cost_sum(const Stock& cost) noexcept {
     return sum;
 }
 
-// Daño por tick de a contra b, como fracción de la vida de b (escala kScale).
+// Damage per tick of a against b, as a fraction of b's health (scale kScale).
 std::int64_t kill_rate(const UnitType& a, const UnitType& b) noexcept {
     const CombatStats& t = b.combat;
     const std::int64_t dmg = hit_damage(a.combat, kPercent, t.armor_melee, t.armor_pierce, t.armor_class);
     return dmg * kScale / (static_cast<std::int64_t>(std::max(a.combat.reload_ticks, 1)) * std::max(t.hp, 1));
 }
 
-// Daño por tick de a contra un edificio, como fracción de su vida (escala kScale).
-// Lo que una unidad hace por tick a un edificio, como fracción de su vida (escala
-// kScale). Asedio: daño. El resto: fuego, que derriba la madera pero no la piedra.
-// Los vitales pesan más: su caída decide la partida.
+// Damage per tick of a against a building, as a fraction of its health (scale kScale).
+// What a unit does per tick to a building, as a fraction of its health (scale
+// kScale). Siege: damage. Everyone else: fire, which brings down wood but not stone.
+// Vital buildings weigh more: their fall decides the match.
 constexpr std::int64_t kVitalWeight = 4;
 std::int64_t demolish_rate(const UnitType& a, const BuildingType& b) noexcept {
     std::int64_t per_hit = 0;
     if (a.combat.undermine && b.material == Material::Stone) {
-        per_hit = a.combat.attack_melee;  // mina: sin armadura
+        per_hit = a.combat.attack_melee;  // mine: no armour
     } else if (a.combat.siege) {
         per_hit = hit_damage(a.combat, kPercent, b.armor_melee, b.armor_pierce, b.armor_class);
     } else if (b.material == Material::Wood) {
@@ -115,29 +115,29 @@ std::int64_t demolish_rate(const UnitType& a, const BuildingType& b) noexcept {
     return b.vital ? rate * kVitalWeight : rate;
 }
 
-// Fuerza estimada de una unidad: vida por daño por tick (escala kScoreScale).
+// Estimated strength of a unit: health times damage per tick (scale kScoreScale).
 std::int64_t strength(const UnitType& u, std::int32_t hp) noexcept {
     const std::int64_t attack = u.combat.attack_melee + u.combat.attack_pierce;
     return static_cast<std::int64_t>(hp) * attack * kScoreScale / std::max(u.combat.reload_ticks, 1);
 }
 
-// Bagaje propio: dónde está, qué lleva y si está parado sin ruta.
+// Own baggage: where it is, what it carries and whether it is stopped with no route.
 struct CarrierView {
     entt::entity entity = entt::null;
     TileCoord tile;
     Stock load{};
     bool idle = false;
-    std::optional<TileCoord> goal;  // destino de su movimiento en curso
+    std::optional<TileCoord> goal;  // destination of its current movement
 };
 
-// --- Percepción ---------------------------------------------------------------------
-// Lo que el jugador de la IA sabe del mundo, rehecho en cada decisión. Es el único
-// sitio que decide qué ve la IA: cuando haya niebla de guerra, se filtrará aquí con la
-// misma visibilidad que tiene un jugador humano (ni ventaja ni desventaja).
+// --- Perception ---------------------------------------------------------------------
+// What the AI player knows about the world, rebuilt at every decision. It is the only
+// place that decides what the AI sees: with fog of war, it is filtered here with the
+// same visibility a human player has (neither advantage nor disadvantage).
 struct AiView {
     bool has_anything = false;
     TileCoord base;
-    std::optional<entt::entity> town_center;  // el que produce aldeanos
+    std::optional<entt::entity> town_center;  // the one that produces villagers
     std::int32_t town_center_queue = 0;
     std::vector<entt::entity> workers;
     std::vector<entt::entity> idle_workers;
@@ -151,33 +151,33 @@ struct AiView {
     bool farm_in_progress = false;
     std::vector<std::pair<entt::entity, std::int32_t>> unfinished;  // edificio en obra, constructores
     std::vector<std::pair<Footprint, std::uint8_t>> dropoffs;       // huella, recursos que acepta
-    std::uint8_t dropoff_building = 0;         // bit por recurso: hay un almacén de ese tipo en obra
-    std::vector<TileCoord> threats;            // enemigos cerca de la base
+    std::uint8_t dropoff_building = 0;         // one bit per resource: a store of that type is under construction
+    std::vector<TileCoord> threats;            // enemies near the base
     std::vector<TileCoord> enemy_buildings;
     std::vector<TileCoord> enemy_units;
     bool threatened = false;
-    std::vector<UnitSeen> soldiers;  // ejército propio con su estado de combate
-    std::vector<UnitSeen> enemies;   // todas las unidades enemigas
+    std::vector<UnitSeen> soldiers;  // own army with its combat state
+    std::vector<UnitSeen> enemies;   // all enemy units
     std::vector<BuildingTypeId> enemy_building_types;
     std::vector<entt::entity> enemy_building_entities;
-    std::vector<std::int32_t> own_type_count;  // edificios propios por tipo (también en obra)
-    // Edificios propios que producen (terminados y en uso) con su cola.
+    std::vector<std::int32_t> own_type_count;  // own buildings by type (also under construction)
+    // Own buildings that produce (finished and in use) with their queue.
     std::vector<std::pair<entt::entity, std::int32_t>> trainers;
     std::vector<entt::entity> own_fires;  // edificios propios en llamas
-    std::vector<std::pair<Footprint, entt::entity>> supply_sources;  // edificios propios que abastecen (en uso)
-    std::vector<TileCoord> camps;          // campamentos propios (también en obra)
+    std::vector<std::pair<Footprint, entt::entity>> supply_sources;  // own buildings that resupply (in use)
+    std::vector<TileCoord> camps;          // own camps (also under construction)
     std::optional<entt::entity> camp;      // el primer campamento propio terminado
     std::vector<CarrierView> carriers;     // bagaje propio
-    // Estimación del ejército enemigo con niebla: lo visto y lo recordado, por tipo, en
-    // milésimas de unidad. Sin niebla no se usa (todo está a la vista).
+    // Estimate of the enemy army under fog: what was seen and what is remembered, by type, in
+    // thousandths of a unit. Without fog it is not used (everything is in sight).
     bool use_estimate = false;
     std::vector<std::int64_t> enemy_estimate_milli;
 };
 
 constexpr std::int64_t kMilliUnit = 1000;
 
-// Una decisión de un jugador: lo que sabe, lo que puede gastar y las órdenes que da.
-// Los módulos comparten el presupuesto: lo que uno gasta, el siguiente ya no lo tiene.
+// One decision of a player: what they know, what they can spend and the orders they give.
+// The modules share the budget: what one spends, the next one no longer has.
 struct Decision {
     const entt::registry& registry;
     const EconomySystem& economy;
@@ -192,8 +192,8 @@ struct Decision {
     AiView v;
     Stock budget{};
     std::int32_t population = 0;
-    const VisionSystem* vision = nullptr;  // niebla de guerra; null = lo ve todo
-    const MarketSystem* market = nullptr;  // precios del mercado; null = no hay comercio
+    const VisionSystem* vision = nullptr;  // fog of war; null = sees everything
+    const MarketSystem* market = nullptr;  // market prices; null = no trade
 
     [[nodiscard]] PlayerId me() const noexcept { return ai.player; }
     [[nodiscard]] const EconomyCatalog& catalog() const noexcept { return economy.catalog(); }
@@ -206,8 +206,8 @@ struct Decision {
         return c;
     }
 
-    // Sitio para un edificio cerca de un punto: anillos crecientes de orígenes; la
-    // huella más gap casillas alrededor debe estar libre (deja pasillos).
+    // Site for a building near a point: growing rings of origins; the footprint plus
+    // gap tiles around it must be free (it leaves corridors).
     [[nodiscard]] std::optional<TileCoord> site_near(TileCoord center, BuildingTypeId type) const {
         const std::int32_t size = catalog().buildings[type].size;
         const std::int32_t gap = profile.build_gap_tiles;
@@ -227,7 +227,7 @@ struct Decision {
         return std::nullopt;
     }
 
-    // Constructores: primero ociosos; si faltan, recolectores (los últimos de la lista).
+    // Builders: idle ones first; if there are not enough, gatherers (the last on the list).
     std::vector<entt::entity> take_builders(std::int32_t count) {
         std::vector<entt::entity> chosen;
         while (std::cmp_less(chosen.size(), count) && !v.idle_workers.empty()) {
@@ -263,7 +263,7 @@ struct Decision {
     }
 };
 
-// Rellena d.v. Devuelve false si el jugador ya no tiene nada (derrotado).
+// Fills d.v. Returns false if the player has nothing left (defeated).
 bool perceive(Decision& d) {
     AiView& v = d.v;
     const entt::registry& registry = d.registry;
@@ -277,7 +277,7 @@ bool perceive(Decision& d) {
         const Building& b = buildings.get<const Building>(e);
         const Footprint& f = buildings.get<const Footprint>(e);
         if (buildings.get<const Owner>(e).player != me) {
-            // Con niebla, los enemigos salen de lo recordado (abajo), como para un humano.
+            // With fog, the enemies come from what is remembered (below), as for a human.
             if (d.vision == nullptr || !d.vision->enabled()) {
                 v.enemy_buildings.push_back(center_of(f));
                 v.enemy_building_types.push_back(b.type);
@@ -335,7 +335,7 @@ bool perceive(Decision& d) {
         }
     }
 
-    // Edificios enemigos recordados (lo último que se vio de cada uno).
+    // Remembered enemy buildings (the last thing seen of each one).
     if (d.vision != nullptr && d.vision->enabled()) {
         for (const RememberedBuilding& m : d.vision->memory(me)) {
             v.enemy_buildings.push_back(center_of(m.footprint));
@@ -384,7 +384,7 @@ bool perceive(Decision& d) {
             continue;
         }
         if (const Carrier* cr = registry.try_get<Carrier>(e)) {
-            // El bagaje no es ejército: no se manda a pelear.
+            // Baggage is not army: it is not sent to fight.
             CarrierView cv{e, t, cr->load, cr->task == ConvoyTask::Idle, std::nullopt};
             if (goal != nullptr && !goal->arrived) {
                 cv.goal = goal->tile;
@@ -428,12 +428,12 @@ bool perceive(Decision& d) {
     return true;
 }
 
-// ¿Es armado un tipo (ataca solo y no es aldeano)? Igual que UnitSeen::armed.
+// Is a type armed (attacks on its own and is not a villager)? Same as UnitSeen::armed.
 bool armed_type(const UnitType& u) noexcept {
     return !u.worker && u.combat.auto_attack;
 }
 
-// Fuerza armada enemiga estimada: con niebla, lo visto y recordado; si no, lo visible.
+// Estimated armed enemy strength: with fog, what was seen and remembered; otherwise, what is visible.
 std::int64_t enemy_armed_strength(const Decision& d) {
     const auto& types = d.catalog().units;
     std::int64_t total = 0;
@@ -451,10 +451,10 @@ std::int64_t enemy_armed_strength(const Decision& d) {
     return total;
 }
 
-// --- Módulos --------------------------------------------------------------------
+// --- Modules --------------------------------------------------------------------
 
-// El ejército ocioso sale a por los enemigos cercanos; los aldeanos junto a ellos se
-// refugian en la base (los demás módulos no los reasignan mientras dure la amenaza).
+// The idle army goes out after nearby enemies; the villagers next to them take
+// refuge in the base (the other modules do not reassign them while the threat lasts).
 void defend(Decision& d) {
     AiView& v = d.v;
     if (!v.threatened) {
@@ -483,7 +483,7 @@ void defend(Decision& d) {
     }
 }
 
-// Aldeanos hasta el objetivo, de uno en uno.
+// Villagers up to the target, one at a time.
 void villagers(Decision& d) {
     const AiView& v = d.v;
     if (!v.town_center || v.town_center_queue >= d.profile.villager_queue || !std::cmp_less(v.workers.size(), d.profile.villager_target) ||
@@ -501,7 +501,7 @@ void villagers(Decision& d) {
     }
 }
 
-// Casa antes de quedarse sin plazas.
+// A house before running out of room.
 void houses(Decision& d) {
     if (!d.v.house_in_progress && d.ps.population_cap < d.economy.params().max_population &&
         d.ps.population_cap - d.population <= d.profile.house_margin) {
@@ -509,15 +509,15 @@ void houses(Decision& d) {
     }
 }
 
-// Cuartel al llegar a cierto número de aldeanos.
+// Barracks once there is a certain number of villagers.
 void barracks(Decision& d) {
     if (!d.v.barracks && std::cmp_greater_equal(d.v.workers.size(), d.profile.barracks_at_villagers)) {
         d.place(d.params.barracks, d.v.base);
     }
 }
 
-// La comida natural se agota. Tantas granjas como pidan los recolectores de comida
-// deseados, contando los nodos de comida explotables cerca de la base.
+// Natural food runs out. As many farms as the desired food gatherers need,
+// counting the workable food nodes near the base.
 void farms(Decision& d) {
     const AiView& v = d.v;
     const auto food = resource_index(Resource::Food);
@@ -542,7 +542,7 @@ void farms(Decision& d) {
     }
 }
 
-// Almacenes junto a recursos lejanos que ya se explotan: uno nuevo por decisión.
+// Stores next to distant resources that are already worked: one new one per decision.
 void dropoffs(Decision& d) {
     const AiView& v = d.v;
     if (v.threatened) {
@@ -552,7 +552,7 @@ void dropoffs(Decision& d) {
         if (v.gatherers[r] < d.profile.dropoff_min_gatherers || (v.dropoff_building & (1U << r)) != 0) {
             continue;
         }
-        // El nodo de ese recurso más cercano a la base.
+        // The node of that resource nearest to the base.
         std::optional<TileCoord> node;
         std::int32_t best = std::numeric_limits<std::int32_t>::max();
         const auto nodes = d.registry.view<const ResourceNode, const Footprint>();
@@ -600,14 +600,14 @@ void builders(Decision& d) {
     }
 }
 
-// Aldeanos ociosos al recurso con más déficit respecto al reparto deseado, al nodo más
-// cercano de ese recurso (la economía reparte si está lleno).
+// Idle villagers to the resource with the largest shortfall against the desired split, to the
+// nearest node of that resource (the economy spreads them if it is full).
 void gather(Decision& d) {
     AiView& v = d.v;
     if (v.threatened) {
         return;
     }
-    // Solo recursos que quedan en el mapa (las bayas se agotan).
+    // Only resources left on the map (berries run out).
     std::array<bool, kResourceCount> available{};
     const auto all_nodes = d.registry.view<const ResourceNode>();
     for (const entt::entity e : all_nodes) {
@@ -620,7 +620,7 @@ void gather(Decision& d) {
         std::size_t pick = 0;
         std::int32_t worst = std::numeric_limits<std::int32_t>::max();
         for (std::size_t r = 0; r < kResourceCount; ++r) {
-            // Déficit con signo: cuántos le faltan (en centésimas) para su porcentaje.
+            // Signed shortfall: how many it is missing (in hundredths) for its percentage.
             const std::int32_t have = v.gatherers[r] * kPercent;
             const std::int32_t want = d.profile.gather_percent[r] * total;
             const std::int32_t surplus = have - want;
@@ -654,8 +654,8 @@ void gather(Decision& d) {
     }
 }
 
-// El cuartel entrena en ciclo mientras haya plazas: el siguiente del ciclo que se
-// pueda pagar.
+// The barracks trains in a cycle while there is room: the next one in the cycle that
+// can be paid for.
 void army(Decision& d) {
     const AiView& v = d.v;
     const auto& cycle = d.profile.army;
@@ -679,8 +679,8 @@ void army(Decision& d) {
     }
 }
 
-// Con bastantes tropas ociosas en casa, ataque-movimiento contra el edificio enemigo
-// más cercano (o la unidad, si no le quedan edificios). Cada oleada, mayor.
+// With enough idle troops at home, attack-move against the nearest enemy building
+// (or unit, if it has no buildings left). Each wave, larger.
 void attack(Decision& d) {
     const AiView& v = d.v;
     if (v.threatened || !std::cmp_greater_equal(v.idle_army.size(), d.ai.wave_size)) {
@@ -700,18 +700,18 @@ void attack(Decision& d) {
     }
 }
 
-// Entrena el tipo del ciclo que mejor rinde contra lo que tiene el enemigo, por unidad
-// de coste. Contra un ejército: cuánto de él mata por tick frente a cuánto de él matan.
-// Sin unidades armadas enemigas: lo que antes derriba sus edificios (rematar). Todo
-// sale de la fórmula de daño y de los datos; sin nada enemigo a la vista, sigue el
-// ciclo como el módulo ejercito.
+// Trains the type in the cycle that does best against what the enemy has, per unit
+// of cost. Against an army: how much of it it kills per tick against how much of it gets killed.
+// With no armed enemy units: whatever brings down their buildings soonest (finishing off). Everything
+// comes from the damage formula and the data; with nothing enemy in sight, it follows the
+// cycle like the army module.
 void army_counter(Decision& d) {
     const AiView& v = d.v;
     const auto& cycle = d.profile.army;
     if (cycle.empty() || d.population >= d.ps.population_cap) {
         return;
     }
-    // Edificio propio en uso que entrena el tipo u y tiene sitio en la cola.
+    // Own building in use that trains type u and has room in its queue.
     const auto trainer_for = [&](UnitTypeId u) -> std::optional<entt::entity> {
         for (const auto& [b, queue] : v.trainers) {
             const auto& trains = d.catalog().buildings[d.registry.get<Building>(b).type].trains;
@@ -738,7 +738,7 @@ void army_counter(Decision& d) {
         const std::int64_t enemy = enemy_armed_strength(d);
         const bool guard_short = v.use_estimate && std::cmp_less(v.soldiers.size(), d.profile.fog_guard_army);
         if (own >= enemy && !guard_short) {
-            return;  // economía primero
+            return;  // economy first
         }
     }
     if (!enemy_armed && v.enemy_building_types.empty()) {
@@ -749,13 +749,13 @@ void army_counter(Decision& d) {
     }
     const auto& types = d.catalog().units;
     const auto& buildings = d.catalog().buildings;
-    // Contra un ejército se entrena lo mejor que se pueda pagar ya. Sin ejército
-    // enemigo no hay prisa: se ahorra para lo mejor (el ariete contra la piedra) en vez
-    // de gastar en tropas que no derriban nada, siempre que se esté recogiendo lo que
-    // falta para pagarlo; si no, nunca llegaría y se entrena lo mejor asequible.
-    std::optional<UnitTypeId> best;          // entre todos
+    // Against an army, it trains the best it can pay for right now. With no enemy
+    // army there is no hurry: it saves for the best (the ram against stone) instead
+    // of spending on troops that bring nothing down, as long as it is gathering what
+    // it lacks to pay for it; otherwise it would never get there and it trains the best affordable.
+    std::optional<UnitTypeId> best;          // among all
     std::int64_t best_score = -1;
-    std::optional<UnitTypeId> best_now;      // entre los asequibles ya
+    std::optional<UnitTypeId> best_now;      // among the ones affordable now
     std::int64_t best_now_score = -1;
     for (const UnitTypeId u : cycle) {
         if (!trainer_for(u)) {
@@ -764,7 +764,7 @@ void army_counter(Decision& d) {
         std::int64_t offense = 0;
         std::int64_t threat = 0;
         if (enemy_armed && v.use_estimate) {
-            // Con niebla: contra lo visto y recordado.
+            // With fog: against what was seen and remembered.
             for (std::size_t t = 0; t < v.enemy_estimate_milli.size(); ++t) {
                 const std::int64_t m = v.enemy_estimate_milli[t];
                 offense += kill_rate(types[u], types[t]) * m / kMilliUnit;
@@ -793,7 +793,7 @@ void army_counter(Decision& d) {
     }
     std::optional<UnitTypeId> pick = best_now;
     if (!enemy_armed && best && best != best_now) {
-        // ¿Llegará a poder pagar el mejor? Solo si se recoge cada recurso que falta.
+        // Will it be able to pay for the best? Only if it gathers each resource it lacks.
         bool reachable = true;
         for (std::size_t r = 0; r < kResourceCount; ++r) {
             reachable = reachable && (d.budget[r] >= types[*best].cost[r] || v.gatherers[r] > 0);
@@ -812,7 +812,7 @@ void army_counter(Decision& d) {
     spend(d.budget, types[*pick].cost);
 }
 
-// Taller de asedio en cuanto se cumplen sus requisitos (place los comprueba).
+// Siege workshop as soon as its requirements are met (place checks them).
 void workshop(Decision& d) {
     const AiView& v = d.v;
     if (!d.params.workshop || v.threatened || v.own_type_count.empty() || v.own_type_count[*d.params.workshop] > 0) {
@@ -821,16 +821,16 @@ void workshop(Decision& d) {
     d.place(*d.params.workshop, v.base);
 }
 
-// Aldeanos a apagar los edificios propios en llamas: los más cercanos que no estén
-// ya apagando, hasta extinguishers_per_fire por edificio.
+// Villagers to put out their own burning buildings: the nearest ones that are not
+// already putting out a fire, up to extinguishers_per_fire per building.
 void extinguish(Decision& d) {
     AiView& v = d.v;
-    // Durante una amenaza no se manda a nadie junto a los enemigos (los que huyen
-    // siguen huyendo): solo fuegos y aldeanos lejos de ellos.
+    // During a threat nobody is sent near the enemies (those fleeing
+    // keep fleeing): only fires and villagers far from them.
     const auto near_threat = [&](TileCoord t) {
         return std::ranges::any_of(v.threats, [&](TileCoord e) { return chebyshev(e, t) <= d.profile.flee_enemy_tiles; });
     };
-    std::vector<entt::entity> assigned;  // en esta decisión (la orden aún no se ha aplicado)
+    std::vector<entt::entity> assigned;  // in this decision (the order has not been applied yet)
     for (const entt::entity fire : v.own_fires) {
         const TileCoord at = center_of(d.registry.get<Footprint>(fire));
         if (near_threat(at)) {
@@ -863,14 +863,14 @@ void extinguish(Decision& d) {
             d.out.push_back(std::move(c));
         }
     }
-    // Ya no están ociosos para los módulos siguientes.
+    // They are no longer idle for the next modules.
     std::erase_if(v.idle_workers, [&](entt::entity w) { return std::ranges::find(assigned, w) != assigned.end(); });
 }
 
-// Incursión: con raid_group unidades del tipo de incursión ociosas en casa, van a por
-// el bagaje enemigo sin escolta (cortar convoyes) o, si no lo hay, a
-// quemar el edificio de madera enemigo más cercano sin enemigos armados cerca (lo
-// indefenso; lo fortificado se deja para el asedio).
+// Raid: with raid_group idle units of the raid type at home, they go after
+// unescorted enemy baggage (cutting convoys) or, if there is none, to
+// burn the nearest enemy wooden building with no armed enemies near it (the
+// defenceless; the fortified is left for the siege).
 void raid(Decision& d) {
     AiView& v = d.v;
     if (!d.profile.raid_unit || v.threatened) {
@@ -893,8 +893,8 @@ void raid(Decision& d) {
     };
     std::optional<entt::entity> target;
     std::int32_t best = std::numeric_limits<std::int32_t>::max();
-    // Primero, cortar convoyes: el bagaje enemigo sin escolta (sin él, su ejército en
-    // campaña se queda sin víveres ni munición).
+    // First, cut convoys: unescorted enemy baggage (without it, their army on
+    // campaign runs out of rations and ammunition).
     for (const UnitSeen& e : v.enemies) {
         const std::int32_t dist = octile_distance(v.base, e.tile);
         if (e.carrier && !guarded(e.tile) && dist < best) {
@@ -925,11 +925,11 @@ void raid(Decision& d) {
     d.out.push_back(std::move(c));
 }
 
-// Abastecerse: cada unidad que no pelea y se ha quedado por debajo de resupply_percent
-// de víveres o munición vuelve al edificio propio que abastece más cercano; la que ya
-// está a su alcance espera allí a llenarse mientras el almacén pueda pagarlo. Unas y
-// otras dejan de estar ociosas para los módulos siguientes (no se las manda a atacar
-// con el morral vacío). Las que pelean siguen peleando.
+// Resupply: each unit that is not fighting and has fallen below resupply_percent
+// of rations or ammunition goes back to the nearest own building that resupplies; one that is
+// already within its reach waits there to be filled while the store can pay for it. Both
+// stop being idle for the next modules (they are not sent to attack
+// with an empty pouch). Those fighting keep fighting.
 void resupply(Decision& d) {
     AiView& v = d.v;
     if ((v.supply_sources.empty() && v.carriers.empty() && !d.supply.forage) || d.profile.resupply_percent <= 0) {
@@ -938,14 +938,14 @@ void resupply(Decision& d) {
     const std::int32_t reach = d.supply.resupply_radius_tiles;
     std::vector<entt::entity> busy;
     std::vector<std::pair<TileCoord, std::vector<std::uint32_t>>> going;  // destino, unidades
-    std::vector<std::uint32_t> halt;  // ya al alcance: no hace falta llegar a la puerta
+    std::vector<std::uint32_t> halt;  // already within reach: no need to get to the door
     for (const UnitSeen& s : v.soldiers) {
         if (s.supply_percent >= kPercent || s.target != entt::null) {
             continue;
         }
-        // La fuente más cercana que puede darle algo: un edificio (paga el almacén del
-        // campamento o, si no lo es, el del jugador; un campamento vacío no sirve) o
-        // un bagaje con carga.
+        // The nearest source that can give it something: a building (the camp's store pays
+        // or, if it is not a camp, the player's; an empty camp does not count) or
+        // a loaded baggage unit.
         const Stock& ammo_cost = d.catalog().units[s.type].supply.ammo_cost;
         const auto can_give = [&](const Stock& pays) {
             return (s.needs_rations && affordable(pays, d.supply.ration_cost)) ||
@@ -968,7 +968,7 @@ void resupply(Decision& d) {
                 best_at = c.tile;
             }
         }
-        // Saqueo (C2): una granja enemiga sin defensa cerca también da raciones.
+        // Pillage (C2): an undefended enemy farm nearby also gives rations.
         bool pillage = false;
         if (d.supply.forage && s.needs_rations) {
             for (std::size_t i = 0; i < v.enemy_buildings.size(); ++i) {
@@ -988,12 +988,12 @@ void resupply(Decision& d) {
             }
         }
         if (best_d == std::numeric_limits<std::int32_t>::max()) {
-            continue;  // nadie puede darle nada ahora
+            continue;  // nobody can give it anything now
         }
         if (best_d <= (pillage ? d.supply.forage_reach_tiles : reach)) {
-            busy.push_back(s.entity);  // se está abasteciendo: que termine
-            // Si iba hacia allí, se para aquí: en la puerta del almacén estorbaría a los
-            // aldeanos que entregan.
+            busy.push_back(s.entity);  // it is resupplying: let it finish
+            // If it was heading there, it stops here: at the store's door it would get in the way of the
+            // villagers delivering.
             const MoveGoal* g = d.registry.try_get<MoveGoal>(s.entity);
             if (g != nullptr && !g->arrived && chebyshev(g->tile, best_at) <= reach) {
                 halt.push_back(entt::to_integral(s.entity));
@@ -1006,7 +1006,7 @@ void resupply(Decision& d) {
         busy.push_back(s.entity);
         const MoveGoal* g = d.registry.try_get<MoveGoal>(s.entity);
         if (g != nullptr && !g->arrived && chebyshev(g->tile, best_at) <= reach) {
-            continue;  // ya va hacia allí
+            continue;  // already heading there
         }
         auto it = std::ranges::find(going, best_at, &std::pair<TileCoord, std::vector<std::uint32_t>>::first);
         if (it == going.end()) {
@@ -1029,8 +1029,8 @@ void resupply(Decision& d) {
     std::erase_if(v.idle_army, [&](entt::entity e) { return std::ranges::find(busy, e) != busy.end(); });
 }
 
-// Objetivo de los ataques: el edificio vital enemigo más cercano (su caída decide la
-// partida); si no se conoce ninguno, el edificio enemigo más cercano; si no, la unidad.
+// Target of the attacks: the nearest vital enemy building (its fall decides the
+// match); if none is known, the nearest enemy building; otherwise, the unit.
 std::optional<TileCoord> attack_target(const Decision& d) {
     const AiView& v = d.v;
     std::vector<TileCoord> vital;
@@ -1041,7 +1041,7 @@ std::optional<TileCoord> attack_target(const Decision& d) {
     }
     auto target = nearest(vital, v.base);
     if (!target) {
-        std::vector<TileCoord> worth;  // un camino no es objetivo de nada
+        std::vector<TileCoord> worth;  // a road is nobody's target
         for (std::size_t i = 0; i < v.enemy_buildings.size(); ++i) {
             if (d.catalog().buildings[v.enemy_building_types[i]].road_speed_percent <= 0) {
                 worth.push_back(v.enemy_buildings[i]);
@@ -1055,8 +1055,8 @@ std::optional<TileCoord> attack_target(const Decision& d) {
     return target;
 }
 
-// Centro del ejército en campaña: las tropas que pelean o avanzan atacando lejos de
-// la base.
+// Centre of the army on campaign: the troops fighting or advancing to attack far from
+// the base.
 std::optional<TileCoord> field_center(const Decision& d) {
     std::int64_t sx = 0;
     std::int64_t sy = 0;
@@ -1074,7 +1074,7 @@ std::optional<TileCoord> field_center(const Decision& d) {
     return TileCoord{static_cast<std::int32_t>(sx / n), static_cast<std::int32_t>(sy / n)};
 }
 
-// Punto a k casillas de from sobre la recta hacia to (to, si está más cerca).
+// Point k tiles from `from` on the line towards `to` (`to`, if it is closer).
 TileCoord toward(TileCoord from, TileCoord to, std::int32_t k) {
     const std::int32_t span = chebyshev(from, to);
     if (span <= k) {
@@ -1091,12 +1091,12 @@ std::int32_t stock_total(const Stock& s) {
     return sum;
 }
 
-// Logística. El bagaje sigue al ejército: mantiene convoy_carriers unidades cuando
-// tiene ejército para atacar; la que lleva menos de media carga vuelve a cargar a
-// casa; la cargada va baggage_offset_tiles por detrás del ejército en campaña (hacia
-// la base) o, sin campaña, espera en casa. Con camp_distance_tiles > 0, además, si el
-// objetivo queda más lejos que eso de toda fuente de suministro, campamento a
-// camp_offset_tiles de él y el bagaje en ruta de convoy hacia allí.
+// Logistics. The baggage follows the army: it keeps convoy_carriers units when
+// it has an army to attack with; one carrying less than half a load goes back home to
+// load; a loaded one goes baggage_offset_tiles behind the army on campaign (towards
+// the base) or, with no campaign, waits at home. With camp_distance_tiles > 0, also, if the
+// target is further than that from every supply source, a camp
+// camp_offset_tiles from it and the baggage on a convoy route towards it.
 void logistics(Decision& d) {
     AiView& v = d.v;
     if (!d.params.carrier) {
@@ -1104,9 +1104,9 @@ void logistics(Decision& d) {
     }
     const UnitTypeId carrier = *d.params.carrier;
     const std::int32_t capacity = d.catalog().units[carrier].convoy_capacity;
-    // Bagaje solo con el ejército ya en campaña y la aldea completa: en el centro urbano
-    // le quitaría el turno a los aldeanos, y frenar la economía cuesta más que lo que
-    // el bagaje aporta (medido: con la aldea a medias, la logística restaba).
+    // Baggage only with the army already on campaign and the village complete: at the town centre
+    // it would take turns away from the villagers, and slowing the economy costs more than what
+    // the baggage brings (measured: with the village half built, logistics hurt).
     const bool campaigning = field_center(d).has_value();
     const bool village_done = std::cmp_greater_equal(v.workers.size(), d.profile.villager_target);
     const Stock& cost = d.catalog().units[carrier].cost;
@@ -1131,8 +1131,8 @@ void logistics(Decision& d) {
         for (const TileCoord c : v.camps) {
             nearest_source = std::min(nearest_source, chebyshev(c, *target));
         }
-        // Solo cuando su ejército en campaña ya está junto al objetivo (domina el
-        // terreno): un campamento sin tropas delante es leña para el enemigo (medido).
+        // Only when its army on campaign is already next to the target (it holds the
+        // ground): a camp with no troops in front is firewood for the enemy (measured).
         const auto front = field_center(d);
         if (nearest_source > d.profile.camp_distance_tiles && !v.threatened && front &&
             chebyshev(*front, *target) <= d.profile.siege_front_tiles &&
@@ -1140,7 +1140,7 @@ void logistics(Decision& d) {
             d.place(*d.params.camp, toward(*target, v.base, d.profile.camp_offset_tiles));
         }
     }
-    // Asedio: monta ingenios en el campamento con lo que han traído los convoyes.
+    // Siege: assemble engines at the camp with what the convoys have brought.
     if (v.camp && d.params.siege_engine) {
         const UnitTypeId engine = *d.params.siege_engine;
         std::int32_t engines = 0;
@@ -1160,7 +1160,7 @@ void logistics(Decision& d) {
         }
     }
 
-    // Edificio de casa que abastece más cercano a un punto (para cargar).
+    // Home building that resupplies nearest to a point (to load).
     const auto nearest_home = [&](TileCoord t) -> std::optional<entt::entity> {
         std::optional<entt::entity> best;
         std::int32_t best_d = std::numeric_limits<std::int32_t>::max();
@@ -1179,10 +1179,10 @@ void logistics(Decision& d) {
     std::vector<std::uint32_t> follow;
     std::vector<std::uint32_t> home;
     const TileCoord rear = field ? toward(*field, v.base, d.profile.baggage_offset_tiles) : v.base;
-    constexpr std::int32_t kSlackTiles = 3;  // no se reordena por menos de esto
+    constexpr std::int32_t kSlackTiles = 3;  // not reordered for less than this
     for (const CarrierView& c : v.carriers) {
         if (!c.idle) {
-            continue;  // cargando o en ruta de convoy
+            continue;  // loading or on a convoy route
         }
         if (v.camp) {
             to_camp.push_back(entt::to_integral(c.entity));
@@ -1227,18 +1227,18 @@ void logistics(Decision& d) {
     }
 }
 
-// Exploración (solo con niebla de guerra). Mientras no conozca ningún edificio vital
-// enemigo, mantiene scouts exploradores: unidades ociosas (las de raid_unit primero)
-// que van, una tras otra, a puntos sin explorar de una rejilla de explore_step_tiles
-// casillas: primero hacia el punto simétrico de su base respecto al centro del mapa
-// (donde lo buscaría un jugador) y sin alejarse demasiado de donde están. El explorador que llega a su punto, o lo ve ya
-// explorado, recibe el siguiente; al encontrar al enemigo, vuelve a ser tropa.
+// Exploration (only with fog of war). While it knows no vital enemy building,
+// it keeps scouts explorers: idle units (those of raid_unit first)
+// that go, one after another, to unexplored points of a grid of explore_step_tiles
+// tiles: first towards the point symmetric to its base about the centre of the map
+// (where a player would look for it) and without straying too far from where they are. The explorer that
+// reaches its point, or sees it already explored, gets the next one; on finding the enemy, it becomes a troop again.
 constexpr std::int32_t kScoutNearWeight = 1;
 constexpr std::int32_t kScoutMirrorWeight = 2;
 
-// Exploración continua (D2): con el enemigo localizado, cada explorador va al punto del
-// anillo de patrol_radius_tiles alrededor de su base vital que ahora no se ve, el más
-// cercano a él; así se sabe por dónde se mueve su ejército.
+// Continuous exploration (D2): with the enemy located, each explorer goes to the point of the
+// ring of patrol_radius_tiles around their vital base that is not seen now, the one
+// nearest to it; that way it is known where their army moves.
 void patrol(Decision& d) {
     AiView& v = d.v;
     std::optional<TileCoord> center;
@@ -1263,7 +1263,7 @@ void patrol(Decision& d) {
         }
         std::optional<TileCoord> best;
         std::int32_t best_d = std::numeric_limits<std::int32_t>::max();
-        // Ocho puntos del anillo, en orden fijo.
+        // Eight points of the ring, in a fixed order.
         constexpr std::array<std::array<std::int32_t, 2>, 8> kRing{
             {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}}};
         for (const auto& [dx, dy] : kRing) {
@@ -1293,7 +1293,7 @@ void explore(Decision& d) {
     AiView& v = d.v;
     std::vector<entt::entity>& scouts = d.ai.scouts;
     std::vector<TileCoord>& targets = d.ai.scout_targets;
-    // Fuera los caídos o los que ya no son suyos.
+    // Out with the fallen or those that are no longer theirs.
     for (std::size_t i = scouts.size(); i-- > 0;) {
         const entt::entity e = scouts[i];
         if (!d.registry.valid(e) || !d.registry.all_of<Unit, Owner>(e) || d.registry.get<Owner>(e).player != d.me()) {
@@ -1306,11 +1306,11 @@ void explore(Decision& d) {
         enemy_known = enemy_known || d.catalog().buildings[t].vital;
     }
     if (d.vision == nullptr || !d.vision->enabled() || (enemy_known && d.profile.patrol_radius_tiles <= 0)) {
-        scouts.clear();  // ya sabe dónde atacar: vuelven a ser tropa
+        scouts.clear();  // it already knows where to attack: they become troops again
         targets.clear();
         return;
     }
-    // Nuevos exploradores hasta scouts: primero los del tipo de incursión.
+    // New explorers up to scouts: those of the raid type first.
     for (const bool prefer_raider : {true, false}) {
         for (auto it = v.idle_army.begin(); it != v.idle_army.end() && std::cmp_less(scouts.size(), d.profile.scouts);) {
             const UnitTypeId type = d.registry.get<Unit>(*it).type;
@@ -1324,7 +1324,7 @@ void explore(Decision& d) {
         }
     }
     if (enemy_known) {
-        patrol(d);  // exploración continua: vigilar lo que no se ve alrededor del enemigo
+        patrol(d);  // continuous exploration: watch what is not seen around the enemy
         return;
     }
     const std::int32_t step = std::max(d.profile.explore_step_tiles, 1);
@@ -1338,10 +1338,10 @@ void explore(Decision& d) {
         TileCoord& target = targets[i];
         const bool has_target = target.x >= 0;
         if (has_target && g != nullptr && !g->arrived && !d.vision->explored(d.me(), target)) {
-            continue;  // va hacia un punto que aún no se ha visto
+            continue;  // heading for a point not seen yet
         }
         if (has_target && !d.vision->explored(d.me(), target)) {
-            // Llegó (o se paró) sin verlo: tapado por árboles o lomas, o inalcanzable.
+            // It arrived (or stopped) without seeing it: hidden by trees or hills, or unreachable.
             d.ai.explore_done.push_back(target);
         }
         std::optional<TileCoord> best;
@@ -1354,8 +1354,8 @@ void explore(Decision& d) {
                     std::ranges::find(d.ai.explore_done, t) != d.ai.explore_done.end()) {
                     continue;
                 }
-                // Primero hacia donde lo buscaría un jugador: el punto simétrico de su base
-                // respecto al centro del mapa; sin alejarse demasiado de donde está.
+                // First towards where a player would look for it: the point symmetric to its base
+                // about the centre of the map; without straying too far from where it is.
                 const std::int32_t score =
                     kScoutNearWeight * octile_distance(at, t) + kScoutMirrorWeight * octile_distance(mirror, t);
                 if (score < best_d) {
@@ -1374,11 +1374,11 @@ void explore(Decision& d) {
     }
 }
 
-// Ataque por fuerza, con retirada. Primero, si el ejército en campaña pierde su
-// batalla (fuerza local por debajo de retreat_ratio_percent % de la enemiga), vuelve
-// a casa. Si no, y la fuerza total supera attack_ratio_percent % de la enemiga
-// conocida, las tropas ociosas atacan el edificio vital enemigo más cercano (su caída
-// decide la partida) o, si no se conoce ninguno, el edificio más cercano.
+// Attack in force, with retreat. First, if the army on campaign is losing its
+// battle (local strength below retreat_ratio_percent % of the enemy's), it goes
+// home. If not, and the total strength exceeds attack_ratio_percent % of the known
+// enemy's, the idle troops attack the nearest vital enemy building (its fall
+// decides the match) or, if none is known, the nearest building.
 void attack_strength(Decision& d) {
     const AiView& v = d.v;
     const auto& types = d.catalog().units;
@@ -1407,7 +1407,7 @@ void attack_strength(Decision& d) {
         for (const UnitSeen& e : v.enemies) {
             enemy += e.armed && chebyshev(e.tile, center) <= radius ? strength(types[e.type], e.hp) : 0;
         }
-        // Moral (D3): si el ejército flaquea, se retira antes de desbandarse.
+        // Morale (D3): if the army wavers, it retreats before it routs.
         std::int64_t morale = 0;
         std::int64_t counted = 0;
         for (const UnitSeen* s : field) {
@@ -1433,11 +1433,11 @@ void attack_strength(Decision& d) {
     if (!target) {
         return;
     }
-    // Sueltas: ociosas lejos de casa y sin ningún enemigo a la vista (por ejemplo, al
-    // caer el blanco que les asignó concentrar, que apaga su ataque-movimiento). Se
-    // unen al ejército que pelea en campaña o, si no hay ninguno, siguen hacia el
-    // objetivo. Las que tienen enemigos a la vista se dejan: eligen blanco solas, y
-    // reordenarlas cada decisión les cortaría el ataque (medido en el torneo).
+    // Stragglers: idle far from home and with no enemy in sight (for example, when the
+    // target that concentrate assigned them falls, which ends their attack-move). They
+    // join the army fighting on campaign or, if there is none, carry on towards the
+    // target. Those with enemies in sight are left alone: they choose a target on their own, and
+    // reordering them at every decision would cut their attack short (measured in the tourney).
     std::vector<entt::entity> stranded;
     std::vector<entt::entity> home;
     for (const entt::entity e : v.idle_army) {
@@ -1467,7 +1467,7 @@ void attack_strength(Decision& d) {
         own_total += strength(types[s.type], s.hp);
     }
     const std::int64_t enemy_total = enemy_armed_strength(d);
-    // De noche el rival ve la mitad: basta menos ventaja para atacar (D2).
+    // At night the rival sees half as far: less advantage is enough to attack (D2).
     std::int32_t ratio = d.profile.attack_ratio_percent;
     if (d.profile.night_attack_ratio_percent > 0 && d.vision != nullptr && d.vision->enabled() &&
         d.vision->daylight_percent(d.tick) < kPercent) {
@@ -1483,9 +1483,9 @@ void attack_strength(Decision& d) {
     ++d.ai.waves_sent;
 }
 
-// Fuego concentrado: cada unidad que pelea elige, entre los enemigos armados a su
-// vista, el que necesita menos golpes suyos para caer (a igualdad, el más cercano).
-// Los aldeanos enemigos no entran: primero lo que amenaza al ejército.
+// Concentrated fire: each fighting unit chooses, among the armed enemies in its
+// sight, the one that needs the fewest of its blows to fall (on a tie, the nearest).
+// Enemy villagers do not count: first what threatens the army.
 void focus_fire(Decision& d) {
     const AiView& v = d.v;
     const auto& types = d.catalog().units;
@@ -1531,11 +1531,11 @@ void focus_fire(Decision& d) {
     }
 }
 
-// Asalto: si el ejército en campaña no puede llegar a su objetivo (recinto cerrado sin
-// puerta propia que cruzar), abre brecha en el tramo de muro enemigo más cercano: los
-// ingenios lo golpean, la infantería que sabe lo escala si hay madera para escalas y
-// el resto lo ataca (la madera arde; la piedra solo cede al asedio). Las puertas no
-// hacen falta: quien llega a una se queda ante ella y la ataca solo.
+// Assault: if the army on campaign cannot reach its target (an enclosure with no
+// gate of its own to go through), it breaches the nearest stretch of enemy wall: the
+// engines strike it, the infantry able to do so climbs it if there is wood for ladders and
+// the rest attack it (wood burns; stone only yields to siege). Gates are not
+// needed: whoever reaches one stays in front of it and attacks it on their own.
 void assault(Decision& d) {
     const AiView& v = d.v;
     const auto target = attack_target(d);
@@ -1552,12 +1552,12 @@ void assault(Decision& d) {
     if (field.empty()) {
         return;
     }
-    // ¿Comparte componente con alguna casilla junto al objetivo? Entonces se llega.
+    // Does it share a component with some tile next to the target? Then it can get there.
     const std::uint32_t army_comp = d.grid.component(field.front()->tile);
     if (army_comp == 0) {
         return;
     }
-    constexpr std::int32_t kReachRing = 3;  // el objetivo puede ocupar hasta 3x3 casillas
+    constexpr std::int32_t kReachRing = 3;  // the target can take up to 3x3 tiles
     for (std::int32_t dy = -kReachRing; dy <= kReachRing; ++dy) {
         for (std::int32_t dx = -kReachRing; dx <= kReachRing; ++dx) {
             if (d.grid.component({target->x + dx, target->y + dy}) == army_comp) {
@@ -1565,7 +1565,7 @@ void assault(Decision& d) {
             }
         }
     }
-    // Encerrado: el tramo de muro (o puerta) enemigo más cercano al ejército.
+    // Enclosed: the stretch of enemy wall (or gate) nearest to the army.
     std::int64_t sx = 0;
     std::int64_t sy = 0;
     for (const UnitSeen* s : field) {
@@ -1593,7 +1593,7 @@ void assault(Decision& d) {
     }
     const entt::entity wall = v.enemy_building_entities[*best];
     if (!d.registry.valid(wall)) {
-        return;  // recordado, pero ya no está
+        return;  // remembered, but no longer there
     }
     const BuildingType& wt = buildings[v.enemy_building_types[*best]];
     const bool wood = wt.material == Material::Wood;
@@ -1604,7 +1604,7 @@ void assault(Decision& d) {
     climb.object = hit.object;
     for (const UnitSeen* s : field) {
         if (s->target == wall) {
-            continue;  // ya está en ello
+            continue;  // already on it
         }
         const UnitType& t = types[s->type];
         if (t.combat.siege || (wood && !t.combat.buildings_only)) {
@@ -1623,8 +1623,8 @@ void assault(Decision& d) {
     }
 }
 
-// Sanidad (D1): un puesto médico junto a la base cuando hay ejército; aldeanos de
-// enfermeros hasta llenar sus plazas; cirujanos; y los heridos que no pelean, al puesto.
+// Medical (D1): a medical post next to the base when there is an army; villagers as
+// nurses until its places are full; surgeons; and the wounded who are not fighting, to the post.
 void medicine(Decision& d) {
     AiView& v = d.v;
     if (!d.params.medical_post || v.own_type_count.empty()) {
@@ -1637,7 +1637,7 @@ void medicine(Decision& d) {
         }
         return;
     }
-    // El puesto propio en uso más cercano a la base.
+    // The nearest own post in use to the base.
     entt::entity post = entt::null;
     std::int32_t best = std::numeric_limits<std::int32_t>::max();
     for (const auto [e, b, f, o] : d.registry.view<const Building, const Footprint, const Owner>().each()) {
@@ -1653,7 +1653,7 @@ void medicine(Decision& d) {
         return;
     }
     const BuildingType& pt = d.catalog().buildings[post_type];
-    // Personal: cirujanos y aldeanos que lo atienden.
+    // Staff: surgeons and villagers tending it.
     std::int32_t staff = 0;
     std::int32_t surgeons = 0;
     for (const auto [e, u, o] : d.registry.view<const Unit, const Owner>().each()) {
@@ -1689,7 +1689,7 @@ void medicine(Decision& d) {
             d.out.push_back(std::move(c));
         }
     }
-    // Heridos que no pelean: al puesto.
+    // Wounded who are not fighting: to the post.
     Command treat = d.order(CommandType::Treat);
     treat.object = entt::to_integral(post);
     for (const UnitSeen& s : v.soldiers) {
@@ -1707,7 +1707,7 @@ void medicine(Decision& d) {
     }
 }
 
-// Punto a `dist` casillas de from en dirección a to (from si coinciden).
+// Point `dist` tiles from `from` towards `to` (`from` if they coincide).
 TileCoord step_toward(TileCoord from, TileCoord to, std::int32_t dist) {
     const std::int32_t dx = to.x - from.x;
     const std::int32_t dy = to.y - from.y;
@@ -1719,8 +1719,8 @@ TileCoord step_toward(TileCoord from, TileCoord to, std::int32_t dist) {
     return {from.x + dx * k / len, from.y + dy * k / len};
 }
 
-// Emboscada (D2): con niebla, unos tiradores esperan quietos en un claro del bosque
-// camino del enemigo; entre los árboles no se les ve hasta tenerlos encima.
+// Ambush (D2): with fog, some ranged units wait still in a forest clearing
+// on the enemy's way; among the trees they are not seen until the enemy is on top of them.
 void ambush(Decision& d) {
     AiView& v = d.v;
     auto& team = d.ai.ambushers;
@@ -1728,16 +1728,16 @@ void ambush(Decision& d) {
         return !d.registry.valid(e) || !d.registry.all_of<Owner>(e) || d.registry.get<Owner>(e).player != d.me();
     });
     for (const entt::entity e : team) {
-        std::erase(v.idle_army, e);  // los emboscados no son tropa para los demás módulos
+        std::erase(v.idle_army, e);  // the ambushers are not troops for the other modules
     }
     const auto target = attack_target(d);
     if (d.vision == nullptr || !d.vision->enabled() || !target || d.profile.ambush_size <= 0 || v.threatened) {
         return;
     }
     if (d.ai.ambush_spot.x < 0) {
-        // El claro con más árboles alrededor cerca del punto elegido.
+        // The clearing with the most trees around it near the chosen point.
         const TileCoord aim = step_toward(v.base, *target, d.profile.ambush_distance_tiles);
-        // La base está bajo un edificio: su región es la de alguna casilla libre al lado.
+        // The base is under a building: its region is that of some free tile beside it.
         std::uint32_t home_comp = 0;
         for (std::int32_t r = 1; r <= d.profile.defend_radius_tiles && home_comp == 0; ++r) {
             for (std::int32_t dx = -r; dx <= r && home_comp == 0; ++dx) {
@@ -1771,13 +1771,13 @@ void ambush(Decision& d) {
             }
         }
         if (d.ai.ambush_spot.x < 0) {
-            d.ai.ambush_spot = {-2, -2};  // no hay bosque que valga: no se vuelve a buscar
+            d.ai.ambush_spot = {-2, -2};  // there is no usable forest: it does not search again
         }
     }
     if (d.ai.ambush_spot.x < 0) {
         return;
     }
-    // Completar el grupo con tiradores ociosos en casa.
+    // Complete the group with idle ranged units at home.
     std::vector<entt::entity> fresh;
     for (auto it = v.idle_army.begin(); it != v.idle_army.end() && std::cmp_less(team.size(), d.profile.ambush_size);) {
         const UnitType& t = d.catalog().units[d.registry.get<Unit>(*it).type];
@@ -1803,8 +1803,8 @@ void ambush(Decision& d) {
     d.out.push_back(std::move(hold));
 }
 
-// Torres (D2): levanta torres a tower_offset_tiles de la base, hacia el enemigo; si
-// atacan la base, los tiradores ociosos se guarnecen en ellas.
+// Towers (D2): it raises towers tower_offset_tiles from the base, towards the enemy; if
+// the base is attacked, the idle ranged units garrison them.
 void towers(Decision& d) {
     AiView& v = d.v;
     if (!d.params.tower || d.profile.towers <= 0 || v.own_type_count.empty()) {
@@ -1846,15 +1846,15 @@ void towers(Decision& d) {
     }
 }
 
-// Táctica (D3): formaciones según la situación y paso forzado para volver a defender.
-//   - En campaña sin enemigos cerca: columna (marcha más rápido).
-//   - Con enemigos armados a formation_engage_tiles: los tiradores, en línea; la
-//     infantería, en cuadro si hay caballería enemiga cerca; si no, sin formación.
-//   - Si atacan la base, quien está lejos vuelve a paso forzado; en casa, paso normal.
+// Tactics (D3): formations depending on the situation and forced march to come back and defend.
+//   - On campaign with no enemies near: column (marches faster).
+//   - With armed enemies within formation_engage_tiles: ranged units, in line; the
+//     infantry, in square if there is enemy cavalry near; otherwise, no formation.
+//   - If the base is attacked, whoever is far away comes back at forced march; at home, normal pace.
 void tactics(Decision& d) {
     const AiView& v = d.v;
     const auto& units = d.catalog().units;
-    std::array<std::vector<std::uint32_t>, 4> forms;  // por FormationKind
+    std::array<std::vector<std::uint32_t>, 4> forms;  // by FormationKind
     std::vector<std::uint32_t> forced;
     std::vector<std::uint32_t> normal;
     for (const UnitSeen& s : v.soldiers) {
@@ -1914,8 +1914,8 @@ void tactics(Decision& d) {
     }
 }
 
-// Herrería (D3): con forge_at_villagers aldeanos, la levanta; terminada, investiga la
-// primera mejora pagable para las clases de su ejército (o de las que entrena).
+// Blacksmith (D3): with forge_at_villagers villagers, it builds one; once finished, it researches the
+// first affordable upgrade for the classes in its army (or those it trains).
 void forge(Decision& d) {
     const AiView& v = d.v;
     if (!d.params.forge || v.own_type_count.empty() || v.threatened) {
@@ -1953,10 +1953,10 @@ void forge(Decision& d) {
     }
 }
 
-// Mercado (C3): con aldeanos de sobra, un mercado; en él, una operación por decisión
-// (los precios se mueven con cada una). Vende un lote de lo que pasa de su umbral y, con
-// el oro que no guarda, compra lo que menos tiene en proporción a su reparto de
-// recolección. El oro y la piedra parados no hacen aldeanos ni tropa; cambiados, sí.
+// Market (C3): with villagers to spare, a market; in it, one trade per decision
+// (prices move with each one). It sells a lot of whatever is above its threshold and, with
+// the gold it does not keep, buys what it has least of in proportion to its gathering
+// split. Idle gold and stone make no villagers or troops; traded, they do.
 void market(Decision& d) {
     constexpr std::size_t kGold = resource_index(Resource::Gold);
     const AiView& v = d.v;
@@ -1971,7 +1971,7 @@ void market(Decision& d) {
             if (affordable(d.budget, cost)) {
                 d.place(type, v.base);
             } else {
-                // Ahorra para él: lo que cuesta no se gasta en otra cosa hasta tenerlo.
+                // It saves for it: what it costs is not spent on anything else until it has it.
                 for (std::size_t r = 0; r < kResourceCount; ++r) {
                     d.budget[r] = std::max(d.budget[r] - cost[r], 0);
                 }
@@ -1987,7 +1987,7 @@ void market(Decision& d) {
         }
     }
     if (at == entt::null) {
-        return;  // aún en obra
+        return;  // still under construction
     }
     const MarketParams& mp = d.market->params();
     const auto trade = [&](std::size_t r, bool sell) {
@@ -2006,7 +2006,7 @@ void market(Decision& d) {
             }
         }
     }
-    // Lo que menos tiene para lo que quiere recoger de ello (sin reparto, no lo compra).
+    // What it has least of for what it wants to gather of it (without a split, it does not buy it).
     std::optional<std::size_t> want;
     std::int64_t want_score = std::numeric_limits<std::int64_t>::max();
     for (std::size_t r = 0; r < kResourceCount; ++r) {
@@ -2067,13 +2067,13 @@ void AiSystem::think(const entt::registry& registry, const EconomySystem& econom
     const auto interval = static_cast<std::uint32_t>(std::max(params_.think_interval_ticks, 1));
     for (std::size_t i = 0; i < players_.size(); ++i) {
         AiPlayerState& ai = players_[i];
-        // Repartidos: el jugador p decide en los ticks con tick % intervalo == p % intervalo.
+        // Spread out: player p decides on the ticks with tick % interval == p % interval.
         if ((tick + interval - static_cast<std::uint32_t>(ai.player) % interval) % interval != 0) {
             continue;
         }
         const AiProfile& profile = params_.profiles[profiles_[i]];
         if ((tick / interval) % static_cast<std::uint32_t>(std::max(profile.think_every, 1)) != 0) {
-            continue;  // más lento de reflejos: esta vez no decide
+            continue;  // slower reflexes: it does not decide this time
         }
         const PlayerState& ps = economy.players()[ai.player];
         Decision d{registry, economy,  grid, params_, supply_, params_.profiles[profiles_[i]], ai, tick, out, ps, {},
@@ -2084,8 +2084,8 @@ void AiSystem::think(const entt::registry& registry, const EconomySystem& econom
             continue;  // derrotado
         }
         if (vision != nullptr && vision->enabled()) {
-            // Recuerdo del ejército enemigo: lo que se ve ahora o, si es más, lo que se vio
-            // y se va olvidando.
+            // Memory of the enemy army: what is seen now or, if more, what was seen
+            // and is being forgotten.
             const std::size_t n = economy.catalog().units.size();
             std::vector<std::int64_t> seen(n, 0);
             for (const UnitSeen& e : d.v.enemies) {
@@ -2099,7 +2099,7 @@ void AiSystem::think(const entt::registry& registry, const EconomySystem& econom
             d.v.use_estimate = true;
             d.v.enemy_estimate_milli = ai.enemy_seen_milli;
         }
-        // Reserva para las raciones de los que comen: fuera del presupuesto.
+        // Reserve for the rations of those who eat: outside the budget.
         std::int64_t eaters = 0;
         for (const auto [e, s, o] : registry.view<const Supply, const Owner>().each()) {
             eaters += o.player == ai.player && economy.catalog().units[registry.get<Unit>(e).type].supply.rations > 0;
@@ -2121,8 +2121,8 @@ void AiSystem::hash_into(StateHasher& h) const {
         h.add_i32(ai.wave_size);
         h.add_i32(ai.army_cycle);
         h.add_i32(ai.waves_sent);
-        // Lo que solo existe con niebla de guerra entra solo si existe: sin niebla, el
-        // hash es el de siempre.
+        // What only exists with fog of war is included only if it exists: without fog, the
+        // hash is the usual one.
         if (!ai.ambushers.empty() || ai.ambush_spot.x != -1) {
             h.add_u64(ai.ambushers.size());
             for (const entt::entity e : ai.ambushers) {

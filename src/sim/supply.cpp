@@ -35,7 +35,7 @@ std::int32_t total(const Stock& s) noexcept {
     return sum;
 }
 
-// Primera fuente que puede pagar cost; la paga. false si ninguna puede.
+// First source that can pay cost; it pays it. false if none can.
 bool pay_from(std::span<Stock* const> payers, const Stock& cost) noexcept {
     for (Stock* p : payers) {
         if (affordable(*p, cost)) {
@@ -91,7 +91,7 @@ entt::entity SupplySystem::nearest_home(const entt::registry& registry, PlayerId
 void SupplySystem::apply(entt::registry& registry, MovementSystem& /*movement*/, const Command& command,
                          std::span<const entt::entity> units, std::uint32_t& /*next_order_id*/, Tick /*tick*/) {
     if (command.type == CommandType::SetStance) {
-        return;  // la postura no interrumpe nada
+        return;  // the stance interrupts nothing
     }
     const auto object = static_cast<entt::entity>(command.object);
     const bool camp = command.type == CommandType::Convoy && is_camp(registry, object, command.player);
@@ -112,7 +112,7 @@ void SupplySystem::apply(entt::registry& registry, MovementSystem& /*movement*/,
             c->camp = entt::null;
             c->task = ConvoyTask::Load;
         } else {
-            c->task = ConvoyTask::Idle;  // otra orden: deja la ruta y conserva la carga
+            c->task = ConvoyTask::Idle;  // another order: it leaves the route and keeps the load
         }
     }
 }
@@ -152,7 +152,7 @@ void SupplySystem::update_carriers(entt::registry& registry, MovementSystem& mov
                 c.home = nearest_home(registry, player, {p.x, p.y});
                 c.move_order = 0;
                 if (c.home == entt::null) {
-                    c.task = ConvoyTask::Idle;  // nada en casa que abastezca
+                    c.task = ConvoyTask::Idle;  // nothing at home that resupplies
                     continue;
                 }
             }
@@ -161,13 +161,13 @@ void SupplySystem::update_carriers(entt::registry& registry, MovementSystem& mov
                 continue;
             }
             c.timer = 0;
-            // Hacia un campamento: lo que le falta para su objetivo de almacén, hasta la
-            // capacidad del bagaje. Si no: según el reparto. Siempre con lo que haya en casa.
+            // Towards a camp: what it lacks for its store target, up to the
+            // capacity of the baggage. Otherwise: according to the split. Always with what there is at home.
             const std::int32_t capacity = units_[registry.get<Unit>(e).type].convoy_capacity;
             Stock& stock = economy.player_state(player).stock;
             Stock want{};
             if (is_camp(registry, c.camp, player)) {
-                // Sin contar dos veces lo que ya llevan hacia allí otros convoyes.
+                // Without counting twice what other convoys are already carrying there.
                 const Stock& target = buildings_[registry.get<Building>(c.camp).type].store_target;
                 Stock coming = registry.get<SupplyStore>(c.camp).stock;
                 for (const auto [o, other] : registry.view<const Carrier>().each()) {
@@ -197,7 +197,7 @@ void SupplySystem::update_carriers(entt::registry& registry, MovementSystem& mov
         } else if (c.task == ConvoyTask::Unload) {
             if (!is_camp(registry, c.camp, player)) {
                 c.camp = entt::null;
-                c.task = ConvoyTask::Idle;  // campamento perdido: se queda con la carga
+                c.task = ConvoyTask::Idle;  // camp lost: it keeps the load
                 continue;
             }
             if (!approach(registry, movement, e, c, registry.get<Footprint>(c.camp), next_order_id, tick) ||
@@ -215,7 +215,7 @@ void SupplySystem::update_carriers(entt::registry& registry, MovementSystem& mov
                 room -= moved;
             }
             ++stats_.unloaded;
-            c.task = ConvoyTask::Load;  // vuelta a casa a por más
+            c.task = ConvoyTask::Load;  // back home for more
         }
     }
 }
@@ -226,7 +226,7 @@ entt::entity SupplySystem::source_near(const entt::registry& registry, const Eco
     const Fixed reach = Fixed::from_int(r);
     const std::int64_t reach_sq = mul_wide(reach, reach);
     const TileCoord t = tile_of(pos);
-    // Recorrido fijo por filas: a igualdad, el primero encontrado.
+    // Fixed scan by rows: on a tie, the first one found.
     for (std::int32_t y = t.y - r; y <= t.y + r; ++y) {
         for (std::int32_t x = t.x - r; x <= t.x + r; ++x) {
             const entt::entity o = economy.occupant({x, y});
@@ -249,8 +249,8 @@ entt::entity SupplySystem::source_near(const entt::registry& registry, const Eco
 
 void SupplySystem::resupply(entt::registry& registry, EconomySystem& economy, entt::entity e, PlayerId player,
                             FVec2 pos, Supply& s, const SupplyStats& st) {
-    // Fuentes al alcance, en orden: el edificio (almacén del jugador o del campamento)
-    // y después el bagaje cargado cercano. Cada cosa la paga la primera que puede.
+    // Sources within reach, in order: the building (the player's store or the camp's)
+    // and then the nearby loaded baggage. Each item is paid by the first one that can.
     constexpr std::size_t kMaxPayers = 8;
     std::array<Stock*, kMaxPayers> payers{};
     std::size_t n = 0;
@@ -291,9 +291,9 @@ bool SupplySystem::forage(entt::registry& registry, MovementSystem& movement, Ec
     const std::int64_t reach_sq = mul_wide(reach, reach);
     const TileCoord t = tile_of(pos);
     entt::entity farm = entt::null;   // granja enemiga con grano
-    entt::entity store = entt::null;  // almacén de comida enemigo (la aldea)
+    entt::entity store = entt::null;  // enemy food store (the village)
     bool forest = false;
-    // Recorrido fijo por filas: a igualdad, el primero encontrado.
+    // Fixed scan by rows: on a tie, the first one found.
     for (std::int32_t y = t.y - r; y <= t.y + r; ++y) {
         for (std::int32_t x = t.x - r; x <= t.x + r; ++x) {
             const entt::entity o = economy.occupant({x, y});
@@ -311,7 +311,7 @@ bool SupplySystem::forage(entt::registry& registry, MovementSystem& movement, Ec
                        (buildings_[registry.get<Building>(o).type].accepts & resource_bit(Resource::Food)) != 0) {
                 store = o;
             } else if (n != nullptr && own == nullptr && n->kind == Resource::Wood) {
-                forest = true;  // caza y forraje entre los árboles
+                forest = true;  // hunting and foraging among the trees
             }
         }
     }
@@ -340,7 +340,7 @@ bool SupplySystem::forage(entt::registry& registry, MovementSystem& movement, Ec
             return true;
         }
     }
-    // Fuera de verano, el bosque da más o menos: una ración cada forest_forage_ticks x 100 / %.
+    // Outside summer, the forest gives more or less: one ration every forest_forage_ticks x 100 / %.
     const std::int32_t forest_ticks =
         forage_percent_ == kPercent
             ? params_.forest_forage_ticks
@@ -357,7 +357,7 @@ void SupplySystem::update(entt::registry& registry, MovementSystem& movement, Ec
     stats_ = SupplyTickStats{};
     dead_.clear();
 
-    // Campamentos terminados: su almacén propio, vacío.
+    // Finished camps: their own store, empty.
     scratch_.clear();
     for (const auto [e, b] : registry.view<const Building>(entt::exclude<SupplyStore>).each()) {
         if (b.complete && buildings_[b.type].store_capacity > 0) {
@@ -382,12 +382,12 @@ void SupplySystem::update(entt::registry& registry, MovementSystem& movement, Ec
         Supply& s = view.get<Supply>(e);
         const SupplyStats& st = units_[view.get<const Unit>(e).type].supply;
         if (const Patient* pt = registry.try_get<Patient>(e); pt != nullptr && pt->admitted) {
-            continue;  // ingresado: come lo que le da el puesto médico (sanidad)
+            continue;  // admitted: eats what the medical post gives it (medicine)
         }
 
-        // 1. Consumo de víveres y hambre.
+        // 1. Consumption of rations and hunger.
         if (st.rations > 0) {
-            // Con frío se come más: cada ración dura ration_ticks x 100 / ration_percent.
+            // In the cold, more is eaten: each ration lasts ration_ticks x 100 / ration_percent.
             const std::int32_t ration_ticks =
                 ration_percent_ == kPercent ? st.ration_ticks
                                             : std::max(st.ration_ticks * kPercent / std::max(ration_percent_, 1), 1);
@@ -420,7 +420,7 @@ void SupplySystem::update(entt::registry& registry, MovementSystem& movement, Ec
         const PlayerId player = view.get<const Owner>(e).player;
         const std::int32_t before = s.rations;
         resupply(registry, economy, e, player, {p.x, p.y}, s, st);
-        // 3. Sin fuente propia, vive del terreno: parada y sin pelear.
+        // 3. With no own source, it lives off the land: stopped and not fighting.
         if (params_.forage && s.rations == before && s.rations < st.rations && !units_[view.get<const Unit>(e).type].worker &&
             units_[view.get<const Unit>(e).type].convoy_capacity == 0) {
             const MoveGoal* goal = registry.try_get<MoveGoal>(e);

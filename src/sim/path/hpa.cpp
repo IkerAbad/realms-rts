@@ -13,7 +13,7 @@ struct AbsHeapNode {
     std::uint32_t index;
 };
 
-// Orden total (f, h, índice): mismo orden de expansión en cualquier compilador.
+// Total order (f, h, index): the same expansion order on any compiler.
 bool heap_greater(const AbsHeapNode& a, const AbsHeapNode& b) noexcept {
     if (a.f != b.f) {
         return a.f > b.f;
@@ -45,8 +45,8 @@ std::int32_t HpaGraph::rebuild(const PassGrid& grid, std::span<const std::uint8_
     assert(dirty_sectors.size() == sector_nodes_.size());
     const std::int32_t s = params_.sector_size;
 
-    // Casillas de los nodos anteriores por sector: si un sector limpio conserva
-    // exactamente las mismas, sus aristas internas siguen valiendo.
+    // Tiles of the previous nodes per sector: if a clean sector keeps
+    // exactly the same ones, its internal edges are still valid.
     std::vector<std::vector<TileCoord>> old_tiles(sector_nodes_.size());
     for (std::size_t sector = 0; sector < sector_nodes_.size(); ++sector) {
         for (const std::uint32_t n : sector_nodes_[sector]) {
@@ -57,7 +57,7 @@ std::int32_t HpaGraph::rebuild(const PassGrid& grid, std::span<const std::uint8_
     }
     nodes_.clear();
 
-    // 1. Portales en los bordes entre sectores (aristas entre sectores: un paso recto).
+    // 1. Portals on the borders between sectors (edges between sectors: one straight step).
     std::vector<std::vector<TempEdge>> adj;
     for (std::int32_t sy = 0; sy < sectors_h_; ++sy) {
         for (std::int32_t sx = 0; sx < sectors_w_; ++sx) {
@@ -77,9 +77,9 @@ std::int32_t HpaGraph::rebuild(const PassGrid& grid, std::span<const std::uint8_
     }
     adj.resize(nodes_.size());
 
-    // 2. Aristas internas: Dijkstra acotado al sector desde cada nodo, o las del
-    //    rebuild anterior si el sector no cambió. Solo dependen de las casillas del
-    //    sector (la regla de esquinas no sale del rectángulo) y de sus nodos.
+    // 2. Internal edges: Dijkstra bounded to the sector from each node, or those of the
+    //    previous rebuild if the sector did not change. They only depend on the tiles of the
+    //    sector (the corner rule does not leave the rectangle) and on its nodes.
     std::int32_t recomputed = 0;
     for (std::size_t sector = 0; sector < sector_nodes_.size(); ++sector) {
         const auto& members = sector_nodes_[sector];
@@ -147,8 +147,8 @@ SearchRect HpaGraph::sector_rect(std::int32_t sector) const noexcept {
     const std::int32_t s = params_.sector_size;
     const std::int32_t sx = sector % sectors_w_;
     const std::int32_t sy = sector / sectors_w_;
-    // El último sector de cada fila/columna puede ser menor si el mapa no es múltiplo;
-    // el rectángulo se recorta de todos modos al comprobar transitabilidad.
+    // The last sector of each row/column may be smaller if the map is not a multiple;
+    // the rectangle is clipped anyway when checking passability.
     return {sx * s, sy * s, sx * s + s, sy * s + s};
 }
 
@@ -167,8 +167,8 @@ std::uint32_t HpaGraph::add_node(const PassGrid& grid, TileCoord tile) {
 
 void HpaGraph::add_portals_on_border(const PassGrid& grid, std::vector<std::vector<TempEdge>>& adj,
                                      bool vertical_border, std::int32_t fixed, std::int32_t from, std::int32_t to) {
-    // vertical_border: la frontera separa las columnas fixed y fixed+1; se recorre y.
-    // si no: separa las filas fixed y fixed+1; se recorre x.
+    // vertical_border: the border separates columns fixed and fixed+1; y is iterated.
+    // otherwise: it separates rows fixed and fixed+1; x is iterated.
     auto side_a = [&](std::int32_t t) { return vertical_border ? TileCoord{fixed, t} : TileCoord{t, fixed}; };
     auto side_b = [&](std::int32_t t) { return vertical_border ? TileCoord{fixed + 1, t} : TileCoord{t, fixed + 1}; };
     auto open = [&](std::int32_t t) { return grid.passable(side_a(t)) && grid.passable(side_b(t)); };
@@ -183,8 +183,8 @@ void HpaGraph::add_portals_on_border(const PassGrid& grid, std::vector<std::vect
         while (end < to && open(end)) {
             ++end;
         }
-        // Tramo [t, end): se parte en trozos de como mucho max_portal_width; un portal
-        // en el centro de cada trozo.
+        // Stretch [t, end): it is split into pieces of at most max_portal_width; one portal
+        // in the centre of each piece.
         for (std::int32_t chunk = t; chunk < end; chunk += params_.max_portal_width) {
             const std::int32_t chunk_end = std::min(end, chunk + params_.max_portal_width);
             const std::int32_t mid = (chunk + chunk_end - 1) / 2;
@@ -221,7 +221,7 @@ std::optional<std::vector<TileCoord>> HpaGraph::find_waypoints(const PassGrid& g
     if (start == goal) {
         return std::vector<TileCoord>{goal};
     }
-    // Mismo sector: si hay camino sin salir de él, no hace falta el grafo abstracto.
+    // Same sector: if there is a path without leaving it, the abstract graph is not needed.
     if (sector_of(start) == sector_of(goal) &&
         search.astar(grid, start, goal, sector_rect(sector_of(start)), nullptr).has_value()) {
         return std::vector<TileCoord>{goal};
@@ -276,7 +276,7 @@ std::optional<std::vector<TileCoord>> HpaGraph::find_waypoints(const PassGrid& g
                 waypoints.push_back(node_tile(n));
             }
             std::ranges::reverse(waypoints);
-            // Un portal que coincide con el origen no aporta nada.
+            // A portal that coincides with the origin adds nothing.
             if (!waypoints.empty() && waypoints.front() == start) {
                 waypoints.erase(waypoints.begin());
             }
