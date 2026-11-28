@@ -10,30 +10,30 @@ namespace realms::render {
 
 namespace {
 
-// Submuestreo por píxel para el antialiasing de los bordes: 4x4 = 16 muestras.
+// Supersampling per pixel for antialiasing the edges: 4x4 = 16 samples.
 constexpr int kSupersample = 4;
 constexpr float kSupersampleF = static_cast<float>(kSupersample);
 constexpr float kSamplesPerPixel = kSupersampleF * kSupersampleF;
 constexpr float kByteMaxF = 255.0f;
-// Separación entre sprites para que el filtrado nunca mezcle vecinos.
+// Spacing between sprites so filtering never mixes neighbours.
 constexpr std::int32_t kPadding = 2;
-// Brillo del borde del rombo (de 255): marca la retícula sin dibujar líneas.
+// Brightness of the diamond's edge (out of 255): marks the grid without drawing lines.
 constexpr float kDiamondEdgeShade = 0.82f;
-constexpr float kDiamondEdgeWidth = 0.06f;  // fracción del semieje
-// Grosor del anillo de selección en píxeles.
+constexpr float kDiamondEdgeWidth = 0.06f;  // fraction of the semi-axis
+// Thickness of the selection ring in pixels.
 constexpr float kRingThicknessPx = 1.5f;
 constexpr std::int32_t kSolidSize = 4;
-// Lados del atlas que se prueban (potencias de dos).
+// Atlas sizes that are tried (powers of two).
 constexpr std::int32_t kMinAtlasSize = 64;
 constexpr std::int32_t kMaxAtlasSize = 8192;
-// Ancho del anillo de selección a los pies, en radios de marcador.
+// Width of the selection ring at the feet, in marker radii.
 constexpr std::int32_t kRingWidthPerRadius = 5;
 
 class ShelfPacker {
 public:
     explicit ShelfPacker(std::int32_t size) : size_(size) {}
 
-    // Devuelve la esquina superior izquierda, o false si no cabe.
+    // Returns the top-left corner, or false if it does not fit.
     bool place(std::int32_t w, std::int32_t h, std::int32_t& out_x, std::int32_t& out_y) {
         if (x_ + w + kPadding > size_) {
             x_ = 0;
@@ -65,8 +65,8 @@ AtlasRegion region_at(std::int32_t x, std::int32_t y, std::int32_t w, std::int32
     return {to_unorm16(x, size), to_unorm16(y, size), to_unorm16(x + w, size), to_unorm16(y + h, size), x, y, w, h};
 }
 
-// Forma básica en blanco con alfa = cobertura; shape(u, v) recibe coordenadas locales en
-// píxeles (continuas) y devuelve el brillo [0, 1] o un valor negativo si está fuera.
+// Basic shape in white with alpha = coverage; shape(u, v) receives local coordinates in
+// pixels (continuous) and returns the brightness [0, 1] or a negative value if outside.
 template <typename Shape>
 Image shape_image(std::int32_t w, std::int32_t h, Shape&& shape) {
     Image img;
@@ -100,15 +100,15 @@ Image shape_image(std::int32_t w, std::int32_t h, Shape&& shape) {
     return img;
 }
 
-// Una imagen pendiente de colocar y dónde se apunta su región.
+// An image waiting to be placed and where its region is recorded.
 struct Item {
     Image image;
     AtlasRegion* region = nullptr;
     Sprite* sprite = nullptr;
 };
 
-// Coloca todas las imágenes (de la más alta a la más baja) en un cuadrado de lado size;
-// falso si no caben.
+// Places all the images (from the tallest to the shortest) in a square of side size;
+// false if they do not fit.
 bool pack(std::vector<Item>& items, const std::vector<std::size_t>& order, std::int32_t size,
           std::vector<std::pair<std::int32_t, std::int32_t>>& pos) {
     ShelfPacker packer(size);
@@ -138,8 +138,8 @@ Atlas build_atlas(const ViewParams& view, const ArtSpec& art) {
     const std::int32_t tile_h = view.tile_height_px;
     const std::int32_t marker = 2 * view.marker_radius_px + 2;
 
-    // Las regiones del arte se dimensionan antes de reunir las imágenes: los punteros a
-    // ellas no cambian después.
+    // The art regions are sized before gathering the images: the pointers to
+    // them do not change afterwards.
     atlas.terrain.resize(art.terrain.size());
     for (auto& variants : atlas.terrain) {
         variants.resize(static_cast<std::size_t>(art.terrain_variants));
@@ -160,7 +160,7 @@ Atlas build_atlas(const ViewParams& view, const ArtSpec& art) {
     const float hw = static_cast<float>(tile_w) * 0.5f;
     const float hh = static_cast<float>(tile_h) * 0.5f;
     add_region(shape_image(tile_w, tile_h, [&](float u, float v) {
-                   // Distancia "manhattan" normalizada al centro: 1 en el borde del rombo.
+                   // Normalised "manhattan" distance to the centre: 1 on the edge of the diamond.
                    const float d = std::abs(u - hw) / hw + std::abs(v - hh) / hh;
                    if (d > 1.0f) {
                        return -1.0f;
@@ -215,7 +215,7 @@ Atlas build_atlas(const ViewParams& view, const ArtSpec& art) {
         add_sprite(paint_ground_ring(view.marker_radius_px * kRingWidthPerRadius), &atlas.ground_ring);
     }
 
-    // De la más alta a la más baja; el lado, la menor potencia de dos en que caben.
+    // From the tallest to the shortest; the side, the smallest power of two they fit in.
     std::vector<std::size_t> order(items.size());
     for (std::size_t i = 0; i < order.size(); ++i) {
         order[i] = i;
@@ -227,7 +227,7 @@ Atlas build_atlas(const ViewParams& view, const ArtSpec& art) {
     std::int32_t size = kMinAtlasSize;
     while (!pack(items, order, size, pos)) {
         if (size >= kMaxAtlasSize) {
-            throw std::length_error(std::format("el arte no cabe en un atlas de {0}x{0}", kMaxAtlasSize));
+            throw std::length_error(std::format("the art does not fit in a {0}x{0} atlas", kMaxAtlasSize));
         }
         size *= 2;
     }
@@ -254,8 +254,8 @@ Atlas build_atlas(const ViewParams& view, const ArtSpec& art) {
             *items[i].sprite = {reg, img.anchor};
         }
     }
-    // El bloque sólido se muestrea en su interior (un texel de margen) para que el
-    // filtrado no toque el borde transparente.
+    // The solid block is sampled inside (one texel of margin) so that
+    // filtering does not touch the transparent edge.
     const AtlasRegion block = atlas.solid;
     const std::int32_t inner = kSolidSize - 2;
     atlas.solid = region_at(block.x_px + 1, block.y_px + 1, inner, inner, size);

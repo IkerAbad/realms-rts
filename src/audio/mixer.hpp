@@ -1,8 +1,8 @@
 #pragma once
 
-// Mezclador (F2): voces de efectos con volumen y panorama, y una pista de música que se
-// repite y funde al cambiar. Puro: lo llama el hilo principal, que entrega lo mezclado
-// a la salida de audio de la plataforma.
+// Mixer (F2): effect voices with volume and pan, and a music track that
+// repeats and crossfades on change. Pure: it is called by the main thread, which hands what is mixed
+// to the platform's audio output.
 
 #include <array>
 #include <cstdint>
@@ -15,19 +15,19 @@ class Mixer {
 public:
     explicit Mixer(std::int32_t max_voices) : max_voices_(static_cast<std::size_t>(max_voices)) {}
 
-    // Guarda unas muestras (mono) y devuelve su número para play() o set_music().
+    // Stores some samples (mono) and returns their number for play() or set_music().
     std::int32_t add(std::vector<float> samples);
 
-    // Suena una vez. volume 0..1; pan -1 (izquierda) .. 1 (derecha). Si no caben más
-    // voces, sustituye a la más débil si esta suena más; si no, se descarta.
+    // Plays once. volume 0..1; pan -1 (left) .. 1 (right). If no more voices
+    // fit, it replaces the weakest one if this one is louder; otherwise, it is dropped.
     void play(std::int32_t sound, float volume, float pan);
 
-    // Música en bucle; -1 la calla. El cambio funde en fade_frames.
+    // Looping music; -1 silences it. The change crossfades over fade_frames.
     void set_music(std::int32_t sound, std::int32_t fade_frames);
 
-    // Fondos en bucle (viento, agua, pájaros...): kAmbientSlots a la vez, cada uno con su
-    // volumen 0..1, que cambia sin saltos a lo largo de la mezcla siguiente. Suenan con los
-    // efectos; el canal derecho lee el bucle medio bucle más adelante (sensación de espacio).
+    // Looping ambiences (wind, water, birds...): kAmbientSlots at a time, each with its
+    // volume 0..1, which changes without jumps over the next mix. They play with the
+    // effects; the right channel reads the loop half a loop ahead (a sense of space).
     static constexpr std::size_t kAmbientSlots = 4;
     void set_ambient(std::size_t slot, std::int32_t sound, float volume);
     [[nodiscard]] std::int32_t music() const noexcept { return music_.sound; }
@@ -38,7 +38,7 @@ public:
         music_gain_ = music;
     }
 
-    // Mezcla out.size() / 2 tramas estéreo intercaladas (izquierda, derecha).
+    // Mixes out.size() / 2 interleaved stereo frames (left, right).
     void mix(std::span<float> out);
 
     [[nodiscard]] std::size_t active_voices() const noexcept { return voices_.size(); }
@@ -57,15 +57,15 @@ private:
     struct AmbientTrack {
         std::int32_t sound = -1;
         std::size_t pos = 0;
-        float volume = 0.0f;  // el de ahora
-        float target = 0.0f;  // al que va en la mezcla siguiente
+        float volume = 0.0f;  // the current one
+        float target = 0.0f;  // the one it moves to in the next mix
     };
 
     std::size_t max_voices_;
     std::vector<std::vector<float>> sounds_;
     std::vector<Voice> voices_;
     Track music_;
-    Track fading_;          // la pista que se va
+    Track fading_;          // the track fading out
     std::array<AmbientTrack, kAmbientSlots> ambient_{};
     std::int32_t fade_total_ = 0;
     std::int32_t fade_left_ = 0;

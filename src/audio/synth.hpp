@@ -1,8 +1,8 @@
 #pragma once
 
-// Sonido propio (F2): todo se sintetiza por código a partir de recetas de data/sound.toml.
-// Nada se carga de fuera. Puro: sin SDL ni E/S; produce muestras PCM en coma flotante
-// (mono, -1..1) que el mezclador reproduce.
+// Own sound (F2): everything is synthesised in code from the recipes in data/sound.toml.
+// Nothing is loaded from outside. Pure: no SDL or I/O; it produces floating-point PCM samples
+// (mono, -1..1) that the mixer plays.
 
 #include <cstdint>
 #include <string>
@@ -12,63 +12,63 @@ namespace realms::audio {
 
 enum class Wave : std::uint8_t { Sine, Triangle, Square, Saw, Noise };
 
-// Una capa de un sonido: un oscilador con su envolvente y su filtro.
+// One layer of a sound: an oscillator with its envelope and its filter.
 struct Layer {
     Wave wave = Wave::Sine;
-    std::int32_t freq_start_hz = 0;  // el tono se desliza de start a end durante la capa
+    std::int32_t freq_start_hz = 0;  // the pitch glides from start to end during the layer
     std::int32_t freq_end_hz = 0;
-    std::int32_t delay_ms = 0;       // empieza tras este retraso
+    std::int32_t delay_ms = 0;       // starts after this delay
     std::int32_t attack_ms = 0;      // subida lineal
-    std::int32_t decay_ms = 0;       // caída exponencial hasta el silencio (-60 dB)
+    std::int32_t decay_ms = 0;       // exponential decay down to silence (-60 dB)
     std::int32_t volume_percent = 0;
-    std::int32_t lowpass_hz = 0;     // 0 = sin filtro
+    std::int32_t lowpass_hz = 0;     // 0 = no filter
     std::int32_t highpass_hz = 0;
     std::int32_t vibrato_hz = 0;
     std::int32_t vibrato_cents = 0;
     std::int32_t repeats = 1;        // golpes repetidos (crepitar, pasos)
-    std::int32_t repeat_ms = 0;      // separación media entre golpes
-    std::int32_t jitter_cents = 0;   // cada golpe, el tono movido al azar hasta esto (pájaros, gotas)
-    // Solo en los fondos en bucle (SoundRecipe::loop_ms > 0):
-    bool sustain = false;            // suena todo el bucle a volumen fijo (viento, rumor del agua)
-    std::int32_t tremolo_ms = 0;     // periodo de la ondulación del volumen (0 = sin ella)
-    std::int32_t tremolo_percent = 0;  // cuánto baja el volumen en el valle (100 = hasta el silencio)
+    std::int32_t repeat_ms = 0;      // average spacing between hits
+    std::int32_t jitter_cents = 0;   // on each hit, the pitch moved at random up to this (birds, drops)
+    // Only in looping ambiences (SoundRecipe::loop_ms > 0):
+    bool sustain = false;            // plays across the whole loop at a fixed volume (wind, murmur of water)
+    std::int32_t tremolo_ms = 0;     // period of the volume ripple (0 = none)
+    std::int32_t tremolo_percent = 0;  // how far the volume falls in the trough (100 = down to silence)
 };
 
 struct SoundRecipe {
     std::string name;
     std::vector<Layer> layers;
     std::int32_t volume_percent = 100;
-    std::int32_t variants = 1;          // versiones con el tono algo cambiado (no suena clonado)
-    std::int32_t variant_cents = 0;     // separación de tono entre versiones
-    std::int32_t cooldown_ms = 0;       // el mismo sonido no se repite antes
-    // > 0: fondo en bucle de esta duración. Se repite sin corte: lo que pasa del final
-    // vuelve al principio y las capas sostenidas se funden consigo mismas.
+    std::int32_t variants = 1;          // versions with a slightly changed pitch (so it does not sound cloned)
+    std::int32_t variant_cents = 0;     // pitch spacing between versions
+    std::int32_t cooldown_ms = 0;       // the same sound is not repeated sooner
+    // > 0: looping ambience of this length. It repeats without a break: whatever goes past the end
+    // comes back at the start and the sustained layers crossfade with themselves.
     std::int32_t loop_ms = 0;
 };
 
-// Muestras de la receta, con el tono desplazado cents (100 = un semitono). seed varía el
-// ruido y los tiempos de las repeticiones; mismo seed, mismas muestras. Un fondo en bucle
-// da exactamente loop_ms de muestras.
+// Samples of the recipe, with the pitch shifted by cents (100 = a semitone). seed varies the
+// noise and the timings of repeats; same seed, same samples. A looping ambience
+// gives exactly loop_ms of samples.
 [[nodiscard]] std::vector<float> render(const SoundRecipe& recipe, std::int32_t sample_rate, std::int32_t cents,
                                         std::uint32_t seed);
 
-// Música propia: piezas modales (como la música medieval que se toca hoy) con bordón,
-// melodía de flauta y tamboril, compuestas por un generador con semilla.
+// Own music: modal pieces (like the medieval music played today) with a drone,
+// a flute melody and a tabor, composed by a seeded generator.
 struct MusicPiece {
     std::string name;
     std::uint32_t seed = 0;
     std::int32_t tempo_bpm = 0;
     std::int32_t root_hz = 0;
-    std::vector<std::int32_t> mode;  // semitonos de la escala desde la tónica (p. ej. dórico)
+    std::vector<std::int32_t> mode;  // semitones of the scale from the tonic (e.g. Dorian)
     std::int32_t bars = 0;
     std::int32_t beats_per_bar = 0;
     std::int32_t melody_percent = 0;
     std::int32_t drone_percent = 0;
     std::int32_t drum_percent = 0;
-    std::int32_t drum_density_percent = 0;  // golpes de tamboril fuera del primer tiempo
+    std::int32_t drum_density_percent = 0;  // tabor hits off the first beat
 };
 
-// Una vuelta entera de la pieza (pensada para repetirse sin corte).
+// One whole turn of the piece (meant to repeat without a break).
 [[nodiscard]] std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate);
 
 }  // namespace realms::audio

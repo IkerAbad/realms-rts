@@ -1,8 +1,8 @@
 #pragma once
 
-// Binarios de shader generados en tiempo de build (cmake/Shaders.cmake) a partir de
-// src/render/shaders/*.hlsl. Un span vacío indica que el formato no se compiló en
-// esta plataforma (DXIL solo existe en Windows).
+// Shader binaries generated at build time (cmake/Shaders.cmake) from
+// src/render/shaders/*.hlsl. An empty span means the format was not compiled on
+// this platform (DXIL only exists on Windows).
 
 #include <cstdint>
 #include <span>
