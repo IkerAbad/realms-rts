@@ -1,14 +1,14 @@
-# Campaña de Las Navas de Tolosa, capítulo 3 (F4). Sierra Morena de este a oeste; el
-# puerto del centro lo guardan los almohades; al oeste, una senda estrecha y revuelta
-# (el Puerto del Rey) que nadie vigila. Al sur, el llano y el campamento del califa con
-# su palenque (cerco de empalizada, lista de [[building]] al final). Con niebla: la senda
-# hay que encontrarla.
+# Las Navas de Tolosa campaign, chapter 3 (F4). Sierra Morena from east to west; the
+# central pass is guarded by the Almohads; to the west, a narrow, winding path
+# (the Puerto del Rey) that nobody watches. To the south, the plain and the caliph's camp with
+# his palisade (a ring of stakes, list of [[building]] at the end). With fog: the path
+# has to be found.
 name = "Las Navas de Tolosa, 16 July 1212"
 players = 2
 width = 128
 height = 112
 base = "grassland"
-season = "summer"  # H2: 16 de julio
+season = "summer"  # H2: 16 July
 base_level = 2
 briefing = """
 July 1212. The host of Castile, Aragon and Navarre has reached Sierra Morena, but Caliph an-Nasir has closed the pass with his men and waits on the plain beyond. Forcing the pass would be a slaughter.
@@ -16,7 +16,7 @@ July 1212. The host of Castile, Aragon and Navarre has reached Sierra Morena, bu
 A shepherd claims to know a path to the west. Objectives: cross the mountains with 25 troops and destroy the caliph's tent, inside his palisade, before time runs out.
 """
 
-# Sierra Morena: faldas de colinas y la cresta de roca.
+# Sierra Morena: foothills and the rocky crest.
 [[paint]]
 at = [0, 47]
 to = [[127, 47]]
@@ -31,7 +31,7 @@ radius = 7
 terrain = "rock"
 level = 6
 
-# El puerto del centro (guardado), estrecho.
+# The central pass (guarded), narrow.
 [[paint]]
 at = [64, 36]
 to = [[64, 58]]
@@ -39,7 +39,7 @@ radius = 1
 terrain = "hills"
 level = 5
 
-# La senda del oeste (Puerto del Rey), estrecha y revuelta.
+# The western path (Puerto del Rey), narrow and winding.
 [[paint]]
 at = [14, 36]
 to = [[18, 41], [11, 46], [19, 51], [15, 58]]
@@ -80,13 +80,13 @@ at = [44, 16]
 type = "berry_bush"
 at = [46, 17]
 
-# El real cristiano, al norte.
+# The Christian camp, to the north.
 [[building]]
 player = 0
 type = "field_camp"
 at = [62, 12]
 
-# Campamento almohade del puerto y la tienda del califa.
+# Almohad camp at the pass and the caliph's tent.
 [[building]]
 player = 1
 type = "field_camp"
@@ -163,7 +163,7 @@ at = [68, 9]
 count = 4
 cols = 4
 
-# La guardia del puerto: lanzas en la boca, tiradores detrás.
+# The guard of the pass: spears at its mouth, ranged units behind.
 [[unit]]
 player = 1
 type = "levy"
@@ -192,7 +192,7 @@ at = [60, 62]
 count = 6
 cols = 6
 
-# El ejército del califa en el llano, delante del palenque.
+# The caliph's army on the plain, in front of the palisade.
 [[unit]]
 player = 1
 type = "levy"
@@ -235,7 +235,7 @@ at = [84, 76]
 count = 6
 cols = 3
 
-# La guardia del califa, dentro del palenque.
+# The caliph's guard, inside the palisade.
 [[unit]]
 player = 1
 type = "man_at_arms"

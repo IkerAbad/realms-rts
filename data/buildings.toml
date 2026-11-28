@@ -1,44 +1,44 @@
-# Tipos de edificio. El identificador de cada tipo es su posición en la lista.
-# size_tiles: lado de la huella (bloquea esas casillas desde que se colocan los cimientos).
-# cost: se cobra al colocar. build_ticks: ticks de trabajo de un aldeano; n aldeanos
-#   construyen n veces más rápido.
-# accepts: recursos que se pueden descargar aquí (almacén).
-# population: plazas de población que aporta cuando está terminado.
-# trains: unidades que produce (nombres de units.toml).
-# farm_food: si es mayor que 0, es una granja: al terminarse la cultiva su dueño y da
-#   esa comida; al agotarse desaparece (hay que construir otra).
-# material: "wood" o "stone". Sin armas de asedio no se daña un edificio: se le
-#   prende fuego. La madera arde hasta caer; en la piedra el fuego consume tejado e
-#   interior y el edificio queda quemado (inutilizado) hasta repararlo; solo el
-#   asedio la derriba.
-# requires: edificios (terminados) que hay que tener para poder colocarlo.
-# supplies: abastece; las tropas propias a su alrededor reponen víveres y munición
-#   (engine.toml, [supply]): el centro urbano, el molino (grano) y el cuartel.
-# store_capacity: campamento de campaña: abastece desde su propio almacén (esta
-#   capacidad), que llenan los convoyes, no desde el del jugador (0 = no lo es). Lo
-#   que entrena también lo paga ese almacén. store_target: lo que los convoyes
-#   procuran tener en él (cada viaje lleva lo que falta).
-# beds: puesto médico (0 = no lo es): camas; nurses: enfermeros (aldeanos) que admite;
-#   care_percent: calidad de los cuidados (% del ritmo base de engine.toml [medicine]);
-#   heal_to_percent: hasta qué % de la vida cura (lo que queda, si es leve, sana solo).
-# sight_tiles: vista del edificio (niebla de guerra): el centro urbano y el
-#   campamento vigilan lejos; una casa, poco.
-# gate: puerta (B4): sus casillas dejan pasar a las unidades del dueño y a nadie más;
-#   el enemigo que llega a ella se queda ante ella y acaba atacándola (la de madera
-#   se quema; la de piedra solo cae por asedio).
-# garrison: torre (B4): plazas de guarnición (0 = no admite). Dentro no se puede atacar
-#   a nadie; los tiradores disparan con garrison_levels niveles de altura a favor (se
-#   suman a los del terreno: más alcance y más daño).
-# climbable: tramo de muro que el enemigo puede tomar con escalas (B4).
-# market: mercado (C3): se compra y vende por oro y es destino de caravanas.
-# road_speed_percent: camino (C4): % de la velocidad sobre él, sin el castigo de ir
-#   fuera de llano (0 = no es camino). No cierra el paso y nadie lo ataca por su cuenta.
-# vital: quien tuvo alguno terminado pierde la partida cuando ya no le queda ninguno
-#   terminado (los que estén en obra no cuentan).
-# armor: armadura { cuerpo, proyectil }; class: clase de armadura (de units.toml).
-# color: RGB provisional; el dueño se indica con el color del jugador.
+# Building types. The identifier of each type is its position in the list.
+# size_tiles: side of the footprint (it blocks those tiles from when the foundations are placed).
+# cost: charged when placing. build_ticks: work ticks of one villager; n villagers
+#   build n times faster.
+# accepts: resources that can be unloaded here (store).
+# population: population places it provides when finished.
+# trains: units it produces (names from units.toml).
+# farm_food: if greater than 0, it is a farm: once finished its owner farms it and it gives
+#   that much food; when exhausted it disappears (another one has to be built).
+# material: "wood" or "stone". Without siege weapons a building is not damaged: it is
+#   set on fire. Wood burns until it falls; in stone the fire consumes roof and
+#   interior and the building is left burnt (unusable) until it is repaired; only
+#   siege brings it down.
+# requires: (finished) buildings one must have to be able to place it.
+# supplies: it supplies; own troops around it replenish provisions and ammunition
+#   (engine.toml, [supply]): the town centre, the mill (grain) and the barracks.
+# store_capacity: field camp: it supplies from its own store (this
+#   capacity), which the convoys fill, not from the player's (0 = it is not one). What
+#   it trains is also paid from that store. store_target: what the convoys
+#   try to keep in it (each trip carries what is missing).
+# beds: medical post (0 = it is not one): beds; nurses: nurses (villagers) it admits;
+#   care_percent: quality of the care (% of the base rate of engine.toml [medicine]);
+#   heal_to_percent: up to what % of health it heals (the rest, if light, heals on its own).
+# sight_tiles: sight of the building (fog of war): the town centre and the
+#   camp watch far; a house, little.
+# gate: gate (B4): its tiles let the owner's units through and nobody else;
+#   an enemy that reaches it stays in front of it and ends up attacking it (the wooden one
+#   burns; the stone one only falls to siege).
+# garrison: tower (B4): garrison places (0 = it admits none). Inside nobody can be
+#   attacked; ranged units shoot with garrison_levels height levels in their favour (they
+#   add to those of the terrain: more reach and more damage).
+# climbable: stretch of wall that the enemy can take with ladders (B4).
+# market: market (C3): one buys and sells for gold and it is a destination for caravans.
+# road_speed_percent: road (C4): % of speed on it, without the penalty for leaving
+#   flat ground (0 = it is not a road). It does not block the way and nobody attacks it on their own initiative.
+# vital: whoever had one finished loses the match when they have none left
+#   finished (those under construction do not count).
+# armor: armour { melee, projectile }; class: armour class (from units.toml).
+# color: provisional RGB; the owner is shown with the player's colour.
 #
-# Valores de diseño propios, a ajustar jugando.
+# Our own design values, to be tuned by playing.
 
 [[building]]
 name = "town_centre"
@@ -257,8 +257,8 @@ road_speed_percent = 0
 material = "wood"
 color = [214, 190, 92]
 
-# Carpinteros que construyen arietes. Exige un cuartel: sin tropas que los protejan,
-# los ingenios de asedio no sirven de nada.
+# Carpenters who build rams. It requires barracks: without troops to protect them,
+# siege engines are of no use.
 [[building]]
 name = "siege_workshop"
 size_tiles = 3
@@ -290,10 +290,10 @@ road_speed_percent = 0
 material = "wood"
 color = [120, 96, 64]
 
-# Campamento de campaña: almacén avanzado de madera. Abastece a las tropas de
-# alrededor con lo que le traen los convoyes (clic derecho con acémilas o carretas).
-# Allí se monta el trabuquete, con madera y hierro traídos en convoy. Objetivo
-# prioritario del enemigo: arde como cualquier edificio de madera.
+# Field camp: a forward wooden store. It supplies the troops
+# around it with what the convoys bring it (right-click with pack mules or carts).
+# The trebuchet is assembled there, with wood and iron brought by convoy. A priority
+# target for the enemy: it burns like any wooden building.
 [[building]]
 name = "field_camp"
 size_tiles = 2
@@ -325,13 +325,13 @@ road_speed_percent = 0
 material = "wood"
 color = [168, 140, 84]
 
-# Sanidad. Un herido no vuelve solo al combate: hay que llevarlo a un puesto médico.
-# Los cirujanos de la época trataban sobre todo heridas de filo y extraían flechas;
-# los hospitales de las órdenes acogían a enfermos y heridos. Tres escalones:
-# - puesto de socorro: tienda de barbero cirujano junto al frente; pocas camas y solo
-#   estabiliza (hasta el 70 %: lo que queda es leve y sana solo).
-# - hospital de campaña: tiendas y carros detrás de las líneas; cura del todo.
-# - hospital: de piedra, como los de las órdenes; muchas camas y mejores cuidados.
+# Medicine. A wounded man does not go back to combat on his own: he has to be taken to a medical post.
+# The surgeons of the time treated above all blade wounds and pulled out arrows;
+# the hospitals of the orders took in the sick and the wounded. Three tiers:
+# - aid post: a barber-surgeon's tent next to the front; few beds and it only
+#   stabilises (up to 70 %: what remains is light and heals on its own).
+# - field hospital: tents and wagons behind the lines; it heals completely.
+# - hospital: of stone, like those of the orders; many beds and better care.
 [[building]]
 name = "aid_post"
 size_tiles = 2
@@ -425,9 +425,9 @@ road_speed_percent = 0
 material = "stone"
 color = [240, 240, 240]
 
-# Fortificaciones (B4), de una casilla para trazarlas tramo a tramo. La empalizada,
-# troncos clavados, se levanta deprisa pero arde; la muralla de piedra solo cae por
-# asedio (ariete, zapa o trabuquete). Las puertas solo abren a su dueño.
+# Fortifications (B4), of one tile so they can be laid out stretch by stretch. The palisade,
+# driven logs, goes up quickly but burns; the stone wall only falls to
+# siege (ram, sapping or trebuchet). The gates only open to their owner.
 
 [[building]]
 name = "palisade"
@@ -553,8 +553,8 @@ road_speed_percent = 0
 material = "stone"
 color = [170, 165, 150]
 
-# Torres (B4): de una casilla, para levantarlas en la línea del muro. La de madera es
-# una plataforma de troncos; la de piedra, más alta y más dura.
+# Towers (B4): of one tile, to be raised on the line of the wall. The wooden one is
+# a platform of logs; the stone one, taller and harder.
 
 [[building]]
 name = "wooden_tower"
@@ -618,7 +618,7 @@ road_speed_percent = 0
 material = "stone"
 color = [130, 130, 140]
 
-# Herrería (C1): investiga las mejoras de armas y armaduras.
+# Blacksmith (C1): researches the upgrades of weapons and armour.
 [[building]]
 name = "blacksmith"
 size_tiles = 2
@@ -650,7 +650,7 @@ road_speed_percent = 0
 material = "wood"
 color = [90, 70, 60]
 
-# Mercado (C3): cambio de recursos por oro y caravanas entre mercados propios.
+# Market (C3): exchange of resources for gold, and caravans between own markets.
 [[building]]
 name = "market"
 size_tiles = 3
@@ -682,10 +682,10 @@ road_speed_percent = 0
 material = "wood"
 color = [200, 160, 60]
 
-# Camino (C4), de una casilla, trazado tramo a tramo (Mayús + clic). Grava y piedra
-# apisonadas: firme para las ruedas. Las calzadas romanas «provided efficient means for
+# Road (C4), of one tile, laid out stretch by stretch (Shift + click). Rammed gravel
+# and stone: a firm surface for wheels. Roman roads "provided efficient means for
 # the overland movement of armies, officials, civilians, inland carriage of official
-# communications, and trade goods» (Wikipedia, «Roman roads»).
+# communications, and trade goods" (Wikipedia, "Roman roads").
 [[building]]
 name = "road"
 size_tiles = 1
@@ -717,19 +717,19 @@ road_speed_percent = 125
 material = "stone"
 color = [150, 130, 100]
 
-# Mejoras de la herrería (C1). Se investigan de una en una en la herrería (at), pagando
-# cost al empezar, en research_ticks; requires: la mejora anterior de su línea ("" =
-# ninguna). Suman a todas las unidades del jugador de las clases (classes), las que ya
-# tiene y las nuevas; el ataque, solo al que ya lo tenía.
-# La armadura fue a más a lo largo de la Edad Media: «Single plates of metal armour
+# Blacksmith upgrades (C1). They are researched one at a time at the blacksmith (at), paying
+# cost when starting, in research_ticks; requires: the previous upgrade of its line ("" =
+# none). They add to all the player's units of the classes (classes), those it already
+# has and the new ones; attack, only to those that already had it.
+# Armour grew over the Middle Ages: "Single plates of metal armour
 # were again used from the late 13th century on, to protect joints and shins, and these
-# were worn over a mail hauberk», y «By about 1420, complete suits of plate armour had
-# been developed in Europe»; pero «The cost of a full suit of high quality fitted
-# armour ... was enormous, and inevitably restricted to the wealthy» (Wikipedia,
-# «Plate armour»): por eso el arnés de placas es caro y solo para la caballería.
+# were worn over a mail hauberk", and "By about 1420, complete suits of plate armour had
+# been developed in Europe"; but "The cost of a full suit of high quality fitted
+# armour ... was enormous, and inevitably restricted to the wealthy" (Wikipedia,
+# "Plate armour"): that is why the plate harness is expensive and only for the cavalry.
 [[upgrade]]
 name = "tempered_weapons"
-label = "Armas templadas"
+label = "Tempered weapons"
 at = "blacksmith"
 cost = { iron = 60, wood = 40 }
 research_ticks = 600
@@ -742,7 +742,7 @@ armor_pierce = 0
 
 [[upgrade]]
 name = "steel_blades"
-label = "Hojas de acero"
+label = "Steel blades"
 at = "blacksmith"
 cost = { iron = 120, gold = 60 }
 research_ticks = 900
@@ -755,7 +755,7 @@ armor_pierce = 0
 
 [[upgrade]]
 name = "iron_arrowheads"
-label = "Puntas de hierro"
+label = "Iron arrowheads"
 at = "blacksmith"
 cost = { iron = 50, wood = 60 }
 research_ticks = 600
@@ -768,7 +768,7 @@ armor_pierce = 0
 
 [[upgrade]]
 name = "bodkin_points"
-label = "Puntas de punzón"
+label = "Bodkin points"
 at = "blacksmith"
 cost = { iron = 100, gold = 50 }
 research_ticks = 900
@@ -781,7 +781,7 @@ armor_pierce = 0
 
 [[upgrade]]
 name = "reinforced_mail"
-label = "Cota de malla con placas"
+label = "Mail with plates"
 at = "blacksmith"
 cost = { iron = 80, gold = 40 }
 research_ticks = 800
@@ -794,7 +794,7 @@ armor_pierce = 1
 
 [[upgrade]]
 name = "plate_harness"
-label = "Arnés de placas"
+label = "Plate harness"
 at = "blacksmith"
 cost = { iron = 200, gold = 150 }
 research_ticks = 1200
@@ -807,7 +807,7 @@ armor_pierce = 2
 
 [[upgrade]]
 name = "gambeson"
-label = "Gambesón acolchado"
+label = "Padded gambeson"
 at = "blacksmith"
 cost = { food = 60, gold = 30 }
 research_ticks = 500

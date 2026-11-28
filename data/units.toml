@@ -1,98 +1,98 @@
-# Tipos de unidad. El identificador de cada tipo es su posición en esta lista.
-# Magnitudes en enteros con la unidad en el nombre de la clave (_milli = milésimas):
-#   radius_milli_tiles = 300           -> radio de 0,3 casillas
-#   speed_milli_tiles_per_tick = 60    -> 0,06 casillas/tick = 1,2 casillas/s a 20 Hz
-# cost: recursos que cuesta entrenarla (claves: comida, madera, piedra, oro, hierro;
-#   las ausentes valen 0). El coste refleja el equipo (hierro: armas y armaduras;
-#   oro: la paga de profesionales; comida: sustento y forraje) y train_ticks, la
-#   instrucción que necesita. train_ticks: tiempo de entrenamiento (20 ticks = 1 s).
-# population: plazas de población que ocupa.
-# worker: recoge recursos y construye; carry_capacity = unidades que lleva encima.
-# color: RGB provisional (0-255) hasta que haya arte.
+# Unit types. The identifier of each type is its position in this list.
+# Magnitudes in integers with the unit in the name of the key (_milli = thousandths):
+#   radius_milli_tiles = 300           -> radius of 0.3 tiles
+#   speed_milli_tiles_per_tick = 60    -> 0.06 tiles/tick = 1.2 tiles/s at 20 Hz
+# cost: resources it costs to train (keys: food, wood, stone, gold, iron;
+#   the missing ones count as 0). The cost reflects the equipment (iron: weapons and armour;
+#   gold: the pay of professionals; food: keep and forage) and train_ticks, the
+#   training it needs. train_ticks: training time (20 ticks = 1 s).
+# population: population places it takes up.
+# worker: gathers resources and builds; carry_capacity = units it carries.
+# color: provisional RGB (0-255) until there is art.
 #
-# Combate. Daño por golpe:
-#   max(1, max(0, ataque.cuerpo - armadura.cuerpo)
-#          + max(0, ataque.proyectil - armadura.proyectil) + bonus[clase del blanco])
-# hp: vida. class: clase de armadura (de "classes"). bonus: daño extra contra clases.
-# range_milli_tiles: alcance entre los bordes del atacante y el blanco.
-# reload_ticks: ticks entre golpes. sight_tiles: radio en el que busca blancos solo.
-# projectile_speed_milli_tiles_per_tick: 0 = cuerpo a cuerpo; si no, dispara un
-#   proyectil hacia donde está el blanco al disparar (se puede esquivar moviéndose).
-# auto_attack: si busca blancos solo (los aldeanos no).
-# Edificios: sin asedio no se les hace daño. ignite: fuego que aviva cada golpe contra
-#   un edificio (antorchas; en los tiradores, flechas incendiarias); extinguish: fuego
-#   que quita por tick apagando (los aldeanos, con cubos y mantas, son los mejores).
-#   siege: su golpe daña edificios; buildings_only: solo ataca edificios;
-#   undermine: contra la piedra mina bajo los cimientos (su ataque ignora la
-#   armadura); contra la madera, prende fuego como cualquiera.
+# Combat. Damage per blow:
+#   max(1, max(0, attack.melee - armour.melee)
+#          + max(0, attack.projectile - armour.projectile) + bonus[class of the target])
+# hp: health. class: armour class (from "classes"). bonus: extra damage against classes.
+# range_milli_tiles: reach between the edges of the attacker and the target.
+# reload_ticks: ticks between blows. sight_tiles: radius within which it looks for targets on its own.
+# projectile_speed_milli_tiles_per_tick: 0 = melee; otherwise, it fires a
+#   projectile towards where the target is when shooting (it can be dodged by moving).
+# auto_attack: whether it looks for targets on its own (villagers do not).
+# Buildings: without siege they take no damage. ignite: fire that each blow against
+#   a building fans (torches; for ranged units, fire arrows); extinguish: fire
+#   it removes per tick when putting it out (villagers, with buckets and blankets, are the best).
+#   siege: its blow damages buildings; buildings_only: it only attacks buildings;
+#   undermine: against stone it mines under the foundations (its attack ignores the
+#   armour); against wood, it sets it on fire like anyone else.
 #
-# Papeles con criterio histórico (valores de diseño propios, a ajustar jugando):
-# - leva: lanza y escudo, la base de cualquier ejército; barata, se instruye en
-#   días; en formación frena a la caballería (bonus contra caballería).
-# - hombre de armas: profesional con armadura de hierro; caro y lento de formar.
-# - arquero: arco; barato en material pero exige años de práctica (instrucción muy
-#   larga); flojo contra armadura.
-# - ballestero: ballesta (madera y hierro); se aprende rápido; recarga lenta pero
-#   perfora armadura (mucho ataque por disparo).
-# - jinete: caballería ligera; exploración e incursiones.
-# - caballero: caballería pesada con armadura; carísimo; carga.
-# - ariete: tronco con cabeza de hierro bajo un cobertizo cubierto de pieles húmedas:
-#   inmune al fuego y casi a las flechas, pero sin defensa cuerpo a cuerpo; lento.
-#   Derriba la piedra a golpes.
-# - zapador: cava bajo los cimientos apuntalando con madera y luego quema los
-#   puntales para que el muro se hunda. Más lento que el ariete, pero ignora la
-#   armadura de los muros y, bajo tierra, las flechas apenas le alcanzan.
+# Roles with historical criteria (our own design values, to be tuned by playing):
+# - levy: spear and shield, the base of any army; cheap, trained in
+#   days; in formation it holds back cavalry (bonus against cavalry).
+# - man-at-arms: a professional with iron armour; expensive and slow to train.
+# - archer: bow; cheap in material but it takes years of practice (very long
+#   training); weak against armour.
+# - crossbowman: crossbow (wood and iron); quickly learnt; slow reload but it
+#   pierces armour (a lot of attack per shot).
+# - rider: light cavalry; scouting and raids.
+# - knight: heavy cavalry with armour; very expensive; charges.
+# - ram: a log with an iron head under a shed covered with wet hides:
+#   immune to fire and almost to arrows, but with no melee defence; slow.
+#   It batters stone down.
+# - sapper: digs under the foundations propping them with timber and then burns the
+#   props so that the wall collapses. Slower than the ram, but it ignores the
+#   armour of walls and, underground, arrows hardly reach it.
 #
-# Logística (engine.toml, [supply]):
-# rations: raciones que lleva encima; ration_ticks: lo que dura cada una. Un soldado
-#   come 1 ración por minuto y lleva para 6 min. La caballería gasta el triple (el
-#   forraje del caballo pesa más que la comida del jinete): lleva el doble y le dura
-#   4 min. Los aldeanos comen en casa: 1 ración cada 2 min, la reponen al descargar;
-#   con hambre trabajan más despacio. El bagaje come de su propia carga.
-# starves: sin raciones acaba perdiendo vida (los aldeanos, no).
-# ammo: disparos que lleva (0 = cuerpo a cuerpo). Las flechas se servían en haces de
-#   24; aquí se reponen de 6 en 6 (ammo_bundle) pagando ammo_cost cada vez: astiles de
-#   madera; los virotes de ballesta, además, punta de hierro.
-# - trabuquete (de contrapeso): se transportaba desmontado en carros y lo volvía a
-#   montar en el sitio un maestro de ingenios. Aquí se monta en un campamento de
-#   campaña, pagado con lo que han traído los convoyes; montado no se mueve
-#   (velocidad 0). Más lento que el ariete, pero derriba desde lejos y no hay que
-#   arrimarlo al muro.
-# treatable: persona a la que se cura en un puesto médico y cuyas heridas leves sanan
-#   solas (no los animales del bagaje ni los ingenios, que se reparan o se pierden).
-# care_skill: pericia atendiendo heridos en un puesto médico (% del cuidado de un
-#   enfermero; 0 = no sabe). El aldeano hace de enfermero (100); el barbero cirujano,
-#   oficio de pago, cura mucho mejor.
-# morale_resolve: firmeza (% que resiste la moral; las pérdidas se escalan por
-#   100 / firmeza; 0 = sin moral: aldeanos, bagaje e ingenios no se desbandan). La leva,
-#   campesinos con poca instrucción, cede antes (70); el caballero, profesional y bien
-#   protegido, es el más firme (150). Ardant du Picq («Battle Studies») explica la
-#   firmeza por la confianza en los compañeros: la de grupos que se conocen y se vigilan
-#   entre sí («the mutual supervision of groups of men who know each other well»).
-# rough_speed_percent: % de su velocidad fuera de llano, sobre lo que ya resta el
-#   terreno (B2). La carreta de bueyes se atasca en el bosque y en las cuestas (50); el
-#   ariete, con su cobertizo, también (60); la acémila va por donde va un hombre (100).
-# charge_percent: ataque del primer golpe tras una carrera de 1 s, solo sobre llano
-#   firme (100 = no carga). El caballero, con lanza y caballo de guerra, dobla (200); el
-#   jinete ligero, la mitad más (150).
-# stamina: aguante (B3): el cansancio se acumula a 100 / stamina del ritmo base (0 = no
-#   se cansa: aldeanos, bagaje e ingenios). El arnés pesa: el hombre de armas (90) y el
-#   caballero, con su caballo cargado (80), se cansan antes que la leva (100) y que el
-#   arquero, ligero (110); el jinete ligero, montado y sin armadura, aguanta más (120).
-#   En Azincourt, «Men in full plate sank to their shins with every step. They were
-#   exhausted before they reached the English line».
-# climbs: sabe tomar un muro con escalas (B4; engine.toml [climb]): la infantería a
-#   pie, leva y hombres de armas. Ni los tiradores, que necesitan las manos libres, ni
-#   la caballería.
-# convoy_capacity: bagaje que lleva suministros (0 = no es bagaje). La acémila carga
-#   como un hombre y medio y va a su paso; la carreta de bueyes carga cinco veces más
-#   pero va a la mitad de velocidad. Sus animales comen de la carga.
+# Logistics (engine.toml, [supply]):
+# rations: rations it carries; ration_ticks: how long each one lasts. A soldier
+#   eats 1 ration per minute and carries enough for 6 min. Cavalry uses three times as much (the
+#   horse's forage weighs more than the rider's food): it carries twice as much and it lasts
+#   4 min. Villagers eat at home: 1 ration every 2 min, refilled when unloading;
+#   when hungry they work more slowly. The baggage train eats from its own load.
+# starves: without rations it ends up losing health (villagers do not).
+# ammo: shots it carries (0 = melee). Arrows were issued in sheaves of
+#   24; here they are refilled 6 at a time (ammo_bundle) paying ammo_cost each time: wooden
+#   shafts; crossbow bolts, an iron head as well.
+# - trebuchet (counterweight): it was carried dismantled on carts and a master
+#   engineer assembled it again on site. Here it is assembled at a field
+#   camp, paid for with what the convoys have brought; once assembled it does not move
+#   (speed 0). Slower than the ram, but it brings walls down from afar and does not have to be
+#   brought up to the wall.
+# treatable: a person who is healed at a medical post and whose light wounds heal
+#   on their own (not the animals of the baggage train or the engines, which are repaired or lost).
+# care_skill: skill tending the wounded at a medical post (% of the care of a
+#   nurse; 0 = cannot). The villager acts as a nurse (100); the barber-surgeon,
+#   a paid trade, heals much better.
+# morale_resolve: steadiness (% of morale it resists; losses are scaled by
+#   100 / steadiness; 0 = no morale: villagers, baggage train and engines do not rout). The levy,
+#   peasants with little training, gives way sooner (70); the knight, professional and well
+#   protected, is the steadiest (150). Ardant du Picq ("Battle Studies") explains
+#   steadiness by confidence in one's comrades: that of groups who know and watch
+#   one another ("the mutual supervision of groups of men who know each other well").
+# rough_speed_percent: % of its speed off flat ground, on top of what the terrain
+#   already takes away (B2). The ox cart gets stuck in the forest and on slopes (50); the
+#   ram, with its shed, too (60); the pack mule goes wherever a man goes (100).
+# charge_percent: attack of the first blow after a run of 1 s, only on firm flat
+#   ground (100 = no charge). The knight, with lance and warhorse, doubles it (200); the
+#   light horseman, half as much again (150).
+# stamina: stamina (B3): tiredness builds up at 100 / stamina of the base rate (0 = it does not
+#   tire: villagers, baggage train and engines). Harness weighs: the man-at-arms (90) and the
+#   knight, with his laden horse (80), tire sooner than the levy (100) and than the
+#   light archer (110); the light horseman, mounted and without armour, lasts longer (120).
+#   At Agincourt, "Men in full plate sank to their shins with every step. They were
+#   exhausted before they reached the English line".
+# climbs: it can take a wall with ladders (B4; engine.toml [climb]): the infantry on
+#   foot, levies and men-at-arms. Neither the ranged units, which need their hands free, nor
+#   the cavalry.
+# convoy_capacity: a baggage train that carries supplies (0 = it is not a baggage train). The pack mule carries
+#   as much as a man and a half and goes at its pace; the ox cart carries five times as much
+#   but goes at half speed. Its animals eat from the load.
 
 classes = ["villager", "infantry", "ranged", "cavalry", "building", "siege", "baggage"]
 
 [[unit]]
 name = "villager"
-label = "Al"  # inicial sobre el marcador
+label = "Vi"  # initials on the marker
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
 color = [222, 214, 188]
@@ -133,7 +133,7 @@ climbs = false
 
 [[unit]]
 name = "levy"
-label = "Le"  # inicial sobre el marcador
+label = "Le"  # initials on the marker
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 55
 color = [180, 190, 210]
@@ -174,7 +174,7 @@ climbs = true
 
 [[unit]]
 name = "man_at_arms"
-label = "HA"  # inicial sobre el marcador
+label = "MA"  # initials on the marker
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 50
 color = [200, 200, 215]
@@ -215,7 +215,7 @@ climbs = true
 
 [[unit]]
 name = "archer"
-label = "Aq"  # inicial sobre el marcador
+label = "Ar"  # initials on the marker
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 60
 color = [120, 200, 120]
@@ -256,7 +256,7 @@ climbs = false
 
 [[unit]]
 name = "crossbowman"
-label = "Ba"  # inicial sobre el marcador
+label = "Cb"  # initials on the marker
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 55
 color = [90, 160, 150]
@@ -297,7 +297,7 @@ climbs = false
 
 [[unit]]
 name = "rider"
-label = "Ji"  # inicial sobre el marcador
+label = "LH"  # initials on the marker
 radius_milli_tiles = 350
 speed_milli_tiles_per_tick = 110
 color = [214, 128, 72]
@@ -338,7 +338,7 @@ climbs = false
 
 [[unit]]
 name = "knight"
-label = "Ca"  # inicial sobre el marcador
+label = "Kn"  # initials on the marker
 radius_milli_tiles = 350
 speed_milli_tiles_per_tick = 95
 color = [230, 180, 90]
@@ -379,7 +379,7 @@ climbs = false
 
 [[unit]]
 name = "ram"
-label = "Ar"  # inicial sobre el marcador
+label = "Ra"  # initials on the marker
 radius_milli_tiles = 450
 speed_milli_tiles_per_tick = 28
 color = [110, 80, 50]
@@ -420,7 +420,7 @@ climbs = false
 
 [[unit]]
 name = "sapper"
-label = "Za"  # inicial sobre el marcador
+label = "Sa"  # initials on the marker
 radius_milli_tiles = 280
 speed_milli_tiles_per_tick = 50
 color = [140, 120, 90]
@@ -459,11 +459,11 @@ charge_percent = 100
 stamina = 0
 climbs = false
 
-# Bagaje. Sin armas (no busca pelea); vulnerable: cortar convoyes es la forma de
-# rendir a un ejército sin combatir.
+# Baggage train. Unarmed (it does not seek a fight); vulnerable: cutting convoys is the way to
+# bring an army to surrender without fighting.
 [[unit]]
 name = "pack_mule"
-label = "Ac"  # inicial sobre el marcador
+label = "Mu"  # initials on the marker
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 55
 color = [150, 120, 90]
@@ -504,7 +504,7 @@ climbs = false
 
 [[unit]]
 name = "cart"
-label = "Cr"  # inicial sobre el marcador
+label = "Ct"  # initials on the marker
 radius_milli_tiles = 450
 speed_milli_tiles_per_tick = 30
 color = [130, 100, 70]
@@ -545,7 +545,7 @@ climbs = false
 
 [[unit]]
 name = "trebuchet"
-label = "Tb"  # inicial sobre el marcador
+label = "Tb"  # initials on the marker
 radius_milli_tiles = 480
 speed_milli_tiles_per_tick = 0
 color = [110, 80, 50]
@@ -584,12 +584,12 @@ charge_percent = 100
 stamina = 0
 climbs = false
 
-# Barbero cirujano: oficio de pago (oro), sin armas. Hubo barberos cirujanos en
-# Valencia en el siglo XV y, más tarde, uno por compañía en algunos ejércitos. Atiende
-# un puesto médico como un enfermero, con el doble y medio de pericia.
+# Barber-surgeon: a paid trade (gold), unarmed. There were barber-surgeons in
+# Valencia in the 15th century and, later, one per company in some armies. It tends
+# a medical post like a nurse, with two and a half times the skill.
 [[unit]]
 name = "surgeon"
-label = "Ci"  # inicial sobre el marcador
+label = "Su"  # initials on the marker
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
 color = [235, 235, 245]

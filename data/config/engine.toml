@@ -1,32 +1,32 @@
-# Configuración de arranque del motor.
-# Convención de data/: solo enteros. Una magnitud fraccionaria se escribe en una
-# unidad menor que figura en el nombre de la clave (_milli = milésimas).
-# Todas las duraciones de la simulación van en ticks (20 ticks = 1 segundo).
+# Start-up configuration of the engine.
+# Convention of data/: integers only. A fractional magnitude is written in a
+# smaller unit that appears in the name of the key (_milli = thousandths).
+# All the durations of the simulation are in ticks (20 ticks = 1 second).
 
 [window]
-title = "Realms (nombre provisional)"
+title = "Realms (working title)"
 width = 1600
 height = 900
 vsync = true
 
 [loop]
-# Ticks de simulación máximos por fotograma. Con 5 ticks (250 ms de juego), un
-# fotograma de más de 250 ms descarta el retraso en lugar de encadenar fotogramas
-# cada vez más lentos (espiral de la muerte).
+# Maximum simulation ticks per frame. With 5 ticks (250 ms of play), a
+# frame longer than 250 ms drops the delay instead of chaining ever slower
+# frames (spiral of death).
 max_ticks_per_frame = 5
 
 [map]
 width_tiles = 256
 height_tiles = 256
 seed = 20260924
-# Separación de la retícula del ruido de la primera octava; la segunda usa la mitad.
-# Más grande = continentes más amplios.
+# Spacing of the noise lattice of the first octave; the second uses half.
+# Larger = wider continents.
 noise_cell_tiles = 32
-# Niveles de altura (0..7). En M1 solo sombrean; el relieve real llega con M4.
+# Height levels (0..7). In M1 they only shade; the real relief arrives with M4.
 elevation_levels = 8
 
-# Bandas de elevación del generador, de 0 a 65536, en orden creciente. Cada casilla
-# recibe el terreno de la primera banda cuyo max_elevation supera su elevación.
+# Elevation bands of the generator, from 0 to 65536, in increasing order. Each tile
+# gets the terrain of the first band whose max_elevation exceeds its elevation.
 [[map.bands]]
 terrain = "deep_water"
 max_elevation = 18000
@@ -55,10 +55,10 @@ max_elevation = 53000
 terrain = "rock"
 max_elevation = 65536
 
-# Ríos (F3): de un borde al opuesto, con meandros (en cada paso, un 35 % de probabilidad
-# de desviarse una casilla), a más de 40 casillas de los inicios y con vados de agua
-# somera repartidos a lo largo. En el mapa por defecto, ninguno; los tipos de mapa de
-# abajo los ponen.
+# Rivers (F3): from one edge to the opposite one, with meanders (at each step, a 35 % chance
+# of veering one tile), more than 40 tiles from the starts and with fords of shallow
+# water spread along them. On the default map, none; the map types
+# below add them.
 [map.rivers]
 count = 0
 width_tiles = 4
@@ -69,11 +69,11 @@ clearance_tiles = 40
 bed_level = 0
 water = "water"
 ford = "ford"
-# Orillas de cada vado despejadas (sin bosque) 3 casillas a cada lado.
+# Banks of each ford cleared (no forest) 3 tiles on each side.
 landing = "grassland"
 landing_tiles = 3
 
-# Tipos de mapa que se eligen en el menú. Cada uno cambia solo lo que dice.
+# Map types chosen in the menu. Each one changes only what it says.
 [[map.preset]]
 name = "Continental"
 rivers = 0
@@ -88,19 +88,19 @@ rivers = 1
 river_width_tiles = 7
 fords = 3
 
-# Espejo (tras D4): el mapa generado con la mitad del jugador 0 reflejada por el centro
-# sobre la del 1, para partidas de dos justas (con más jugadores no se refleja). Se
-# midió que en los mapas normales gana a menudo el mismo lado juegue quien juegue, pero
-# también en los reflejados: lo decide sobre todo el caos de la partida, no el mapa.
+# Mirror (after D4): the generated map with player 0's half mirrored through the centre
+# onto player 1's, for fair two-player matches (with more players it is not mirrored). It
+# was measured that on normal maps the same side often wins whoever plays it, but
+# also on mirrored ones: it is decided above all by the chaos of the match, not by the map.
 [[map.preset]]
 name = "Mirror"
 rivers = 0
 mirror = true
 
-# Jugadores, en orden de PlayerId. start: centro deseado del edificio inicial (se
-# busca el sitio válido más cercano). color: RGB del dueño en marcadores y edificios.
-# controller: "human" (el jugador local es el 0), "ai" o "open" (un puesto que solo
-# se ocupa en las partidas en red de más de dos; los libres van al final).
+# Players, in PlayerId order. start: desired centre of the starting building (the
+# nearest valid site is searched for). color: RGB of the owner on markers and buildings.
+# controller: "human" (the local player is 0), "ai" or "open" (a seat that is only
+# taken in networked matches of more than two; the free ones go at the end).
 [[player]]
 start = [72, 72]
 color = [70, 130, 235]
@@ -123,9 +123,9 @@ color = [90, 190, 110]
 controller = "open"
 
 [demo]
-# Unidades sueltas de prueba (las usan el banco y las pruebas de movimiento): count
-# unidades del tipo indicado, del jugador indicado, en casillas transitables de un
-# cuadrado centrado en el mapa. En la partida normal, ninguna.
+# Loose test units (used by the bench and the movement tests): count
+# units of the given type, of the given player, on passable tiles of a
+# square centred on the map. In the normal match, none.
 seed = 20260924
 unit = "levy"
 player = 0
@@ -133,84 +133,84 @@ count = 0
 area_tiles = 32
 
 [economy]
-# Ticks por unidad recogida (20 ticks = 1 s): 55 ticks = 0,36 madera/s por aldeano.
+# Ticks per unit gathered (20 ticks = 1 s): 55 ticks = 0.36 wood/s per villager.
 gather_ticks = { food = 50, wood = 55, stone = 70, gold = 65, iron = 70 }
-# Un aldeano trabaja sobre un objeto si el borde de su disco está a menos de 0,8
-# casillas del borde de la huella. Con radio 0,25, el centro puede estar a 1,05: basta
-# con llegar a cualquier casilla vecina, también en diagonal (0,71 desde su centro),
-# aunque se detenga a 0,25 del centro por el radio de llegada del movimiento.
+# A villager works on an object if the edge of its disc is less than 0.8
+# tiles from the edge of the footprint. With radius 0.25, the centre can be at 1.05: it is enough
+# to reach any neighbouring tile, diagonally too (0.71 from its centre),
+# even if it stops 0.25 from the centre because of the arrival radius of movement.
 interact_range_milli_tiles = 800
-# Al agotarse un nodo, busca otro del mismo recurso a esta distancia del anterior.
+# When a node is exhausted, it looks for another of the same resource within this distance of the previous one.
 retarget_radius_tiles = 10
-# Casillas de acceso distintas que prueba antes de cambiar de nodo o rendirse.
+# Different access tiles it tries before changing node or giving up.
 approach_attempts = 3
-# Aldeanos por casilla de un nodo: 2 en un árbol, 8 en una mina de 2x2. Más se
-# estorban; los que sobran van al nodo accesible más cercano con sitio.
+# Villagers per tile of a node: 2 on a tree, 8 on a 2x2 mine. More get in
+# each other's way; the extra ones go to the nearest accessible node with room.
 gatherers_per_tile = 2
 queue_capacity = 5
 max_population = 200
-# Anillos alrededor de un edificio donde busca sitio la unidad recién producida.
+# Rings around a building where the newly produced unit looks for a place.
 spawn_search_radius_tiles = 4
-# Reparar un edificio entero cuesta el 50 % de su coste en madera (proporcional a la
-# vida que se devuelve); al terminar, un edificio quemado vuelve a funcionar.
+# Repairing a whole building costs 50 % of its cost in wood (in proportion to the
+# health given back); when finished, a burnt building works again.
 repair_cost_percent = 50
-# Escombros: lo derribado por asedio o desmontado deja en su solar el 50 % del coste
-# de su material (piedra o madera), para recoger y transportar. Lo quemado, nada.
+# Rubble: what siege brings down or what is dismantled leaves on its plot 50 % of the cost
+# of its material (stone or wood), to be gathered and carried. What burns, nothing.
 salvage_percent = 50
 rubble_stone = "stone_rubble"
 rubble_wood = "wood_rubble"
-# Brecha (F4): lo derribado de un muro o una puerta no cierra el paso; se asalta por
-# encima de los escombros, que se pueden seguir recogiendo.
+# Breach (F4): what is brought down of a wall or a gate does not block the way; it is stormed over
+# the rubble, which can still be gathered.
 breach_stone = "stone_breach"
 breach_wood = "wood_breach"
 
 [fire]
-# Intensidad de 0 a 1000. Por debajo de 200 un fuego mengua 2 por tick y se apaga
-# solo: hacen falta varios golpes de antorcha seguidos. Por encima crece solo: la
-# madera, 4 por tick (de 200 al máximo en 10 s); la piedra, 2.
+# Intensity from 0 to 1000. Below 200 a fire dwindles by 2 per tick and goes out
+# on its own: several torch blows in a row are needed. Above it, it grows on its own:
+# wood, 4 per tick (from 200 to the maximum in 10 s); stone, 2.
 max_intensity = 1000
 sustain_intensity = 200
 decay_per_tick = 2
 growth_wood_per_tick = 4
 growth_stone_per_tick = 2
-# Vida quemada por tick a intensidad máxima (milésimas): una casa de 550 de vida sin
-# atender cae en unos 45 s desde que prende.
+# Health burnt per tick at maximum intensity (thousandths): a house of 550 health left
+# unattended falls in about 45 s from catching fire.
 burn_wood_milli_hp_per_tick = 750
 burn_stone_milli_hp_per_tick = 500
-# La piedra no baja del 60 % de su vida por el fuego: queda quemada e inutilizada.
+# Stone does not drop below 60 % of its health from fire: it is left burnt and unusable.
 stone_floor_percent = 60
-# Desde 800 prende a los edificios de madera a 1 casilla o menos: 3 por tick.
+# From 800 it sets alight wooden buildings 1 tile away or less: 3 per tick.
 spread_intensity = 800
 spread_per_tick = 3
 spread_gap_tiles = 1
-# Para apagar basta con estar a 0,8 casillas del borde del edificio.
+# To put it out it is enough to be 0.8 tiles from the edge of the building.
 extinguish_reach_milli_tiles = 800
 
 [supply]
-# Logística. Un ejército no vive del aire: cada unidad lleva raciones (units.toml:
-# rations, ration_ticks) y los tiradores, munición (ammo). Se reponen poco a poco
-# junto a un edificio propio que abastece (buildings.toml: supplies), pagando del
-# almacén del jugador. La munición no se encuentra sobre el terreno: hay que llevarla.
-# A 4 casillas o menos del edificio, como mucho una reposición por segundo y unidad:
-# una ración (1 de comida) y un haz de munición (coste en units.toml).
+# Logistics. An army does not live on air: each unit carries rations (units.toml:
+# rations, ration_ticks) and ranged units, ammunition (ammo). They are replenished little by little
+# next to an own building that supplies (buildings.toml: supplies), paying from the
+# player's store. Ammunition is not found on the ground: it has to be carried.
+# 4 tiles or less from the building, at most one refill per second and unit:
+# a ration (1 food) and a bundle of ammunition (cost in units.toml).
 resupply_radius_tiles = 4
 resupply_interval_ticks = 20
 ration_cost = { food = 1 }
-# Hambre (sin raciones): ataque al 60 %, los aldeanos trabajan a la mitad. Tras 1 min
-# de hambre las tropas pierden 1 de vida cada 3 s hasta morir; los aldeanos, no.
-# Convoyes: la carga de una acémila o carreta es 70 % comida, 20 % madera y 10 %
-# hierro (raciones y munición); cargar o descargar lleva 3 s; basta con estar a 0,8
-# casillas del borde del edificio.
+# Hunger (no rations): attack at 60 %, villagers work at half rate. After 1 min
+# of hunger troops lose 1 health every 3 s until they die; villagers do not.
+# Convoys: the load of a pack mule or cart is 70 % food, 20 % wood and 10 %
+# iron (rations and ammunition); loading or unloading takes 3 s; it is enough to be 0.8
+# tiles from the edge of the building.
 convoy_mix = { food = 70, wood = 20, iron = 10 }
 load_ticks = 60
 convoy_reach_milli_tiles = 800
-# Forrajeo y saqueo (C2): la tropa parada, sin pelear y sin fuente propia cerca vive del
-# terreno a 2 casillas: del grano de las granjas enemigas, que se vacían, y de la
-# comida del rival junto a sus almacenes (al ritmo del reabastecimiento, una ración
-# por cada 1 de comida); si no, del bosque, gratis pero una ración cada 2 min. Es la
-# «chevauchée»: «a raiding method of medieval warfare for weakening the enemy,
+# Foraging and plunder (C2): a troop that is stopped, not fighting and with no source of its own nearby lives off the
+# land within 2 tiles: off the grain of enemy farms, which are emptied, and off the
+# rival's food next to their stores (at the resupply rate, one ration
+# per 1 food); otherwise, off the forest, free but one ration every 2 min. It is the
+# "chevauchée": "a raiding method of medieval warfare for weakening the enemy,
 # primarily by burning and pillaging enemy territory in order to reduce the
-# productivity of a region» (Wikipedia, «Chevauchée»).
+# productivity of a region" (Wikipedia, "Chevauchée").
 forage = true
 forage_reach_tiles = 2
 forest_forage_ticks = 2400
@@ -220,28 +220,28 @@ starve_after_ticks = 1200
 starve_hp_interval_ticks = 60
 
 [alerts]
-# Avisos al jugador (le atacan, algo arde, hambre, sin comida, unidad lista). El mismo
-# aviso en la misma zona de 16 casillas no se repite antes de 20 s; cada uno se ve
-# 8 s y como mucho 4 a la vez. Espacio lleva la cámara al último.
+# Alerts to the player (under attack, something is burning, hunger, no food, unit ready). The same
+# alert in the same 16-tile area is not repeated within 20 s; each one is shown for
+# 8 s and at most 4 at a time. Space takes the camera to the last one.
 cooldown_ticks = 400
 zone_tiles = 16
 show_ticks = 160
 max_shown = 4
 
 [vision]
-# Niebla de guerra: solo se sabe lo que alguien ha visto, y lo mismo para la IA. Se
-# recalcula cada 10 ticks (0,5 s).
+# Fog of war: only what someone has seen is known, and the same for the AI. It is
+# recomputed every 10 ticks (0.5 s).
 enabled = true
 interval_ticks = 10
-# Altura: 1 casilla más de vista por cada nivel que el observador está por encima de
-# lo que mira; una loma más alta que ambos tapa lo que hay detrás.
+# Height: 1 more tile of sight for each level the observer is above
+# what it looks at; a ridge higher than both covers what is behind it.
 elevation_sight_per_level = 1
-# Árboles: se ve hasta 2 casillas dentro del bosque; una unidad entre árboles solo se
-# ve a 2 casillas o menos (emboscadas). Talar abre la vista.
+# Trees: sight reaches up to 2 tiles into the forest; a unit among trees is only
+# seen from 2 tiles or less (ambushes). Felling opens up the view.
 cover_depth_tiles = 2
 spot_in_cover_tiles = 2
-# Día de 12 min de luz (1,5 min de amanecer y otro de anochecer) y noche de 6 min con
-# la vista a la mitad. La partida empieza 2 min después del alba.
+# A day of 12 min of light (1.5 min of dawn and as much of dusk) and a night of 6 min with
+# sight at half. The match starts 2 min after daybreak.
 day_ticks = 14400
 night_ticks = 7200
 twilight_ticks = 1800
@@ -249,45 +249,45 @@ night_sight_percent = 50
 start_tick = 2400
 
 [terrain]
-# Terreno en combate (B2). Los valores por tipo de terreno están en terrain.toml.
-# Altura: «soldiers who are elevated above their enemies can get greater range out of
-# low-speed projectiles (such as rocks, javelins/spears, arrows ...)» y «soldiers
-# fighting uphill are assumed to tire more quickly and will move more slowly»
-# (Wikipedia, «High ground»).
+# Terrain in combat (B2). The values per terrain type are in terrain.toml.
+# Height: "soldiers who are elevated above their enemies can get greater range out of
+# low-speed projectiles (such as rocks, javelins/spears, arrows ...)" and "soldiers
+# fighting uphill are assumed to tire more quickly and will move more slowly"
+# (Wikipedia, "High ground").
 enabled = true
-# Cada nivel de altura de ventaja (hasta 3) da al tirador media casilla más de alcance
-# y un 10 % más de daño; cuesta arriba, al revés (el alcance no baja de la mitad).
+# Each level of height advantage (up to 3) gives the ranged unit half a tile more of reach
+# and 10 % more damage; uphill, the reverse (reach does not drop below half).
 range_per_level_milli_tiles = 500
 max_levels = 3
 ranged_percent_per_level = 10
-# Cuerpo a cuerpo, un 10 % por nivel: pelear cuesta arriba cansa.
+# Melee, 10 % per level: fighting uphill is tiring.
 melee_percent_per_level = 10
-# Carga: 1 s seguido en marcha antes del golpe.
+# Charge: 1 s of continuous marching before the blow.
 charge_run_ticks = 20
 
 [garrison]
-# Guarnición de torres (B4): se entra estando a 0,8 casillas o menos de la huella.
+# Tower garrison (B4): units enter from 0.8 tiles or less from the footprint.
 enter_reach_milli_tiles = 800
 
 [climb]
-# Escalas de asedio (B4). Cada escalador lleva su escala, de 15 de madera, pagada al dar
-# la orden. Tarda 5 s en subir y, en lo alto, sin cubrirse, recibe un 50 % más de daño.
+# Siege ladders (B4). Each climber carries its ladder, of 15 wood, paid when the
+# order is given. It takes 5 s to climb and, at the top, without cover, it takes 50 % more damage.
 ladder_cost = { wood = 15 }
 climb_ticks = 100
 reach_milli_tiles = 800
 exposed_percent = 150
 
 [formation]
-# Formaciones (B5): valen con al menos 4 en la misma formación a 3 casillas o menos;
-# al moverse, cada una va a su puesto, a 1 casilla de las vecinas.
-# Cuadro: el erizo de picas del «schiltron», «the thick-set grove of twelve foot spears
-# was far too dense for the cavalry to penetrate» (Wikipedia, «Schiltron»): anula la
-# carga y la caballería le hace la mitad; lento, y blanco fácil para los arqueros
-# (Falkirk, 1298): las flechas le hacen un 25 % más.
-# Columna: marcha un 15 % más rápido (valor de diseño: así se marchaba, pero no tengo
-# una fuente medieval que lo cifre); desplegada pega un 20 % menos y la caballería que
-# la pilla de lado, un 20 % más.
-# Línea: todos con tiro libre: los tiradores hieren un 20 % más; marcha al 90 %.
+# Formations (B5): they count with at least 4 in the same formation within 3 tiles or less;
+# when moving, each one goes to its place, 1 tile from its neighbours.
+# Square: the hedge of pikes of the "schiltron", "the thick-set grove of twelve foot spears
+# was far too dense for the cavalry to penetrate" (Wikipedia, "Schiltron"): it cancels the
+# charge and cavalry does half to it; slow, and an easy target for archers
+# (Falkirk, 1298): arrows do 25 % more to it.
+# Column: marches 15 % faster (a design value: that is how armies marched, but I do not have
+# a medieval source that puts a figure on it); deployed it hits 20 % less, and cavalry that
+# catches it from the side, 20 % more.
+# Line: everyone with a clear shot: ranged units wound 20 % more; marches at 90 %.
 enabled = true
 min_members = 4
 cohesion_milli_tiles = 3000
@@ -319,27 +319,27 @@ ranged_taken_percent = 125
 stops_charge = true
 
 [objectives]
-# Objetivos de escenario (F4): se comprueban cada 10 ticks (medio segundo).
+# Scenario objectives (F4): checked every 10 ticks (half a second).
 check_every_ticks = 10
 
 [season]
-# La estación de campaña (H2). «In premodern times, campaigns were usually interrupted
-# during the winter season», y en Europa se hacían «between the planting (late spring)
-# and harvest times (late autumn)» (Wikipedia, «Military campaign»). El verano es la
-# estación de campaña y va al 100 % en todo: con él, el juego es el de siempre.
-# Un día de juego dura 18 min ([vision]), así que una partida cubre dos o tres días: la
-# estación no cambia en la partida (season_ticks = 0) y la fija el escenario (season =
-# "winter") o el menú. Con season_ticks > 0 cambiaría cada tantos ticks, en el orden
-# de la lista.
+# The campaign season (H2). "In premodern times, campaigns were usually interrupted
+# during the winter season", and in Europe they took place "between the planting (late spring)
+# and harvest times (late autumn)" (Wikipedia, "Military campaign"). Summer is the
+# campaign season and runs at 100 % in everything: with it, the game is the usual one.
+# A game day lasts 18 min ([vision]), so a match covers two or three days: the
+# season does not change during the match (season_ticks = 0) and the scenario sets it (season =
+# "winter") or the menu does. With season_ticks > 0 it would change every so many ticks, in the order
+# of the list.
 start = "summer"
 season_ticks = 0
 
-# Por estación, en %: farm_percent, ritmo de la cosecha en las granjas (0: no hay nada
-# que cosechar); forage_percent, lo que da el bosque a la tropa que forrajea (0: nada);
-# march_percent, velocidad de marcha (lluvia, barro, nieve); ration_percent, lo que come
-# la tropa (125: un 25 % más). Valores de diseño propios, a ajustar jugando.
+# Per season, in %: farm_percent, the rate of the harvest on farms (0: there is nothing
+# to harvest); forage_percent, what the forest gives the foraging troop (0: nothing);
+# march_percent, marching speed (rain, mud, snow); ration_percent, what the troop
+# eats (125: 25 % more). Our own design values, to be tuned by playing.
 [[season.kind]]
-# Lo sembrado aún no se cosecha y el bosque da poco; lluvias de primavera.
+# What was sown cannot be harvested yet and the forest gives little; spring rains.
 name = "spring"
 farm_percent = 50
 forage_percent = 75
@@ -354,7 +354,7 @@ march_percent = 100
 ration_percent = 100
 
 [[season.kind]]
-# La cosecha: granjas a pleno y rastrojos que alimentan; lluvias de otoño.
+# The harvest: farms at full yield and stubble that feeds; autumn rains.
 name = "autumn"
 farm_percent = 125
 forage_percent = 125
@@ -362,7 +362,7 @@ march_percent = 90
 ration_percent = 100
 
 [[season.kind]]
-# Nada que cosechar, poco que forrajear, caminos de barro o nieve y frío que da hambre.
+# Nothing to harvest, little to forage, roads of mud or snow and cold that makes troops hungry.
 name = "winter"
 farm_percent = 0
 forage_percent = 25
@@ -370,12 +370,12 @@ march_percent = 75
 ration_percent = 125
 
 [market]
-# Mercado (C3). Lotes de 100; precios en oro por lote, los mismos para todos. Cada
-# compra encarece 3 y cada venta abarata 3, entre 10 y 400; cada 5 s vuelven 1 hacia su
-# base. Al vender, el mercader se queda un 30 %. Las caravanas ganan 0,4 de oro por
-# casilla entre los dos mercados en cada llegada (el comercio de las ferias de
-# Champaña, «linked the cloth-producing cities of the Low Countries with the Italian
-# dyeing and exporting centers»: Wikipedia, «Champagne fairs»).
+# Market (C3). Lots of 100; prices in gold per lot, the same for everyone. Each
+# purchase raises the price by 3 and each sale lowers it by 3, between 10 and 400; every 5 s they move 1 back towards their
+# base. When selling, the merchant keeps 30 %. Caravans earn 0.4 gold per
+# tile between the two markets on each arrival (the trade of the fairs of
+# Champagne, "linked the cloth-producing cities of the Low Countries with the Italian
+# dyeing and exporting centers": Wikipedia, "Champagne fairs").
 enabled = true
 lot = 100
 base_price = { food = 50, wood = 50, stone = 70, iron = 90 }
@@ -388,61 +388,61 @@ caravan_gold_milli_per_tile = 400
 caravan_reach_milli_tiles = 800
 
 [fatigue]
-# Fatiga (B3). Cansancio de 0 a 100000 (agotada). Vegetius: «They should march with the
+# Fatigue (B3). Tiredness from 0 to 100000 (exhausted). Vegetius: "They should march with the
 # common military step twenty miles in five summer-hours, and with the full step,
-# which is quicker, twenty-four miles in the same number of hours» y «If they exceed
-# this pace, they no longer march but run» (De re militari, libro I; Wikipedia,
-# «Military step»).
+# which is quicker, twenty-four miles in the same number of hours" and "If they exceed
+# this pace, they no longer march but run" (De re militari, book I; Wikipedia,
+# "Military step").
 enabled = true
-# Marchando en llano, 15 por tick: unos 5,5 min seguidos hasta agotarse (el terreno
-# difícil cansa en proporción a lo que frena). Cada golpe dado, 400.
+# Marching on flat ground, 15 per tick: about 5.5 min in a row until exhausted (difficult
+# terrain tires in proportion to how much it slows). Each blow dealt, 400.
 march_per_tick = 15
 strike = 400
-# Parada, descansa 60 por tick: de agotada a fresca en 1,4 min.
+# Stopped, it rests 60 per tick: from exhausted to fresh in 1.4 min.
 rest_per_tick = 60
-# Paso forzado: el «full step», un 20 % más rápido (24 millas contra 20), y cansa el
-# triple.
+# Forced march: the "full step", 20 % faster (24 miles against 20), and it tires
+# three times as much.
 forced_speed_percent = 120
 forced_fatigue_percent = 300
-# Agotada, anda y pega al 70 %; entre medias, en proporción.
+# Exhausted, it walks and hits at 70 %; in between, in proportion.
 exhausted_speed_percent = 70
 exhausted_attack_percent = 70
 
 [morale]
-# Moral y desbandada (B1). Moral de 0 a 1000; las pérdidas se escalan por la firmeza
-# del tipo (units.toml, morale_resolve). Las batallas se decidían por la huida, no por
-# la muerte de todos: en Queronea, según Ardant du Picq, «The Romans lost fourteen men,
-# and killed their enemies until worn out in pursuit». Lo que más hacía huir era el
-# ataque por sorpresa, por el flanco o la retaguardia: «it was almost always an attack
-# from the flank or rear, a surprise action, that won battles». Y el pánico se
-# contagia: «The appearance of a troop B on one flank determined the flight of A»
-# (Ardant du Picq, «Battle Studies», 1880; Project Gutenberg, libro 7294).
+# Morale and rout (B1). Morale from 0 to 1000; losses are scaled by the steadiness
+# of the type (units.toml, morale_resolve). Battles were decided by flight, not by
+# the death of everyone: at Chaeronea, according to Ardant du Picq, "The Romans lost fourteen men,
+# and killed their enemies until worn out in pursuit". What most made men flee was the
+# surprise attack, on the flank or the rear: "it was almost always an attack
+# from the flank or rear, a surprise action, that won battles". And panic is
+# contagious: "The appearance of a troop B on one flank determined the flight of A"
+# (Ardant du Picq, "Battle Studies", 1880; Project Gutenberg, book 7294).
 enabled = true
-# Todas las unidades revisan su moral a la vez cada 10 ticks (0,5 s).
+# All units check their morale at the same time every 10 ticks (0.5 s).
 interval_ticks = 10
-# Por debajo de 250 se desbanda; se rehace al volver a 600 sin enemigos a 8 casillas.
+# Below 250 it routs; it rallies on getting back to 600 with no enemies within 8 tiles.
 rout_below = 250
 rally_above = 600
-# Bajas, compañeros y enemigos que cuentan: a 6 casillas o menos.
+# Casualties, comrades and enemies that count: 6 tiles or less away.
 awareness_milli_tiles = 6000
 rally_safe_milli_tiles = 8000
-# Cada baja propia cercana quita 60; cada baja enemiga cercana anima 20.
+# Each nearby own casualty takes away 60; each nearby enemy casualty encourages by 20.
 casualty_loss = 60
 enemy_casualty_gain = 20
-# Un golpe de frente apenas pesa (4); uno de flanco o por la espalda, mucho (25).
+# A blow from the front hardly weighs (4); one from the flank or from behind, a lot (25).
 hit_loss = 4
 flank_hit_loss = 25
-# La muerte de un héroe quita 300 a los suyos en 12 casillas.
+# The death of a hero takes 300 from their side within 12 tiles.
 hero_death_loss = 300
 hero_death_milli_tiles = 12000
-# En cada revisión: 10 por cada compañero cercano que huye (contagio), 8 si hay más
-# enemigos que compañeros cerca y 1 con hambre (el hambre mina poco a poco).
+# At each check: 10 for each nearby comrade who flees (contagion), 8 if there are more
+# enemies than comrades nearby and 1 with hunger (hunger wears down little by little).
 contagion_loss = 10
 outnumbered_loss = 8
 hungry_loss = 1
-# En calma (10 s sin recibir daño y sin pérdidas en la revisión) se recupera 10, más
-# 2 por compañero cercano (hasta 8) y 10 con un héroe cerca. Con un héroe cerca las
-# pérdidas se quedan en el 70 %; de noche pesan un 30 % más.
+# When calm (10 s without taking damage and without losses at the check) it recovers 10, plus
+# 2 per nearby comrade (up to 8) and 10 with a hero nearby. With a hero nearby
+# losses stay at 70 %; at night they weigh 30 % more.
 calm_ticks = 200
 calm_gain = 10
 comrade_gain = 2
@@ -450,61 +450,59 @@ comrade_cap = 8
 hero_gain = 10
 hero_loss_percent = 70
 night_loss_percent = 130
-# Huyendo y sin enemigos cerca recupera 20 por revisión (unos 9 s hasta rehacerse).
+# Fleeing and with no enemies nearby it recovers 20 per check (about 9 s until it rallies).
 routing_gain = 20
-# Huye 10 casillas lejos del enemigo y cada 2 s vuelve a mirar hacia dónde. Al
-# rehacerse, 10 s reorganizándose antes de volver a pelear.
+# It flees 10 tiles away from the enemy and every 2 s looks again which way to go. On
+# rallying, 10 s regrouping before fighting again.
 flee_tiles = 10
 flee_repath_ticks = 40
 rally_reorganize_ticks = 200
 
 [medicine]
-# Sanidad. Un paciente ingresado mejora por el reposo 5 milésimas de vida por tick
-# (1 punto cada 10 s) y, si le atiende un enfermero, 30 más; cada enfermero atiende a
-# 3 pacientes. care_percent del puesto escala ese ritmo. Un soldado de 40 de vida con
-# 30 de herida tarda unos 45 s atendido en un hospital de campaña y 5 min sin atender.
-# Los pacientes comen como un aldeano (1 ración cada 2 min). Tras el alta, 20 s sin
-# poder atacar (reorganizarse y armarse; sale sin víveres ni munición).
+# Medicine. An admitted patient improves through rest by 5 thousandths of health per tick
+# (1 point every 10 s) and, if a nurse tends them, 30 more; each nurse tends
+# 3 patients. care_percent of the post scales that rate. A soldier of 40 health with
+# 30 of wounds takes about 45 s tended in a field hospital and 5 min untended.
+# Patients eat like a villager (1 ration every 2 min). After discharge, 20 s without
+# being able to attack (regrouping and arming; it comes out without provisions or ammunition).
 bed_heal_milli_hp_per_tick = 5
 nurse_heal_milli_hp_per_tick = 30
 patients_per_nurse = 3
 patient_ration_ticks = 2400
 reorganize_ticks = 400
 care_reach_milli_tiles = 800
-# Heridas leves (vida en el 70 % o más): sanan solas 1 punto cada 10 s, comida la
-# unidad y tras 10 s sin recibir daño. Las graves no: necesitan un puesto médico.
+# Light wounds (health at 70 % or more): they heal on their own 1 point every 10 s, with the unit
+# fed and after 10 s without taking damage. Serious ones do not: they need a medical post.
 light_wound_percent = 70
 natural_heal_interval_ticks = 200
 calm_ticks = 200
 
 [disease]
-# Enfermedad en el real (H3). En las guerras de antes la disentería «en ocasiones era la
-# causante de más muertes que las que causaba la guerra en sí» (Wikipedia,
-# «Disentería»), y un ejército sitiador, «encamped in possibly squalid field
-# conditions», podía sufrir «the disease and starvation intended for the besieged»
-# (Wikipedia, «Siege»). Se contagia por «contamination of food and water with feces due
-# to poor sanitation» (Wikipedia, «Dysentery»). Regla completa en src/sim/disease.hpp.
-# Valores de diseño propios, a ajustar jugando.
+# Disease in the camp (H3). A besieging army, "encamped in possibly squalid field
+# conditions", could suffer "the disease and starvation intended for the besieged"
+# (Wikipedia, "Siege"). It spreads through "contamination of food and water with feces due
+# to poor sanitation" (Wikipedia, "Dysentery"). Full rule in src/sim/disease.hpp.
+# Our own design values, to be tuned by playing.
 enabled = true
-# Cada segundo se mira el real: celdas de 3 x 3 casillas; con 20 tropas paradas del
-# mismo dueño o más en la celda de una tropa y las 8 de alrededor (9 x 9 casillas), se
-# expone (y sin ello, la exposición baja igual de deprisa). Medido: 30 tropas paradas
-# juntas lo pasan; una oleada de 12, no.
+# Every second the camp is checked: cells of 3 x 3 tiles; with 20 or more stopped troops of the
+# same owner in the cell of a troop and the 8 around it (9 x 9 tiles), it is
+# exposed (and without that, exposure drops just as fast). Measured: 30 troops stopped
+# together get it; a wave of 12 does not.
 check_every_ticks = 20
 cell_tiles = 3
 crowd_troops = 20
-# Enferma tras 3 min de real abarrotado, más hasta la mitad (cada unidad el suyo).
+# It falls ill after 3 min of a crowded camp, plus up to half as much again (each unit its own).
 sick_after_ticks = 3600
 sick_spread_percent = 50
-# Cada enferma de la celda, hasta 4, añade un 50 % a lo que se exponen las demás.
+# Each sick unit in the cell, up to 4, adds 50 % to the exposure of the others.
 contagion_percent = 50
 contagion_max_sick = 4
-# Un puesto médico propio a 8 casillas o menos (higiene, enfermeros) deja la exposición
-# en un 25 %.
+# An own medical post 8 tiles or less away (hygiene, nurses) cuts exposure
+# to 25 %.
 care_radius_tiles = 8
 care_exposure_percent = 25
-# Enferma 2 min: pega al 70 % y marcha al 75 %, y pierde 1 de vida cada 5 s. Ingresada
-# en un puesto médico no pierde vida y sana el doble de deprisa.
+# Sick for 2 min: it hits at 70 % and marches at 75 %, and loses 1 health every 5 s. Admitted
+# to a medical post it loses no health and recovers twice as fast.
 illness_ticks = 2400
 sick_attack_percent = 70
 sick_speed_percent = 75
@@ -512,118 +510,119 @@ sick_hp_interval_ticks = 100
 ward_recovery_percent = 200
 
 [combat]
-# Cada unidad busca blanco cada 10 ticks (0,5 s), repartidas por id.
+# Each unit looks for a target every 10 ticks (0.5 s), spread by id.
 acquire_interval_ticks = 10
-# Se recalcula la persecución si el blanco se alejó 2 casillas o más.
+# The pursuit is recomputed if the target has moved 2 tiles or more away.
 repath_tiles = 2
-# Si una persecución acaba 3 veces sin alcanzar a un blanco quieto, se abandona.
+# If a pursuit ends 3 times without reaching a target that stands still, it is abandoned.
 chase_attempts = 3
-# Contra edificios, 0,6 casillas de alcance extra: el que llega a una casilla vecina de
-# la huella se para cerca de su centro (hasta ~0,75 casillas del borde).
+# Against buildings, 0.6 tiles of extra reach: whoever reaches a tile next to
+# the footprint stops near its centre (up to ~0.75 tiles from the edge).
 building_reach_milli_tiles = 600
-# Un proyectil acierta a una unidad si cae a menos de su radio + 0,15 casillas.
+# A projectile hits a unit if it lands closer than its radius + 0.15 tiles.
 projectile_hit_radius_milli_tiles = 150
-# Experiencia: 1 por punto de daño hecho, más 20 por cada baja en la que participe.
+# Experience: 1 per point of damage dealt, plus 20 for each kill it takes part in.
 xp_kill_bonus = 20
-# 12 niveles, como en Tzar; el último convierte a la unidad en héroe.
+# 12 levels, as in Tzar; the last one turns the unit into a hero.
 level_thresholds = [30, 70, 120, 180, 260, 360, 480, 620, 780, 960, 1160, 1400]
-# Cada nivel: +8 % de vida y +6 % de ataque sobre la base; +1 de armadura cada 3 niveles.
+# Each level: +8 % health and +6 % attack over the base; +1 armour every 3 levels.
 hp_percent_per_level = 8
 attack_percent_per_level = 6
 armor_every_levels = 3
-# Aura de héroe: +15 % de ataque a las unidades propias a menos de 4 casillas (no se acumula).
+# Hero aura: +15 % attack for own units less than 4 tiles away (it does not stack).
 hero_aura_radius_milli_tiles = 4000
 hero_aura_attack_percent = 15
-# Nombres propios de los héroes, en el orden en que aparecen (se reutilizan al acabarse).
-hero_names = ["Brunilda", "Rodrigo el Tenaz", "Urraca", "Sancho Barbanegra", "Elvira de la Torre", "Tello", "Jimena", "Nuño el Callado"]
-# Prioridad al elegir blanco solo (la misma para el jugador y para la IA): primero
-# quien me ataca (autopreservación), luego lo armado que puede herir a la tropa, los
-# ingenios de asedio, el bagaje y los aldeanos; dentro de cada clase, el más cercano.
-# Valen: me_ataca, armada, asedio, bagaje, aldeano, otra.
+# Proper names of the heroes, in the order they appear (they are reused when they run out).
+hero_names = ["Brunilda", "Rodrigo the Steadfast", "Urraca", "Sancho Blackbeard", "Elvira of the Tower", "Tello", "Jimena", "Nuño the Quiet"]
+# Priority when picking a target on its own (the same for the player and for the AI): first
+# whoever attacks me (self-preservation), then the armed that can wound the troop, the
+# siege engines, the baggage train and the villagers; within each class, the nearest.
+# Values: attacking_me, armed, siege, baggage, villager, other.
 target_priority = ["attacking_me", "armed", "siege", "baggage", "villager", "other"]
 
 [ai]
-# La IA juega con las mismas reglas, costes e información que un humano (sin trampas).
-# Decide una vez por segundo.
+# The AI plays with the same rules, costs and information as a human (no cheating).
+# It decides once per second.
 think_interval_ticks = 20
-# Con niebla, el ejército enemigo visto se recuerda y se va olvidando un 1 % en cada
-# decisión (1 s): la mitad en algo más de un minuto, como un jugador que estima.
+# With fog, the enemy army it has seen is remembered and forgotten by 1 % at each
+# decision (1 s): half in a little over a minute, like a player who estimates.
 enemy_memory_decay_permille = 10
-# Tipos que usa (dependerán de la civilización, no de la dificultad).
+# Types it uses (they will depend on the civilisation, not on the difficulty).
 worker = "villager"
 house = "house"
 barracks = "barracks"
 farm = "farm"
-# Taller de asedio (módulo taller).
+# Siege workshop (workshop module).
 workshop = "siege_workshop"
-# Logística (módulo logistica): campamento de campaña y bagaje de los convoyes.
+# Logistics (logistics module): field camp and the baggage train of the convoys.
 camp = "field_camp"
 carrier = "pack_mule"
-# Ingenio de asedio que se monta en el campamento ("" = ninguno).
+# Siege engine assembled at the camp ("" = none).
 siege_engine = "trebuchet"
-# Sanidad (módulo sanidad): el puesto médico que levanta y el cirujano que forma.
+# Medicine (medical module): the medical post it raises and the surgeon it trains.
 medical_post = "field_hospital"
 surgeon = "surgeon"
-# Torres (módulo torres).
+# Towers (towers module).
 tower = "wooden_tower"
-# Herrería (módulo herreria).
+# Blacksmith (blacksmith module).
 forge = "blacksmith"
-# Mercado (módulo mercado).
+# Market (market module).
 market = "market"
 dropoff = { food = "mill", wood = "lumber_camp", stone = "mining_camp", gold = "mining_camp", iron = "mining_camp" }
 
-# Perfiles: cada jugador de la IA elige uno con ai_profile en [[player]]. La
-# dificultad sale de qué módulos usa y de sus umbrales, nunca de ventajas económicas.
-# Módulos: defensa, aldeanos, casas, cuartel, granjas, almacenes, obras,
-# recoleccion, ejercito, ataque, ejercito_contra, ataque_fuerza, concentrar, taller,
-# apagar, incendiar, abastecer, logistica, explorar. Se ejecutan en el orden de la lista.
+# Profiles: each AI player picks one with ai_profile in [[player]]. The
+# difficulty comes from which modules it uses and from their thresholds, never from economic advantages.
+# Modules: defence, villagers, houses, barracks, farms, storehouses, construction,
+# gathering, army, attack, counter_army, attack_in_force, concentrate, workshop,
+# extinguish, set_fire, supply, logistics, explore, assault, medical, ambush, towers,
+# tactics, blacksmith, market. They run in the order of the list.
 [[ai.profile]]
 name = "easy"
 behaviors = ["defence", "explore", "supply", "villagers", "houses", "barracks", "farms", "storehouses", "construction", "gathering", "army", "attack"]
 villager_target = 25
-# Reparto deseado de los aldeanos que recogen (suma 100).
+# Desired split of the villagers who gather (sums to 100).
 gather_percent = { food = 35, wood = 30, gold = 15, stone = 5, iron = 15 }
-# Casa nueva cuando le quedan 3 plazas o menos de población.
+# A new house when it has 3 population places left or fewer.
 house_margin = 3
 barracks_at_villagers = 10
-# Almacén junto a un recurso que ya explotan 3 aldeanos si el más cercano está a más de 12 casillas.
+# A storehouse next to a resource already worked by 3 villagers if the nearest one is more than 12 tiles away.
 dropoff_distance_tiles = 12
 dropoff_min_gatherers = 3
 builders = 2
-# Una granja por cada 2 aldeanos que deban recoger comida.
+# One farm for every 2 villagers who must gather food.
 gatherers_per_farm = 2
-# Una casilla libre alrededor de cada edificio para no cerrar pasillos.
+# One free tile around each building so as not to close corridors.
 build_gap_tiles = 1
 build_search_radius_tiles = 24
-# Primer ataque con 6 unidades; cada oleada, 4 más.
+# First attack with 6 units; each wave, 4 more.
 first_wave = 6
 wave_growth = 4
-# Enemigos a 14 casillas o menos de su base: defensa. Un aldeano con un enemigo a 3
-# casillas o menos huye a la base, salvo que ya esté a 2 o menos de ella.
+# Enemies 14 tiles or less from its base: defence. A villager with an enemy 3
+# tiles or less away flees to the base, unless it is already 2 or less from it.
 defend_radius_tiles = 14
 flee_enemy_tiles = 3
 safe_base_tiles = 2
-# Unidades en cola que mantiene en el cuartel.
+# Units in the queue it keeps at the barracks.
 barracks_queue = 2
 villager_queue = 1
-# Solo para ataque_fuerza (no lo usa este perfil).
+# Only for attack_in_force (this profile does not use it).
 attack_ratio_percent = 130
 retreat_ratio_percent = 60
 min_attack_army = 6
 engage_radius_tiles = 8
-# Sin apagar fuegos ni incursiones (no usa esos módulos).
+# No putting out fires and no raids (it does not use those modules).
 extinguishers_per_fire = 0
 army_min_villagers = 0
 raid_unit = ""
 raid_group = 1
 raid_safe_radius_tiles = 0
 pillage_guard_tiles = 0
-# abastecer: la tropa que no pelea vuelve a abastecerse con menos del 30 % de víveres
-# o munición (y espera junto al almacén a llenarse).
+# supply: a troop that is not fighting goes back to resupply with less than 30 % of provisions
+# or ammunition (and waits next to the store until full).
 resupply_percent = 30
-# Guarda comida para media ración por cada unidad que come.
+# It keeps food for half a ration for each unit that eats.
 upkeep_reserve_percent = 50
-# Sin campamentos ni convoyes (no usa logistica).
+# No camps and no convoys (it does not use logistics).
 camp_distance_tiles = 0
 camp_offset_tiles = 0
 convoy_carriers = 0
@@ -651,32 +650,32 @@ market_max_price = 0
 defend_forced_march = false
 think_every = 1
 siege_front_tiles = 0
-# explorar: con niebla, un explorador recorre lo no explorado (rejilla de 12
-# casillas) hasta encontrar un edificio vital enemigo.
+# explore: with fog, a scout goes over what is unexplored (12-tile
+# lattice) until it finds a vital enemy building.
 scouts = 1
 explore_step_tiles = 12
 fog_guard_army = 0
 army = ["levy", "man_at_arms", "archer"]
 
-# Perfil por defecto: mismos costes y reglas, mejores decisiones. Ejército según el
-# rival, ataque cuando su fuerza supera a la enemiga (y retirada si pierde la
-# batalla), fuego concentrado, dos aldeanos en cola y casas con más margen.
-# Niveles (D4): fácil, normal, difícil y experto. Juegan con las mismas reglas y costes;
-# los separa lo que piensan (los módulos que usan) y la paciencia. Medido en 40
-# partidas: normal y difícil ganan a fácil el 82 % y experto el 90 %; entre normal,
-# difícil y experto la diferencia aún no es significativa (50 %, 50 %; experto contra
-# normal, 62 %): los módulos de más
-# juegan más rico (emboscadas, formaciones, sanidad, convoyes), pero todavía no más
-# fuerte. La logística restaba (32 %) porque el bagaje le quitaba el centro urbano a
-# los aldeanos; ahora solo se entrena con la aldea completa y queda neutra (55 %).
-# Normal: economía, ejército según el rival, ataque por fuerza y fuego concentrado.
+# Default profile: the same costs and rules, better decisions. Army according to the
+# rival, attack when its strength exceeds the enemy's (and retreat if it loses the
+# battle), concentrated fire, two villagers in the queue and houses with more margin.
+# Levels (D4): easy, normal, hard and expert. They play with the same rules and costs;
+# what separates them is what they think about (the modules they use) and patience. Measured over 40
+# matches: normal and hard beat easy 82 % of the time and expert 90 %; between normal,
+# hard and expert the difference is not yet significant (50 %, 50 %; expert against
+# normal, 62 %): the extra modules
+# play richer (ambushes, formations, medicine, convoys), but not yet
+# stronger. Logistics took away (32 %) because the baggage train took the town centre away from
+# the villagers; now it is only trained with the village complete and it is neutral (55 %).
+# Normal: economy, army according to the rival, attack in force and concentrated fire.
 [[ai.profile]]
 name = "normal"
 behaviors = ["defence", "explore", "supply", "villagers", "houses", "barracks", "farms", "storehouses", "construction", "gathering", "counter_army", "attack_in_force", "concentrate"]
 villager_target = 30
-# D4 (con caminos por terreno): la comida hace los niveles. Aldeanos y raciones salen
-# de ella; los niveles de abajo recogen menos (30, 40, 45). Más de 45 ya no ayuda: el
-# experto a 50 perdía con el difícil a 45 (17 de 40).
+# D4 (with roads over terrain): food makes the levels. Villagers and rations come out
+# of it; the lower levels gather less (30, 40, 45). More than 45 no longer helps: the
+# expert at 50 lost to the hard one at 45 (17 of 40).
 gather_percent = { food = 30, wood = 50, gold = 5, stone = 0, iron = 15 }
 house_margin = 5
 barracks_at_villagers = 8
@@ -686,54 +685,54 @@ builders = 2
 gatherers_per_farm = 2
 build_gap_tiles = 1
 build_search_radius_tiles = 24
-# Oleadas fijas: no las usa (ataca por fuerza).
+# Fixed waves: it does not use them (it attacks in force).
 first_wave = 6
 wave_growth = 4
-# Defiende a 20 casillas: con el terreno (B2) la marcha es más lenta y una incursión
-# llega antes de que la tropa vuelva si espera a tenerla encima.
+# It defends within 20 tiles: with terrain (B2) marching is slower and a raid
+# arrives before the troop returns if it waits until the raid is upon it.
 defend_radius_tiles = 20
 flee_enemy_tiles = 3
 safe_base_tiles = 2
 barracks_queue = 2
 villager_queue = 2
-# Ataca con 6 o más tropas ociosas si su fuerza es al menos el 130 % de la enemiga
-# conocida; se retira si, a 8 casillas de su ejército en campaña, baja del 60 %.
+# It attacks with 6 or more idle troops if its strength is at least 130 % of the known
+# enemy's; it retreats if, within 8 tiles of its army in the field, it drops below 60 %.
 attack_ratio_percent = 130
 retreat_ratio_percent = 60
 min_attack_army = 6
 engage_radius_tiles = 8
-# apagar: 3 aldeanos por edificio en llamas. incendiar: grupos de 3 jinetes contra
-# edificios de madera sin enemigos armados a 10 casillas.
+# extinguish: 3 villagers per building in flames. set_fire: groups of 3 riders against
+# wooden buildings with no armed enemies within 10 tiles.
 extinguishers_per_fire = 3
-# Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
+# Up to 20 villagers it only trains troops if its army is weaker than the enemy's.
 army_min_villagers = 20
 raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
-# Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
-# no hay enemigos armados a 8 casillas de ella.
+# Plunder (C2): hungry and with no source of its own nearer, it plunders an enemy farm if
+# there are no armed enemies within 8 tiles of it.
 pillage_guard_tiles = 8
 resupply_percent = 30
 upkeep_reserve_percent = 50
-# logistica: 2 acémilas siguen al ejército en campaña 4 casillas por detrás y
-# vuelven a casa a cargar. Asedio: con su ejército en campaña a 20 casillas o menos
-# del objetivo, si queda a más de 30 de toda fuente de suministro, campamento a
-# 9 casillas de él (dentro del alcance del trabuquete) y hasta 2 trabuquetes.
+# logistics: 2 pack mules follow the army in the field 4 tiles behind and
+# go back home to load. Siege: with its army in the field 20 tiles or less
+# from the target, if it is more than 30 from any source of supply, a camp
+# 9 tiles from it (within the trebuchet's reach) and up to 2 trebuchets.
 camp_distance_tiles = 30
 camp_offset_tiles = 9
 convoy_carriers = 2
 baggage_offset_tiles = 4
 siege_engines = 2
-# Sanidad (D1): hospital de campaña junto a la base con 6 tropas o más; los heridos por
-# debajo del 50 % de vida que no pelean, a él; y un cirujano.
+# Medicine (D1): a field hospital next to the base with 6 troops or more; the wounded
+# below 50 % health who are not fighting go to it; and a surgeon.
 medical_min_army = 6
 wounded_percent = 50
 surgeons = 1
-# Guerra con niebla (D2): de noche ataca con el 110 % de la fuerza enemiga (de día,
-# 130); localizado el enemigo, el explorador sigue vigilando a 18 casillas de su base;
-# 4 tiradores emboscados en un claro con 15 árboles o más a 3 casillas, buscado a 8 del
-# punto a 25 casillas de la base camino del enemigo; y 2 torres a 10 casillas de la
-# base hacia el enemigo, que se guarnecen si atacan la base.
+# War with fog (D2): at night it attacks with 110 % of the enemy's strength (by day,
+# 130); once the enemy is located, the scout keeps watch 18 tiles from their base;
+# 4 ranged units in ambush in a clearing with 15 trees or more within 3 tiles, searched for within 8 of the
+# point 25 tiles from the base on the way to the enemy; and 2 towers 10 tiles from the
+# base towards the enemy, which are garrisoned if the base is attacked.
 night_attack_ratio_percent = 110
 patrol_radius_tiles = 18
 ambush_size = 4
@@ -743,10 +742,10 @@ ambush_wood_tiles = 3
 ambush_search_tiles = 8
 towers = 2
 tower_offset_tiles = 10
-# Moral y formaciones (D3): se retira si la moral media del ejército en campaña baja de
-# 400 (de 1000, antes de que se desbande a 250); forma con enemigos a 8 casillas o
-# menos (columna para marchar, línea para los tiradores, cuadro contra la caballería);
-# herrería con 18 aldeanos.
+# Morale and formations (D3): it retreats if the average morale of the army in the field drops below
+# 400 (of 1000, before it routs at 250); it forms up with enemies 8 tiles or
+# less away (column to march, line for the ranged units, square against cavalry);
+# blacksmith with 18 villagers.
 retreat_morale = 400
 formation_engage_tiles = 8
 forge_at_villagers = 18
@@ -754,19 +753,19 @@ market_at_villagers = 0
 market_keep_gold = 0
 market_sell_above = 0
 market_max_price = 0
-# Volver a defender a paso forzado: medido en el torneo, la tropa llega agotada (cansa
-# el triple) y pierde más de lo que gana llegando antes. Desactivado.
+# Going back to defend at forced march: measured in the tourney, the troop arrives exhausted (it tires
+# three times as much) and loses more than it gains by arriving sooner. Disabled.
 defend_forced_march = false
 think_every = 1
 siege_front_tiles = 20
 scouts = 1
 explore_step_tiles = 12
-# Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
+# With fog, at least 6 troops on guard even if it has not seen the enemy.
 fog_guard_army = 6
 army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
-# Difícil: como el normal, y además emboscadas, formaciones según la situación,
-# retirada por moral, incendios, taller y asalto de recintos, sanidad y convoyes.
+# Hard: like normal, and also ambushes, formations according to the situation,
+# retreat because of morale, fires, workshop and assault on enclosures, medicine and convoys.
 [[ai.profile]]
 name = "hard"
 behaviors = ["defence", "ambush", "tactics", "explore", "extinguish", "concentrate", "supply", "attack_in_force", "set_fire", "villagers", "houses", "barracks", "workshop", "farms", "storehouses", "construction", "gathering", "counter_army", "assault", "medical", "logistics"]
@@ -780,54 +779,54 @@ builders = 2
 gatherers_per_farm = 2
 build_gap_tiles = 1
 build_search_radius_tiles = 24
-# Oleadas fijas: no las usa (ataca por fuerza).
+# Fixed waves: it does not use them (it attacks in force).
 first_wave = 6
 wave_growth = 4
-# Defiende a 20 casillas: con el terreno (B2) la marcha es más lenta y una incursión
-# llega antes de que la tropa vuelva si espera a tenerla encima.
+# It defends within 20 tiles: with terrain (B2) marching is slower and a raid
+# arrives before the troop returns if it waits until the raid is upon it.
 defend_radius_tiles = 20
 flee_enemy_tiles = 3
 safe_base_tiles = 2
 barracks_queue = 2
 villager_queue = 2
-# Ataca con 6 o más tropas ociosas si su fuerza es al menos el 130 % de la enemiga
-# conocida; se retira si, a 8 casillas de su ejército en campaña, baja del 60 %.
+# It attacks with 6 or more idle troops if its strength is at least 130 % of the known
+# enemy's; it retreats if, within 8 tiles of its army in the field, it drops below 60 %.
 attack_ratio_percent = 130
 retreat_ratio_percent = 60
 min_attack_army = 6
 engage_radius_tiles = 8
-# apagar: 3 aldeanos por edificio en llamas. incendiar: grupos de 3 jinetes contra
-# edificios de madera sin enemigos armados a 10 casillas.
+# extinguish: 3 villagers per building in flames. set_fire: groups of 3 riders against
+# wooden buildings with no armed enemies within 10 tiles.
 extinguishers_per_fire = 3
-# Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
+# Up to 20 villagers it only trains troops if its army is weaker than the enemy's.
 army_min_villagers = 20
 raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
-# Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
-# no hay enemigos armados a 8 casillas de ella.
+# Plunder (C2): hungry and with no source of its own nearer, it plunders an enemy farm if
+# there are no armed enemies within 8 tiles of it.
 pillage_guard_tiles = 8
 resupply_percent = 30
 upkeep_reserve_percent = 50
-# logistica: 2 acémilas siguen al ejército en campaña 4 casillas por detrás y
-# vuelven a casa a cargar. Asedio: con su ejército en campaña a 20 casillas o menos
-# del objetivo, si queda a más de 30 de toda fuente de suministro, campamento a
-# 9 casillas de él (dentro del alcance del trabuquete) y hasta 2 trabuquetes.
+# logistics: 2 pack mules follow the army in the field 4 tiles behind and
+# go back home to load. Siege: with its army in the field 20 tiles or less
+# from the target, if it is more than 30 from any source of supply, a camp
+# 9 tiles from it (within the trebuchet's reach) and up to 2 trebuchets.
 camp_distance_tiles = 30
 camp_offset_tiles = 9
 convoy_carriers = 2
 baggage_offset_tiles = 4
 siege_engines = 2
-# Sanidad (D1): hospital de campaña junto a la base con 6 tropas o más; los heridos por
-# debajo del 50 % de vida que no pelean, a él; y un cirujano.
+# Medicine (D1): a field hospital next to the base with 6 troops or more; the wounded
+# below 50 % health who are not fighting go to it; and a surgeon.
 medical_min_army = 6
 wounded_percent = 50
 surgeons = 1
-# Guerra con niebla (D2): de noche ataca con el 110 % de la fuerza enemiga (de día,
-# 130); localizado el enemigo, el explorador sigue vigilando a 18 casillas de su base;
-# 4 tiradores emboscados en un claro con 15 árboles o más a 3 casillas, buscado a 8 del
-# punto a 25 casillas de la base camino del enemigo; y 2 torres a 10 casillas de la
-# base hacia el enemigo, que se guarnecen si atacan la base.
+# War with fog (D2): at night it attacks with 110 % of the enemy's strength (by day,
+# 130); once the enemy is located, the scout keeps watch 18 tiles from their base;
+# 4 ranged units in ambush in a clearing with 15 trees or more within 3 tiles, searched for within 8 of the
+# point 25 tiles from the base on the way to the enemy; and 2 towers 10 tiles from the
+# base towards the enemy, which are garrisoned if the base is attacked.
 night_attack_ratio_percent = 110
 patrol_radius_tiles = 18
 ambush_size = 4
@@ -837,10 +836,10 @@ ambush_wood_tiles = 3
 ambush_search_tiles = 8
 towers = 2
 tower_offset_tiles = 10
-# Moral y formaciones (D3): se retira si la moral media del ejército en campaña baja de
-# 400 (de 1000, antes de que se desbande a 250); forma con enemigos a 8 casillas o
-# menos (columna para marchar, línea para los tiradores, cuadro contra la caballería);
-# herrería con 18 aldeanos.
+# Morale and formations (D3): it retreats if the average morale of the army in the field drops below
+# 400 (of 1000, before it routs at 250); it forms up with enemies 8 tiles or
+# less away (column to march, line for the ranged units, square against cavalry);
+# blacksmith with 18 villagers.
 retreat_morale = 400
 formation_engage_tiles = 8
 forge_at_villagers = 18
@@ -848,25 +847,25 @@ market_at_villagers = 0
 market_keep_gold = 0
 market_sell_above = 0
 market_max_price = 0
-# Volver a defender a paso forzado: medido en el torneo, la tropa llega agotada (cansa
-# el triple) y pierde más de lo que gana llegando antes. Desactivado.
+# Going back to defend at forced march: measured in the tourney, the troop arrives exhausted (it tires
+# three times as much) and loses more than it gains by arriving sooner. Disabled.
 defend_forced_march = false
 think_every = 1
 siege_front_tiles = 20
 scouts = 1
 explore_step_tiles = 12
-# Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
+# With fog, at least 6 troops on guard even if it has not seen the enemy.
 fog_guard_army = 6
 army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
-# Experto: como el difícil, con herrería; y más paciente: ataca con 10 tropas o más y
-# el 150 % de la fuerza enemiga.
+# Expert: like hard, with the blacksmith; and more patient: it attacks with 10 troops or more and
+# 150 % of the enemy's strength.
 [[ai.profile]]
 name = "expert"
 behaviors = ["defence", "ambush", "tactics", "explore", "extinguish", "concentrate", "supply", "attack_in_force", "set_fire", "villagers", "houses", "barracks", "workshop", "farms", "storehouses", "construction", "gathering", "counter_army", "assault", "medical", "blacksmith", "logistics"]
 villager_target = 30
-# D4: la comida más alta de la escalera (45; con 50 rinde menos). Medido con 40
-# partidas: gana al difícil 27 (67 %), 7 mapas desde los dos lados y él ninguno.
+# D4: the highest food of the ladder (45; with 50 it does worse). Measured over 40
+# matches: it beats hard 27 times (67 %), 7 maps from both sides and hard none.
 gather_percent = { food = 45, wood = 40, gold = 5, stone = 0, iron = 10 }
 house_margin = 5
 barracks_at_villagers = 8
@@ -876,54 +875,54 @@ builders = 2
 gatherers_per_farm = 2
 build_gap_tiles = 1
 build_search_radius_tiles = 24
-# Oleadas fijas: no las usa (ataca por fuerza).
+# Fixed waves: it does not use them (it attacks in force).
 first_wave = 6
 wave_growth = 4
-# Defiende a 20 casillas: con el terreno (B2) la marcha es más lenta y una incursión
-# llega antes de que la tropa vuelva si espera a tenerla encima.
+# It defends within 20 tiles: with terrain (B2) marching is slower and a raid
+# arrives before the troop returns if it waits until the raid is upon it.
 defend_radius_tiles = 20
 flee_enemy_tiles = 3
 safe_base_tiles = 2
 barracks_queue = 2
 villager_queue = 2
-# Ataca con 6 o más tropas ociosas si su fuerza es al menos el 130 % de la enemiga
-# conocida; se retira si, a 8 casillas de su ejército en campaña, baja del 60 %.
+# It attacks with 6 or more idle troops if its strength is at least 130 % of the known
+# enemy's; it retreats if, within 8 tiles of its army in the field, it drops below 60 %.
 attack_ratio_percent = 150
 retreat_ratio_percent = 60
 min_attack_army = 10
 engage_radius_tiles = 8
-# apagar: 3 aldeanos por edificio en llamas. incendiar: grupos de 3 jinetes contra
-# edificios de madera sin enemigos armados a 10 casillas.
+# extinguish: 3 villagers per building in flames. set_fire: groups of 3 riders against
+# wooden buildings with no armed enemies within 10 tiles.
 extinguishers_per_fire = 3
-# Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
+# Up to 20 villagers it only trains troops if its army is weaker than the enemy's.
 army_min_villagers = 20
 raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
-# Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
-# no hay enemigos armados a 8 casillas de ella.
+# Plunder (C2): hungry and with no source of its own nearer, it plunders an enemy farm if
+# there are no armed enemies within 8 tiles of it.
 pillage_guard_tiles = 8
 resupply_percent = 30
 upkeep_reserve_percent = 50
-# logistica: 2 acémilas siguen al ejército en campaña 4 casillas por detrás y
-# vuelven a casa a cargar. Asedio: con su ejército en campaña a 20 casillas o menos
-# del objetivo, si queda a más de 30 de toda fuente de suministro, campamento a
-# 9 casillas de él (dentro del alcance del trabuquete) y hasta 2 trabuquetes.
+# logistics: 2 pack mules follow the army in the field 4 tiles behind and
+# go back home to load. Siege: with its army in the field 20 tiles or less
+# from the target, if it is more than 30 from any source of supply, a camp
+# 9 tiles from it (within the trebuchet's reach) and up to 2 trebuchets.
 camp_distance_tiles = 30
 camp_offset_tiles = 9
 convoy_carriers = 2
 baggage_offset_tiles = 4
 siege_engines = 2
-# Sanidad (D1): hospital de campaña junto a la base con 6 tropas o más; los heridos por
-# debajo del 50 % de vida que no pelean, a él; y un cirujano.
+# Medicine (D1): a field hospital next to the base with 6 troops or more; the wounded
+# below 50 % health who are not fighting go to it; and a surgeon.
 medical_min_army = 6
 wounded_percent = 50
 surgeons = 1
-# Guerra con niebla (D2): de noche ataca con el 110 % de la fuerza enemiga (de día,
-# 130); localizado el enemigo, el explorador sigue vigilando a 18 casillas de su base;
-# 4 tiradores emboscados en un claro con 15 árboles o más a 3 casillas, buscado a 8 del
-# punto a 25 casillas de la base camino del enemigo; y 2 torres a 10 casillas de la
-# base hacia el enemigo, que se guarnecen si atacan la base.
+# War with fog (D2): at night it attacks with 110 % of the enemy's strength (by day,
+# 130); once the enemy is located, the scout keeps watch 18 tiles from their base;
+# 4 ranged units in ambush in a clearing with 15 trees or more within 3 tiles, searched for within 8 of the
+# point 25 tiles from the base on the way to the enemy; and 2 towers 10 tiles from the
+# base towards the enemy, which are garrisoned if the base is attacked.
 night_attack_ratio_percent = 110
 patrol_radius_tiles = 18
 ambush_size = 4
@@ -933,10 +932,10 @@ ambush_wood_tiles = 3
 ambush_search_tiles = 8
 towers = 2
 tower_offset_tiles = 10
-# Moral y formaciones (D3): se retira si la moral media del ejército en campaña baja de
-# 400 (de 1000, antes de que se desbande a 250); forma con enemigos a 8 casillas o
-# menos (columna para marchar, línea para los tiradores, cuadro contra la caballería);
-# herrería con 18 aldeanos.
+# Morale and formations (D3): it retreats if the average morale of the army in the field drops below
+# 400 (of 1000, before it routs at 250); it forms up with enemies 8 tiles or
+# less away (column to march, line for the ranged units, square against cavalry);
+# blacksmith with 18 villagers.
 retreat_morale = 400
 formation_engage_tiles = 8
 forge_at_villagers = 18
@@ -944,69 +943,69 @@ market_at_villagers = 0
 market_keep_gold = 0
 market_sell_above = 0
 market_max_price = 0
-# Volver a defender a paso forzado: medido en el torneo, la tropa llega agotada (cansa
-# el triple) y pierde más de lo que gana llegando antes. Desactivado.
+# Going back to defend at forced march: measured in the tourney, the troop arrives exhausted (it tires
+# three times as much) and loses more than it gains by arriving sooner. Disabled.
 defend_forced_march = false
 think_every = 1
 siege_front_tiles = 20
 scouts = 1
 explore_step_tiles = 12
-# Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
+# With fog, at least 6 troops on guard even if it has not seen the enemy.
 fog_guard_army = 6
 army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
 
-# Guarnición (H1): solo se defiende. No recoge, no construye, no entrena ni ataca; su
-# tropa pelea con quien se acerca a su base. Es el rival del tutorial y sirve para
-# practicar contra un enemigo que no presiona. Los demás valores son los de «facil» y
-# no se usan (sus módulos no están en la lista).
+# Garrison (H1): it only defends. It does not gather, build, train or attack; its
+# troops fight whoever comes near its base. It is the rival of the tutorial and serves to
+# practise against an enemy that does not press. The other values are those of "easy" and
+# are not used (their modules are not in the list).
 [[ai.profile]]
 name = "garrison"
 behaviors = ["defence"]
 villager_target = 25
-# Reparto deseado de los aldeanos que recogen (suma 100).
+# Desired split of the villagers who gather (sums to 100).
 gather_percent = { food = 35, wood = 30, gold = 15, stone = 5, iron = 15 }
-# Casa nueva cuando le quedan 3 plazas o menos de población.
+# A new house when it has 3 population places left or fewer.
 house_margin = 3
 barracks_at_villagers = 10
-# Almacén junto a un recurso que ya explotan 3 aldeanos si el más cercano está a más de 12 casillas.
+# A storehouse next to a resource already worked by 3 villagers if the nearest one is more than 12 tiles away.
 dropoff_distance_tiles = 12
 dropoff_min_gatherers = 3
 builders = 2
-# Una granja por cada 2 aldeanos que deban recoger comida.
+# One farm for every 2 villagers who must gather food.
 gatherers_per_farm = 2
-# Una casilla libre alrededor de cada edificio para no cerrar pasillos.
+# One free tile around each building so as not to close corridors.
 build_gap_tiles = 1
 build_search_radius_tiles = 24
-# Primer ataque con 6 unidades; cada oleada, 4 más.
+# First attack with 6 units; each wave, 4 more.
 first_wave = 6
 wave_growth = 4
-# Enemigos a 14 casillas o menos de su base: defensa. Un aldeano con un enemigo a 3
-# casillas o menos huye a la base, salvo que ya esté a 2 o menos de ella.
+# Enemies 14 tiles or less from its base: defence. A villager with an enemy 3
+# tiles or less away flees to the base, unless it is already 2 or less from it.
 defend_radius_tiles = 14
 flee_enemy_tiles = 3
 safe_base_tiles = 2
-# Unidades en cola que mantiene en el cuartel.
+# Units in the queue it keeps at the barracks.
 barracks_queue = 2
 villager_queue = 1
-# Solo para ataque_fuerza (no lo usa este perfil).
+# Only for attack_in_force (this profile does not use it).
 attack_ratio_percent = 130
 retreat_ratio_percent = 60
 min_attack_army = 6
 engage_radius_tiles = 8
-# Sin apagar fuegos ni incursiones (no usa esos módulos).
+# No putting out fires and no raids (it does not use those modules).
 extinguishers_per_fire = 0
 army_min_villagers = 0
 raid_unit = ""
 raid_group = 1
 raid_safe_radius_tiles = 0
 pillage_guard_tiles = 0
-# abastecer: la tropa que no pelea vuelve a abastecerse con menos del 30 % de víveres
-# o munición (y espera junto al almacén a llenarse).
+# supply: a troop that is not fighting goes back to resupply with less than 30 % of provisions
+# or ammunition (and waits next to the store until full).
 resupply_percent = 30
-# Guarda comida para media ración por cada unidad que come.
+# It keeps food for half a ration for each unit that eats.
 upkeep_reserve_percent = 50
-# Sin campamentos ni convoyes (no usa logistica).
+# No camps and no convoys (it does not use logistics).
 camp_distance_tiles = 0
 camp_offset_tiles = 0
 convoy_carriers = 0
@@ -1034,8 +1033,8 @@ market_max_price = 0
 defend_forced_march = false
 think_every = 1
 siege_front_tiles = 0
-# explorar: con niebla, un explorador recorre lo no explorado (rejilla de 12
-# casillas) hasta encontrar un edificio vital enemigo.
+# explore: with fog, a scout goes over what is unexplored (12-tile
+# lattice) until it finds a vital enemy building.
 scouts = 1
 explore_step_tiles = 12
 fog_guard_army = 0
@@ -1044,24 +1043,24 @@ army = ["levy", "man_at_arms", "archer"]
 
 [setup]
 seed = 20260924
-# Radio de búsqueda del sitio del edificio inicial y tamaño mínimo de su región de
-# tierra (evita empezar en un islote).
+# Search radius for the site of the starting building and minimum size of its land
+# region (avoids starting on an islet).
 start_search_radius_tiles = 48
 min_start_region_tiles = 4000
 start_building = "town_centre"
 start_unit = "villager"
 start_units = 5
 start_stock = { food = 200, wood = 200, stone = 150, gold = 100 }
-# Bosques: un árbol en el 55 % de las casillas de bosque, salvo en un claro de 8
-# casillas alrededor de cada inicio.
+# Forests: a tree on 55 % of the forest tiles, except in a clearing of 8
+# tiles around each start.
 forest_terrain = "forest"
 tree = "tree"
 tree_density_permille = 550
 clear_radius_tiles = 8
 
-# Recursos garantizados junto a cada inicio (distancias de Chebyshev al centro del
-# edificio inicial). El primero de cada grupo cae al azar en el anillo; el resto se
-# agrupa a su lado.
+# Resources guaranteed next to each start (Chebyshev distances to the centre of the
+# starting building). The first of each group falls at random in the ring; the rest
+# cluster next to it.
 [[setup.near_start]]
 node = "berry_bush"
 count = 6
@@ -1093,72 +1092,72 @@ min_distance_tiles = 9
 max_distance_tiles = 14
 
 [movement]
-# HPA*: sectores de 16x16 casillas; un tramo de borde transitable más ancho que
-# max_portal_width_tiles se parte en varios portales.
+# HPA*: sectors of 16x16 tiles; a passable edge stretch wider than
+# max_portal_width_tiles is split into several portals.
 sector_size_tiles = 16
 max_portal_width_tiles = 8
-# Nodos de rejilla que el planificador puede expandir por tick. Se mide en nodos y no
-# en tiempo para que el reparto entre ticks sea idéntico en todas las máquinas.
-# Medido con realms_bench en Release: el peor tick es de 18,0 ms con 1000 unidades y de
-# 19,1 ms con 2000 (con 20 000 nodos: 10,1 y 15,9 ms), a cambio de menos caminos
-# esperando turno (máximo 1861 frente a 1951 con 2000 unidades).
+# Grid nodes the planner can expand per tick. It is measured in nodes and not
+# in time so that the split across ticks is identical on every machine.
+# Measured with realms_bench in Release: the worst tick is 18.0 ms with 1000 units and
+# 19.1 ms with 2000 (with 20 000 nodes: 10.1 and 15.9 ms), in exchange for fewer paths
+# waiting their turn (maximum 1861 against 1951 with 2000 units).
 path_node_budget_per_tick = 60000
-# Una orden a 8 unidades o más usa un campo de flujo compartido en lugar de 8 A*.
+# An order to 8 units or more uses a shared flow field instead of 8 A*.
 flow_field_min_group = 8
 flow_field_cache_size = 4
-# Si el destino no es alcanzable (agua, otra isla), se busca la casilla alcanzable más
-# cercana en este radio.
+# If the destination is not reachable (water, another island), the nearest reachable tile
+# within this radius is searched for.
 retarget_radius_tiles = 16
-# Evitación local (RVO muestreado): vecinas a menos de 2 casillas, como mucho 8.
+# Local avoidance (sampled RVO): neighbours less than 2 tiles away, at most 8.
 neighbor_radius_milli_tiles = 2000
 max_neighbors = 8
-# Horizonte de anticipación: colisiones previstas a más de 20 ticks (1 s) no penalizan.
+# Look-ahead horizon: collisions predicted more than 20 ticks (1 s) ahead are not penalised.
 time_horizon_ticks = 20
-# Peso de desviarse de la velocidad deseada frente al de acercarse a una colisión.
+# Weight of deviating from the desired velocity against that of approaching a collision.
 preference_weight = 100
 collision_weight = 60
-# Atasco: 40 ticks (2 s) casi parada junto a una compañera ya llegada = llegada;
-# 160 ticks (8 s) atascada = desiste.
+# Jam: 40 ticks (2 s) almost stopped next to a companion that has already arrived = arrival;
+# 160 ticks (8 s) jammed = gives up.
 stuck_arrive_ticks = 40
-# Atasco de frente en un paso de una casilla (dos columnas que se cruzan en un puente):
-# tras 1 s casi parada lejos del destino, se cruza 2 s con las suyas que vienen de cara.
-# Nunca con enemigas, con paradas ni con quien pelea.
+# Head-on jam in a one-tile passage (two columns crossing on a bridge):
+# after 1 s almost stopped far from the destination, it passes through, for 2 s, its own side's units coming the other way.
+# Never with enemies, with stopped units or with those fighting.
 pass_friends_after_ticks = 20
 pass_friends_ticks = 40
-# Llegada: a 0,25 casillas del destino; en ruta, a 0,45 casillas de una casilla del
-# tramo se pasa a la siguiente.
+# Arrival: 0.25 tiles from the destination; on the way, 0.45 tiles from a tile of the
+# stretch it moves on to the next one.
 arrive_radius_milli_tiles = 250
 waypoint_radius_milli_tiles = 450
 
 [view]
-# Proyección isométrica 2:1: cada casilla es un rombo de 64x32 píxeles.
+# 2:1 isometric projection: each tile is a 64x32-pixel diamond.
 tile_width_px = 64
 tile_height_px = 32
-# Radio de los marcadores de prueba.
+# Radius of the test markers.
 marker_radius_px = 5
-# Sombreado por altura: el nivel 0 se pinta al 72 % de brillo y el máximo al 100 %;
-# cada nivel de diferencia con la casilla de detrás suma o resta un 8 % (luz del norte).
+# Shading by height: level 0 is painted at 72 % brightness and the maximum at 100 %;
+# each level of difference with the tile behind adds or subtracts 8 % (light from the north).
 elevation_shade_min_percent = 72
 hillshade_step_percent = 8
-# Colores provisionales [r, g, b, a], 0-255.
+# Provisional colours [r, g, b, a], 0-255.
 clear_color = [18, 20, 26, 255]
 debug_overlay_color = [80, 160, 255, 110]
 marker_selected_color = [120, 255, 140, 255]
 selection_rect_color = [120, 255, 140, 48]
 hover_tile_color = [255, 255, 255, 56]
-# Objetos estáticos: el rombo interior de un edificio ocupa el 70 % del lado de su
-# huella (el borde visible es el color del jugador); el de un recurso, el 80 %. Un
-# edificio en obra se pinta al 45 % de brillo.
+# Static objects: the inner diamond of a building takes up 70 % of the side of its
+# footprint (the visible edge is the player's colour); that of a resource, 80 %. A
+# building under construction is painted at 45 % brightness.
 building_body_percent = 70
 node_body_percent = 80
 construction_shade_percent = 45
-# Fantasma de colocación: verde si el sitio es válido y alcanza el dinero, rojo si no.
+# Placement ghost: green if the site is valid and the money is enough, red if not.
 ghost_valid_color = [120, 255, 140, 120]
 ghost_invalid_color = [255, 80, 80, 120]
-# Punto sobre un aldeano que lleva algo, según el recurso.
+# Dot over a villager carrying something, according to the resource.
 resource_colors = { food = [232, 96, 120, 255], wood = [150, 104, 60, 255], stone = [200, 200, 205, 255], gold = [250, 212, 64, 255], iron = [120, 132, 148, 255] }
-# Barras de vida (unidades heridas o seleccionadas, edificios dañados): 20x3 píxeles,
-# en rojo por debajo del 35 %.
+# Health bars (wounded or selected units, damaged buildings): 20x3 pixels,
+# in red below 35 %.
 health_bar_width_px = 20
 health_bar_height_px = 3
 health_low_permille = 350
@@ -1167,89 +1166,89 @@ health_color = [90, 220, 90, 255]
 health_low_color = [230, 70, 50, 255]
 projectile_color = [245, 240, 220, 255]
 hero_color = [255, 200, 40, 255]
-# Un edificio en llamas tiende al naranja según la intensidad; uno quemado se pinta
-# al 30 % de brillo.
+# A building in flames tends towards orange according to the intensity; a burnt one is painted
+# at 30 % brightness.
 fire_color = [255, 110, 20, 255]
 burned_shade_percent = 30
-# Niebla de guerra: lo no explorado, negro; lo explorado que no se ve ahora (y los
-# edificios enemigos recordados), al 55 % de brillo. De noche, un velo azul oscuro
-# que en plena noche cubre el 45 %.
+# Fog of war: what is unexplored, black; what is explored but not seen now (and the
+# remembered enemy buildings), at 55 % brightness. At night, a dark blue veil
+# that in the dead of night covers 45 %.
 fog_unexplored_color = [8, 8, 12, 255]
 fog_explored_shade_percent = 55
 night_color = [10, 16, 48, 115]
-# Minimapa de 240 píxeles de ancho (rombo); el terreno, en 64x64 celdas.
+# Minimap 240 pixels wide (diamond); the terrain, in 64x64 cells.
 minimap_width_px = 240
 minimap_cells = 64
 
-# Arte y animación (F1). Las figuras se pulsan 10 px por encima de los pies (en el
-# cuerpo). Andar: un paso cada 140 ms; trabajar: un golpe de herramienta cada 300 ms.
-# Al combatir, el arma queda extendida 3 ticks tras el golpe y alzada los 6 de antes.
+# Art and animation (F1). Figures are clicked 10 px above the feet (on the
+# body). Walking: a step every 140 ms; working: a tool stroke every 300 ms.
+# In combat, the weapon stays extended 3 ticks after the blow and raised for the 6 before.
 unit_pick_lift_px = 10
 walk_frame_ms = 140
 work_frame_ms = 300
 attack_strike_ticks = 3
 attack_windup_ticks = 6
-# Fuego: llamas a 10 fotogramas por segundo, hasta 3 por casilla de lado; el humo sube
-# 60 px en 2,4 s mientras se deshace (empieza al 75 % de opacidad).
+# Fire: flames at 10 frames per second, up to 3 per tile of side; the smoke rises
+# 60 px in 2.4 s while it fades (it starts at 75 % opacity).
 flame_fps = 10
 flames_per_tile = 3
 smoke_rise_px = 60
 smoke_period_ms = 2400
 smoke_alpha_percent = 75
-# Un edificio recién empezado enseña el 20 % de abajo; crece con la obra.
+# A building just started shows the bottom 20 %; it grows with the work.
 construction_min_percent = 20
 
 [camera]
 scroll_keys_px_per_s = 1200
 scroll_edge_px_per_s = 1200
-# Distancia al borde de la ventana a la que empieza el scroll con el ratón.
+# Distance from the edge of the window at which mouse scrolling starts.
 edge_margin_px = 6
 
 [selection]
-# Un arrastre menor que esto cuenta como clic.
+# A drag smaller than this counts as a click.
 drag_threshold_px = 4
-# Distancia máxima entre el clic y un marcador para seleccionarlo.
+# Maximum distance between the click and a marker to select it.
 click_radius_px = 10
 
 [replay]
-# Hash de estado grabado cada 10 s de juego: al verificar, una divergencia se localiza
-# con esta resolución.
+# State hash recorded every 10 s of play: when verifying, a divergence is located
+# with this resolution.
 checkpoint_interval_ticks = 200
-# Cada partida se graba sola en esta carpeta, junto al ejecutable.
+# Each match is recorded automatically in this folder, next to the executable.
 directory = "replays"
-# Velocidades del reproductor (teclas 1, 2, 3, 4).
+# Player speeds (keys 1, 2, 3, 4).
 speeds = [1, 2, 4, 8]
 
 [net]
-# Partidas en red por lockstep (E1). Turnos de 4 ticks = 200 ms; una orden se ejecuta
-# 2 turnos después de darse (entre 200 y 400 ms), en el mismo tick en todas las
-# máquinas. Es el esquema de Age of Empires (Bettner y Terrano, 2001).
+# Networked matches by lockstep (E1). Turns of 4 ticks = 200 ms; an order runs
+# 2 turns after it is given (between 200 and 400 ms), at the same tick on every
+# machine. It is the scheme of Age of Empires (Bettner and Terrano, 2001).
 turn_ticks = 4
 input_delay_turns = 2
-# Hash de estado cada 5 turnos (1 s): una desincronización se localiza con esa precisión.
+# State hash every 5 turns (1 s): a desynchronisation is located with that precision.
 hash_every_turns = 5
-# Sin las órdenes de otro jugador durante 30 s, la partida se da por perdida.
+# Without the orders of another player for 30 s, the match is given up as lost.
 stall_timeout_ms = 30000
-# Espera a que se unan todos los jugadores.
+# Wait for all the players to join.
 lobby_timeout_ms = 120000
-# El invitado reintenta conectar cada 100 ms durante 30 s (el anfitrión puede tardar en abrir).
+# The guest retries connecting every 100 ms for 30 s (the host may take a while to open).
 connect_timeout_ms = 30000
 connect_retry_ms = 100
-# Trama más larga admitida (protege de un otro extremo roto o malicioso).
+# Longest frame accepted (protects against a broken or malicious other end).
 max_frame_bytes = 1048576
 max_players = 4
-# Charla: un mensaje de más de 200 bytes se corta; se guardan las últimas 50 líneas.
+# Chat: a message of more than 200 bytes is cut; the last 50 lines are kept.
 chat_max_chars = 200
 chat_history = 50
-# Espera máxima por vuelta del bucle mientras faltan órdenes (no gasta CPU en vano).
+# Maximum wait per loop iteration while orders are missing (it does not waste CPU in vain).
 poll_wait_ms = 5
-# Puerto y dirección que proponen el menú y la sala (se pueden cambiar allí).
+# Port and address offered by the menu and the lobby (they can be changed there).
 default_port = 47000
 default_address = "127.0.0.1"
 
 [net.probe]
-# Órdenes de prueba de las partidas en red sin ventana: cada 2 s, hasta 3 unidades
-# propias al azar se mueven a como mucho 6 casillas.
+# Test orders of networked matches without a window: every 2 s, up to 3 random own
+# units move at most 6 tiles.
 every_ticks = 40
 units = 3
 radius_tiles = 6
