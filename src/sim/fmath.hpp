@@ -1,7 +1,7 @@
 #pragma once
 
-// Aritmética vectorial determinista en punto fijo. La raíz cuadrada es entera
-// (isqrt): mismo resultado bit a bit en cualquier compilador y CPU.
+// Deterministic fixed-point vector arithmetic. The square root is an integer one
+// (isqrt): the same result bit for bit on any compiler and CPU.
 
 #include <bit>
 #include <cassert>
@@ -11,13 +11,13 @@
 
 namespace realms::sim {
 
-// Raíz cuadrada entera por defecto: el mayor r con r*r <= n. Newton sobre enteros con
-// estimación inicial por el número de bits: converge en <= 6 iteraciones para 64 bits.
+// Integer square root rounded down: the largest r with r*r <= n. Newton on integers with
+// an initial estimate from the number of bits: converges in <= 6 iterations for 64 bits.
 [[nodiscard]] constexpr std::uint64_t isqrt(std::uint64_t n) noexcept {
     if (n < 2) {
         return n;
     }
-    // 2^ceil(bits/2) >= sqrt(n): punto de partida por encima, Newton baja monótono.
+    // 2^ceil(bits/2) >= sqrt(n): a starting point above, Newton descends monotonically.
     std::uint64_t x = std::uint64_t{1} << ((static_cast<unsigned>(std::bit_width(n)) + 1) / 2);
     while (true) {
         const std::uint64_t y = (x + n / x) / 2;
@@ -39,7 +39,7 @@ struct FVec2 {
     friend constexpr bool operator==(FVec2, FVec2) noexcept = default;
 };
 
-// Producto escalar y longitud al cuadrado en 32.32 (int64): no desbordan 16.16.
+// Dot product and squared length in 32.32 (int64): they do not overflow 16.16.
 [[nodiscard]] constexpr std::int64_t dot_wide(FVec2 a, FVec2 b) noexcept {
     return mul_wide(a.x, b.x) + mul_wide(a.y, b.y);
 }
@@ -48,14 +48,14 @@ struct FVec2 {
     return dot_wide(v, v);
 }
 
-// Longitud en 16.16: sqrt de un valor 32.32 da directamente la raíz en 16.16.
+// Length in 16.16: the sqrt of a 32.32 value gives the root directly in 16.16.
 [[nodiscard]] constexpr Fixed length(FVec2 v) noexcept {
     const std::int64_t sq = length_sq_wide(v);
     assert(sq >= 0);
     return Fixed::from_raw(static_cast<std::int32_t>(isqrt(static_cast<std::uint64_t>(sq))));
 }
 
-// Reescala v a la longitud pedida. Un vector nulo se queda nulo.
+// Rescales v to the requested length. A null vector stays null.
 [[nodiscard]] constexpr FVec2 with_length(FVec2 v, Fixed target) noexcept {
     const Fixed len = length(v);
     if (len.raw() == 0) {
@@ -65,7 +65,7 @@ struct FVec2 {
             Fixed::from_raw(static_cast<std::int32_t>(std::int64_t{v.y.raw()} * target.raw() / len.raw()))};
 }
 
-// Limita la longitud de v a max_len sin cambiar su dirección.
+// Limits the length of v to max_len without changing its direction.
 [[nodiscard]] constexpr FVec2 clamp_length(FVec2 v, Fixed max_len) noexcept {
     const std::int64_t max_sq = mul_wide(max_len, max_len);
     return length_sq_wide(v) > max_sq ? with_length(v, max_len) : v;

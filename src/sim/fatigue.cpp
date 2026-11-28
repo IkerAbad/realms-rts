@@ -48,7 +48,7 @@ void FatigueSystem::update(entt::registry& registry, const MovementSystem& movem
     if (!params_.enabled) {
         return;
     }
-    // Las unidades nuevas que se cansan llegan frescas.
+    // New units that tire arrive fresh.
     std::vector<entt::entity> fresh;
     for (const auto [e, u] : registry.view<const Unit>(entt::exclude<Fatigue>).each()) {
         if (units_[u.type].stamina > 0) {
@@ -68,7 +68,7 @@ void FatigueSystem::update(entt::registry& registry, const MovementSystem& movem
     }
     for (const auto [e, f, u, p, v] : registry.view<Fatigue, const Unit, const Position, const Velocity>().each()) {
         if (v.v.x.raw() != 0 || v.v.y.raw() != 0) {
-            // Marchando: el terreno difícil cansa en proporción a lo que frena.
+            // On the march: difficult terrain tires in proportion to how much it slows.
             std::int64_t gain = params_.march_per_tick * std::int64_t{kPercent} /
                                 std::max(movement.terrain_speed_percent(FVec2{p.x, p.y}), 1);
             if (f.forced) {

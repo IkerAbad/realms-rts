@@ -15,7 +15,7 @@ ObjectiveSystem::ObjectiveSystem(const ObjectiveParams& params, std::vector<Obje
       status_(objectives_.size(), ObjectiveStatus::Pending),
       unit_types_(std::move(unit_types)),
       player_count_(player_count) {
-    // Objetivos de jugadores que no existen: no cuentan.
+    // Objectives of players who do not exist: they do not count.
     std::erase_if(objectives_, [&](const Objective& o) { return o.player >= player_count_; });
     status_.resize(objectives_.size());
 }
@@ -29,7 +29,7 @@ std::int32_t ObjectiveSystem::count_matching(const entt::registry& registry, con
             if (own.player != owner || !o.in_zone(tile_of(pos))) {
                 continue;
             }
-            // Cualquier tipo: en Reach y Have, solo la tropa (lo que tiene moral), no aldeanos ni bagaje.
+            // Any type: in Reach and Have, only troops (what has morale), not villagers or baggage.
             const bool troops_only = o.kind == ObjectiveKind::Reach || o.kind == ObjectiveKind::Have;
             const bool match = o.type == kAnyObjectType ? (!troops_only || unit_types_[unit.type].morale_resolve > 0)
                                                         : unit.type == o.type;
@@ -40,8 +40,8 @@ std::int32_t ObjectiveSystem::count_matching(const entt::registry& registry, con
     const auto view = registry.view<const Building, const Footprint, const Owner>();
     for (const entt::entity e : view) {
         const auto& [b, f, own] = view.get<const Building, const Footprint, const Owner>(e);
-        // Un edificio de piedra quemado ya no sirve: cuenta como destruido. Para tener uno,
-        // además, ha de estar terminado: una obra a medias no es una casa.
+        // A burnt stone building is no longer of use: it counts as destroyed. To have one,
+        // it must also be finished: a half-built house is not a house.
         if (own.player != owner || b.burned || (o.type != kAnyObjectType && b.type != o.type) ||
             (o.kind == ObjectiveKind::Have && !b.complete)) {
             continue;
@@ -97,7 +97,7 @@ void ObjectiveSystem::update(const entt::registry& registry, const EconomySystem
                 break;
         }
     }
-    // El primero (por número de jugador) que lo tiene todo cumplido gana.
+    // The first (by player number) who has everything fulfilled wins.
     for (std::size_t p = 0; p < player_count_ && !winner_; ++p) {
         bool any = false;
         bool all = true;
@@ -132,7 +132,7 @@ bool ObjectiveSystem::lost(PlayerId p) const noexcept {
 
 void ObjectiveSystem::hash_into(StateHasher& h) const {
     if (objectives_.empty()) {
-        return;  // partidas sin objetivos: el hash de siempre
+        return;  // matches without objectives: the usual hash
     }
     h.add_u64(objectives_.size());
     for (const ObjectiveStatus s : status_) {

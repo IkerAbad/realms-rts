@@ -53,7 +53,7 @@ void MoraleSystem::gather(const entt::registry& registry) {
         s_.entity.push_back(e);
         s_.pos.push_back({p.x, p.y});
         s_.owner.push_back(view.get<const Owner>(e).player);
-        // Tropa: puede herir a otra tropa. Un paciente o un ingresado no cuenta.
+        // Troop: can hurt another troop. A patient or an admitted unit does not count.
         const bool armed = ut.morale_resolve > 0 && ut.combat.auto_attack && !ut.combat.buildings_only &&
                            !registry.all_of<Patient>(e);
         s_.armed.push_back(armed ? 1 : 0);
@@ -125,8 +125,8 @@ void MoraleSystem::lose(entt::registry& registry, entt::entity e, std::int32_t l
 
 void MoraleSystem::apply_events(entt::registry& registry, std::span<const MoraleHit> hits,
                                 std::span<const MoraleDeath> deaths) {
-    // Golpes: de frente (quien le golpea es su blanco o está delante, hacia su blanco)
-    // o de flanco y retaguardia (le pillan sin blanco o por detrás).
+    // Blows: from the front (whoever strikes it is its target or is in front, towards its target)
+    // or from the flank and rear (they catch it without a target or from behind).
     for (const MoraleHit& h : hits) {
         if (!registry.valid(h.target) || !registry.all_of<Morale>(h.target)) {
             continue;
@@ -141,12 +141,12 @@ void MoraleSystem::apply_events(entt::registry& registry, std::span<const Morale
             const Position& foe = registry.get<Position>(h.attacker);
             const Position& front = registry.get<Position>(c.target);
             const FVec2 here{me.x, me.y};
-            // Más de 90° entre hacia dónde mira y de dónde le golpean: flanco o espalda.
+            // More than 90° between where it faces and where it is struck from: flank or back.
             flank = dot_wide(FVec2{foe.x, foe.y} - here, FVec2{front.x, front.y} - here) < 0;
         }
         lose(registry, h.target, flank ? params_.flank_hit_loss : params_.hit_loss, false);
     }
-    // Bajas: pesan a los compañeros que las ven caer y animan a sus enemigos.
+    // Casualties: they weigh on the comrades who see them fall and encourage their enemies.
     for (const MoraleDeath& d : deaths) {
         for_each_near(d.pos, params_.awareness_radius, [&](std::size_t j) {
             const entt::entity e = s_.entity[j];
@@ -197,7 +197,7 @@ void MoraleSystem::flee(entt::registry& registry, MovementSystem& movement, entt
                         std::uint32_t& next_order_id, Tick tick) {
     Routing& r = registry.get<Routing>(e);
     r.next_flee = tick + static_cast<Tick>(params_.flee_repath_ticks);
-    // Lejos del centro de los enemigos armados cercanos.
+    // Away from the centre of the nearby armed enemies.
     std::int64_t sx = 0;
     std::int64_t sy = 0;
     std::int64_t n = 0;
@@ -209,13 +209,13 @@ void MoraleSystem::flee(entt::registry& registry, MovementSystem& movement, entt
         }
     });
     if (n == 0) {
-        return;  // nadie le persigue: no hace falta seguir corriendo
+        return;  // nobody is chasing it: no need to keep running
     }
     const FVec2 threat{Fixed::from_raw(static_cast<std::int32_t>(sx / n)),
                        Fixed::from_raw(static_cast<std::int32_t>(sy / n))};
     FVec2 away = s_.pos[i] - threat;
     if (away.x.raw() == 0 && away.y.raw() == 0) {
-        away = {Fixed::from_int(1), Fixed{}};  // encima del enemigo: hacia cualquier lado
+        away = {Fixed::from_int(1), Fixed{}};  // on top of the enemy: in any direction
     }
     const FVec2 dest = s_.pos[i] + with_length(away, Fixed::from_int(params_.flee_tiles));
     const TileCoord t = tile_of(dest);
@@ -262,7 +262,7 @@ void MoraleSystem::review(entt::registry& registry, MovementSystem& movement, st
         });
 
         std::int32_t loss = routing_friends * params_.contagion_loss;
-        if (enemies > friends + 1) {  // ella misma cuenta como uno
+        if (enemies > friends + 1) {  // it counts itself as one
             loss += params_.outnumbered_loss;
         }
         if (const Supply* sp = registry.try_get<Supply>(e);
@@ -279,7 +279,7 @@ void MoraleSystem::review(entt::registry& registry, MovementSystem& movement, st
                 m->value = std::min(m->value + params_.routing_gain, kFullMorale);
             }
             if (m->value >= params_.rally_above && !enemy_close) {
-                // Se rehace: se detiene y se reorganiza antes de volver a pelear.
+                // It rallies: it stops and regroups before fighting again.
                 registry.remove<Routing>(e);
                 s_.routing[i] = 0;
                 MovementSystem::stop(registry, std::array<entt::entity, 1>{e});
@@ -313,9 +313,9 @@ void MoraleSystem::update(entt::registry& registry, MovementSystem& movement, st
     daylight_ = daylight;
     const bool review_now = tick % static_cast<Tick>(params_.interval_ticks) == 0;
     if (!review_now && hits.empty() && deaths.empty()) {
-        return;  // nada que mirar este tick: ni sucesos ni revisión
+        return;  // nothing to look at this tick: neither events nor review
     }
-    // Las unidades nuevas llegan con la moral entera.
+    // New units arrive with full morale.
     std::vector<entt::entity> fresh;
     for (const auto [e, u] : registry.view<const Unit>(entt::exclude<Morale>).each()) {
         if (has_morale(registry, e)) {
@@ -327,7 +327,7 @@ void MoraleSystem::update(entt::registry& registry, MovementSystem& movement, st
     }
     gather(registry);
     apply_events(registry, hits, deaths);
-    // Quien cae por debajo del umbral por un suceso no espera a su revisión.
+    // Whoever falls below the threshold because of an event does not wait for its review.
     std::vector<entt::entity> broken;
     for (const auto [e, m] : registry.view<const Morale>(entt::exclude<Routing, Patient>).each()) {
         if (m.value < params_.rout_below) {

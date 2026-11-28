@@ -1,19 +1,19 @@
 #pragma once
 
-// Sanidad: puestos médicos, enfermeros y heridas. Un herido no vuelve solo al combate:
-// hay que llevarlo a un puesto médico (orden Treat). Ingresado queda inoperativo y sin
-// bienes (pierde víveres y munición), se le puede atacar y, si el puesto cae, muere.
-// Le curan el tiempo (reposo) y los enfermeros: aldeanos que atienden el puesto (orden
-// Tend), cada uno a unos pocos pacientes. La calidad del puesto (care_percent) escala
-// el ritmo, y su alcance (heal_to_percent) dice hasta dónde cura: un puesto de socorro
-// solo estabiliza. Los pacientes comen como un aldeano, del almacén del jugador; sin
-// comida no mejoran. Al alta, sin bienes, tardan en reorganizarse y armarse.
+// Medicine: medical posts, nurses and wounds. A wounded unit does not go back into combat on its own:
+// it has to be taken to a medical post (Treat order). Admitted, it is out of action and without
+// belongings (it loses rations and ammunition), it can be attacked and, if the post falls, it dies.
+// It is healed by time (rest) and by nurses: villagers tending the post (Tend
+// order), each one to a few patients. The quality of the post (care_percent) scales
+// the rate, and its reach (heal_to_percent) says how far it heals: an aid post
+// only stabilises. Patients eat like a villager, from the player's store; without
+// food they do not improve. On discharge, without belongings, they take time to regroup and arm.
 //
-// Fuera de los puestos, solo las heridas leves sanan solas, y en calma: unidad
-// curable, comida, con la vida por encima de light_wound_percent y sin daño reciente.
+// Outside the posts, only light wounds heal on their own, and when calm: a
+// curable unit, fed, with health above light_wound_percent and no recent damage.
 //
-// Determinismo: recorrido en el orden de las vistas; los cuidados de cada puesto se
-// reparten por orden de entidad.
+// Determinism: iterated in view order; the care of each post is
+// assigned in entity order.
 
 #include <cstdint>
 #include <span>
@@ -31,16 +31,16 @@ namespace realms::sim {
 
 class StateHasher;
 
-// data/config/engine.toml, sección [medicine].
+// data/config/engine.toml, section [medicine].
 struct MedicineParams {
-    std::int32_t bed_heal_milli_per_tick = 0;    // reposo: milésimas de vida por tick
-    std::int32_t nurse_heal_milli_per_tick = 0;  // lo que añade estar atendido
+    std::int32_t bed_heal_milli_per_tick = 0;    // rest: thousandths of health per tick
+    std::int32_t nurse_heal_milli_per_tick = 0;  // what being tended adds
     std::int32_t patients_per_nurse = 1;
-    std::int32_t patient_ration_ticks = 1;       // un paciente come como un aldeano
-    std::int32_t reorganize_ticks = 0;           // tras el alta, sin poder atacar
-    Fixed care_reach;                            // holgura entre la unidad y la huella del puesto
-    // Heridas leves: con la vida en este % o más sanan solas, 1 punto cada
-    // natural_heal_interval_ticks (0 = nunca), si no ha recibido daño en calm_ticks.
+    std::int32_t patient_ration_ticks = 1;       // a patient eats like a villager
+    std::int32_t reorganize_ticks = 0;           // after discharge, unable to attack
+    Fixed care_reach;                            // clearance between the unit and the post's footprint
+    // Light wounds: with health at this % or more they heal on their own, 1 point every
+    // natural_heal_interval_ticks (0 = never), if it has taken no damage in calm_ticks.
     std::int32_t light_wound_percent = 0;
     std::int32_t natural_heal_interval_ticks = 0;
     std::int32_t calm_ticks = 0;
@@ -50,7 +50,7 @@ struct MedicineTickStats {
     std::int32_t patients = 0;     // ingresados
     std::int32_t admitted = 0;     // ingresos este tick
     std::int32_t discharged = 0;   // altas este tick
-    std::int32_t died = 0;         // muertos al caer su puesto
+    std::int32_t died = 0;         // dead when their post fell
 };
 
 class MedicineSystem {
@@ -58,14 +58,14 @@ public:
     MedicineSystem(const MedicineParams& params, const Stock& ration_cost, std::vector<UnitType> units,
                    std::vector<BuildingType> buildings);
 
-    // Treat: los heridos curables van al puesto. Cualquier otra orden (salvo la
-    // postura) saca de él a quien estaba ingresado, que tendrá que reorganizarse.
+    // Treat: curable wounded units go to the post. Any other order (except the
+    // stance) takes out of it whoever was admitted, who will have to regroup.
     void apply(entt::registry& registry, MovementSystem& movement, const Command& command,
                std::span<const entt::entity> units, std::uint32_t& next_order_id, Tick tick);
     void update(entt::registry& registry, MovementSystem& movement, EconomySystem& economy,
                 std::uint32_t& next_order_id, Tick tick);
 
-    // Vida hasta la que cura un puesto a una unidad con esa vida máxima.
+    // Health up to which a post heals a unit with that maximum health.
     [[nodiscard]] std::int32_t heal_target(const BuildingType& post, std::int32_t max_hp) const noexcept;
     [[nodiscard]] bool is_post(const entt::registry& registry, entt::entity b, PlayerId player) const;
     [[nodiscard]] const MedicineParams& params() const noexcept { return params_; }

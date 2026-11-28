@@ -31,7 +31,7 @@ VisionSystem::VisionSystem(const VisionParams& params, const TileMap& map, std::
 std::int32_t VisionSystem::daylight_percent(Tick tick) const noexcept {
     const std::int64_t cycle = std::int64_t{params_.day_ticks} + params_.night_ticks;
     if (cycle <= 0) {
-        return static_cast<std::int32_t>(kPercent);  // sin ciclo de día y noche: siempre de día
+        return static_cast<std::int32_t>(kPercent);  // no day and night cycle: always daytime
     }
     const std::int64_t t = (std::int64_t{tick} + params_.start_tick) % cycle;
     const std::int64_t night = params_.night_sight_percent;
@@ -72,7 +72,7 @@ bool VisionSystem::sees_unit(const entt::registry& registry, PlayerId p, entt::e
         return false;
     }
     const std::uint8_t f = flags_[p][index(t)];
-    // Entre árboles, solo de cerca.
+    // Among trees, only from close by.
     return (f & kVisible) != 0 && (cover_[index(t)] == 0 || (f & kNear) != 0);
 }
 
@@ -98,8 +98,8 @@ std::shared_ptr<const std::vector<std::uint8_t>> VisionSystem::fog_layer(PlayerI
     return params_.enabled ? fog_[p] : nullptr;
 }
 
-// Recorrido de Bresenham entre las dos casillas, sin contar los extremos: lo tapa una
-// casilla más alta que ambos extremos o más de cover_depth_tiles casillas de árboles.
+// Bresenham walk between the two tiles, not counting the ends: it is blocked by a
+// tile higher than both ends or by more than cover_depth_tiles tiles of trees.
 bool VisionSystem::line_clear(TileCoord from, TileCoord to, std::int32_t h_from, std::int32_t h_to) const noexcept {
     if (from == to) {
         return true;
@@ -150,7 +150,7 @@ void VisionSystem::look(std::vector<std::uint8_t>& flags, const Observer& o, std
                 f = static_cast<std::uint8_t>(f | kNear);
             }
             if ((f & kVisible) != 0) {
-                continue;  // ya la ve otro
+                continue;  // someone else already sees it
             }
             const std::int32_t ht = map_.elevation(t);
             const std::int32_t r = base + params_.elevation_sight_per_level * std::max(0, h0 - ht);
@@ -164,14 +164,14 @@ void VisionSystem::look(std::vector<std::uint8_t>& flags, const Observer& o, std
 
 void VisionSystem::remember(const entt::registry& registry, PlayerId p) {
     std::vector<RememberedBuilding>& mem = memory_[p];
-    // Lo visto que ya no está (caído, o el sitio vacío): se olvida.
+    // What was seen that is no longer there (fallen, or the site empty): forgotten.
     std::erase_if(mem, [&](const RememberedBuilding& m) {
         if (!sees_footprint(p, m.footprint)) {
             return false;
         }
         return !registry.valid(m.entity) || !registry.all_of<Building>(m.entity);
     });
-    // Lo que se ve ahora: su estado actual.
+    // What is seen now: its current state.
     for (const auto [e, b, f, o, hp] : registry.view<const Building, const Footprint, const Owner, const Health>().each()) {
         if (o.player == p || !sees_footprint(p, f)) {
             continue;
@@ -191,7 +191,7 @@ void VisionSystem::update(const entt::registry& registry, Tick tick, bool force)
     if (!params_.enabled || (!force && tick % static_cast<Tick>(params_.interval_ticks) != 0)) {
         return;
     }
-    // Árboles: tapan la vista donde estén.
+    // Trees: they block sight wherever they are.
     std::ranges::fill(cover_, std::uint8_t{0});
     for (const auto [e, n, f] : registry.view<const ResourceNode, const Footprint>().each()) {
         if (registry.all_of<Building>(e) || !nodes_[n.type].blocks_sight) {
@@ -211,9 +211,9 @@ void VisionSystem::update(const entt::registry& registry, Tick tick, bool force)
     for (std::size_t p = 0; p < flags_.size(); ++p) {
         std::vector<std::uint8_t>& flags = flags_[p];
         for (std::uint8_t& f : flags) {
-            f &= kExplored;  // lo explorado se queda; la vista se rehace
+            f &= kExplored;  // what is explored stays; sight is rebuilt
         }
-        // Observadores del jugador, sin repetir (en una batalla muchos comparten casilla).
+        // The player's observers, without repeats (in a battle many share a tile).
         observers_.clear();
         for (const auto [e, u, pos, o] : registry.view<const Unit, const Position, const Owner>().each()) {
             if (o.player == p && units_[u.type].combat.sight_tiles > 0) {
@@ -231,7 +231,7 @@ void VisionSystem::update(const entt::registry& registry, Tick tick, bool force)
             }
             return a.tile.x != b.tile.x ? a.tile.x < b.tile.x : a.sight > b.sight;
         });
-        // A igual casilla, el de más vista cubre a los demás.
+        // On the same tile, the one with more sight covers the rest.
         const auto dup = std::ranges::unique(observers_, [](const Observer& a, const Observer& b) { return a.tile == b.tile; });
         observers_.erase(dup.begin(), dup.end());
         for (const Observer& o : observers_) {
@@ -260,7 +260,7 @@ void VisionSystem::update(const entt::registry& registry, Tick tick, bool force)
 
 void VisionSystem::hash_into(StateHasher& h) const {
     if (params_.enabled) {
-        h.add_u64(digest_);  // desactivada no hay estado: el hash es el de siempre
+        h.add_u64(digest_);  // disabled, there is no state: the hash is the usual one
     }
 }
 

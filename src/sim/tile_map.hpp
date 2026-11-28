@@ -1,11 +1,11 @@
 #pragma once
 
-// Mapa por casillas. Capas en estructura de arrays (SoA): cada capa es un bloque
-// contiguo de width*height bytes, índice y*width + x. Un sistema que recorre solo
-// el terreno no arrastra la altura a la caché.
+// Tile map. Layers in a structure of arrays (SoA): each layer is a contiguous
+// block of width*height bytes, index y*width + x. A system that only walks
+// the terrain does not drag the height into the cache.
 //
-// M1: terreno y altura (1 byte cada una: 64 KiB por capa en 256x256). Recursos,
-// objetos estáticos y visibilidad por jugador se añaden en sus hitos.
+// M1: terrain and height (1 byte each: 64 KiB per layer at 256x256). Resources,
+// static objects and per-player visibility are added in their milestones.
 
 #include <cassert>
 #include <cstdint>
@@ -45,8 +45,8 @@ public:
     [[nodiscard]] std::span<const TerrainId> terrain_layer() const noexcept { return terrain_; }
     [[nodiscard]] std::span<const std::uint8_t> elevation_layer() const noexcept { return elevation_; }
 
-    // Crece con cada modificación. La presentación lo usa para saber cuándo
-    // reconstruir lo que haya derivado del mapa (colores, sombreado).
+    // It grows with each modification. The presentation uses it to know when
+    // to rebuild whatever it has derived from the map (colours, shading).
     [[nodiscard]] std::uint32_t revision() const noexcept { return revision_; }
 
     void hash_into(StateHasher& h) const;
