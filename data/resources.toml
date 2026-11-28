@@ -1,8 +1,8 @@
-# Tipos de nodo de recurso. El identificador de cada tipo es su posición en la lista.
-# resource: comida, madera, piedra, oro o hierro. amount: unidades que contiene al empezar.
-# size_tiles: lado de la huella en casillas; el nodo bloquea esas casillas hasta que
-# se agota. blocks_sight: tapa la vista (los árboles; niebla de guerra, engine.toml
-# [vision]). color: RGB provisional.
+# Resource node types. The identifier of each type is its position in the list.
+# resource: food, wood, stone, gold or iron. amount: units it contains at the start.
+# size_tiles: side of the footprint in tiles; the node blocks those tiles until
+# it is exhausted. blocks_sight: it blocks sight (trees; fog of war, engine.toml
+# [vision]). color: provisional RGB.
 
 [[node]]
 name = "tree"
@@ -36,7 +36,7 @@ size_tiles = 2
 blocks_sight = false
 color = [232, 192, 56]
 
-# Mineral de hierro: de él salen armas, armaduras, herramientas y herraduras.
+# Iron ore: weapons, armour, tools and horseshoes come from it.
 [[node]]
 name = "iron_mine"
 resource = "iron"
@@ -45,8 +45,8 @@ size_tiles = 2
 blocks_sight = false
 color = [110, 92, 84]
 
-# Escombros de un edificio derribado o desmontado: sus materiales aprovechables, en
-# el solar, hasta que se recogen (cantidad y tamaño los pone el edificio).
+# Rubble of a building brought down or dismantled: its usable materials, on
+# the plot, until they are gathered (the building sets the amount and size).
 [[node]]
 name = "stone_rubble"
 resource = "stone"
@@ -63,7 +63,7 @@ size_tiles = 1
 blocks_sight = false
 color = [110, 85, 60]
 
-# Brecha: escombros de un muro o una puerta derribados. Se cruzan (economy.breach_*).
+# Breach: rubble of a wall or a gate brought down. Units cross it (economy.breach_*).
 [[node]]
 name = "stone_breach"
 resource = "stone"

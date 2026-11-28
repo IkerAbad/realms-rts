@@ -1,14 +1,14 @@
-# Campaña de Las Navas de Tolosa, capítulo 1 (F4). Mapa escrito a mano con pinceladas
-# (formato en src/game/scenario.hpp). Toledo, en un cerro dentro del meandro del Tajo,
-# abierto solo por el norte; dos puentes cruzan el río (el terreno vado hace de puente).
+# Las Navas de Tolosa campaign, chapter 1 (F4). A hand-written map with brush strokes
+# (format in src/game/scenario.hpp). Toledo, on a hill inside the meander of the Tagus,
+# open only to the north; two bridges cross the river (the ford terrain serves as a bridge).
 name = "Toledo, 1212: gathering the host"
 players = 2
 width = 128
 height = 96
 base = "grassland"
-# H2: mayo y junio ya son tiempo de campaña, que iba «between the planting (late spring)
-# and harvest times (late autumn)» (Wikipedia, «Military campaign»): «verano» en el juego.
-# La «primavera» del juego es la de la siembra, sin nada que cosechar.
+# H2: May and June are already campaign time, which ran "between the planting (late spring)
+# and harvest times (late autumn)" (Wikipedia, "Military campaign"): "summer" in the game.
+# The game's "spring" is that of sowing, with nothing to harvest.
 season = "summer"
 base_level = 2
 briefing = """
@@ -17,7 +17,7 @@ Toledo, spring of 1212. Alfonso VIII of Castile has called for war against the A
 Objectives: gather 1500 food in your store and bring 30 troops to the gathering field, south of the river, before time runs out. Toledo must not fall.
 """
 
-# El cerro de la ciudad: colinas alrededor y una meseta alta en el centro.
+# The hill of the city: hills around it and a high plateau in the centre.
 [[paint]]
 at = [50, 38]
 radius = 12
@@ -30,7 +30,7 @@ radius = 8
 terrain = "grassland"
 level = 5
 
-# El Tajo: viene del este, rodea la ciudad por el sur y sigue al oeste.
+# The Tagus: it comes from the east, goes round the city to the south and carries on west.
 [[paint]]
 at = [127, 28]
 to = [[78, 30], [70, 44], [64, 56], [50, 60], [36, 56], [30, 44], [22, 36], [0, 34]]
@@ -38,7 +38,7 @@ radius = 1
 terrain = "water"
 level = 1
 
-# Puentes de Alcántara (este) y de San Martín (oeste).
+# Bridges of Alcántara (east) and of San Martín (west).
 [[paint]]
 at = [70, 44]
 radius = 1
@@ -51,7 +51,7 @@ radius = 1
 terrain = "ford"
 level = 3
 
-# Montes y sotos.
+# Hills and groves.
 [[forest]]
 at = [102, 14]
 radius = 12
@@ -96,7 +96,7 @@ at = [30, 22]
 type = "iron_mine"
 at = [92, 58]
 
-# La ciudad.
+# The city.
 [[building]]
 player = 0
 type = "town_centre"

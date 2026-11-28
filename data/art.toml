@@ -1,22 +1,22 @@
-# Arte propio (F1): cómo se pinta cada cosa. Todo se dibuja por código al arrancar con
-# formas simples; no se carga ninguna imagen. Ningún recurso de otro juego.
+# Our own art (F1): how each thing is painted. Everything is drawn by code at start-up with
+# simple shapes; no image is loaded. No asset from another game.
 #
-# Colores [r, g, b], 0-255. La tela de las figuras, las gualdrapas, las lonas y los
-# estandartes se tiñen con el color del jugador; cloth es el color si no tienen dueño.
-# Medidas en píxeles de pantalla (una casilla mide 64x32).
+# Colours [r, g, b], 0-255. The cloth of the figures, the caparisons, the canvas and the
+# banners are dyed with the player's colour; cloth is the colour if they have no owner.
+# Sizes in screen pixels (a tile is 64x32).
 
 [style]
-# La luz viene de arriba a la izquierda: las caras que miran a la izquierda al 88 %,
-# las de la derecha al 66 %.
+# The light comes from the top left: faces looking left at 88 %,
+# those on the right at 66 %.
 light_left_percent = 88
 light_right_percent = 66
-# Contorno oscuro de un píxel alrededor de figuras y edificios, y sombra en el suelo.
+# Dark one-pixel outline around figures and buildings, and a shadow on the ground.
 outline = [24, 20, 18]
 outline_alpha_percent = 70
 shadow_alpha_percent = 32
-# Grano de los materiales (piedra, madera, paja): ±12 % de brillo.
+# Grain of the materials (stone, wood, thatch): ±12 % brightness.
 grain_percent = 12
-# Variantes de cada textura de terreno (se elige por casilla).
+# Variants of each terrain texture (one is chosen per tile).
 terrain_variants = 4
 
 [effects]
@@ -27,11 +27,11 @@ flame_px = 18
 smoke_px = 26
 flame_frames = 6
 
-# --- Unidades ---------------------------------------------------------------------
-# figure: persona, jinete, acemila, carreta, ariete, trabuquete.
-# weapon: ninguna, lanza, lanza_larga, espada, hacha, arco, ballesta, martillo, pico, zurron.
-# helmet: ninguno, capucha, capiello (casco de ala), yelmo. armor: ninguna, malla, placas.
-# Valores comunes: piel, calzas pardas, hierro, madera, caballo castaño.
+# --- Units -------------------------------------------------------------------------
+# figure: person, rider, pack_mule, cart, ram, trebuchet.
+# weapon: none, spear, lance, sword, axe, bow, crossbow, hammer, pick, satchel.
+# helmet: none, hood, kettle_hat (brimmed helmet), great_helm. armor: none, mail, plate.
+# Common values: skin, brown garment, metal (iron), wood, beast (chestnut horse).
 
 [[unit]]
 name = "villager"
@@ -241,13 +241,13 @@ metal = [150, 152, 158]
 wood = [128, 92, 56]
 beast = [120, 82, 50]
 
-# --- Edificios --------------------------------------------------------------------
-# shape: bloque, campo, camino, muro, torre, tiendas, puestos, molino.
-# roof: ninguno, dos_aguas, cuatro_aguas, plano, almenas, estacas, conico.
-# wall_surface / roof_surface: piedra, madera, enlucido, paja, teja, lona, tierra.
-# wall_px / roof_px: alto de los muros y del tejado; inset_percent: lado del bloque
-# respecto a la huella (100 = la ocupa entera, como un tramo de muralla).
-# En un campo, wall es la tierra y roof_color el cultivo; en un camino, wall es la tierra.
+# --- Buildings ---------------------------------------------------------------------
+# shape: block, field, road, wall, tower, tents, stalls, mill.
+# roof: none, gable, hip, flat, battlements, stakes, cone.
+# wall_surface / roof_surface: stone, wood, plaster, thatch, tile, canvas, soil.
+# wall_px / roof_px: height of the walls and of the roof; inset_percent: side of the block
+# relative to the footprint (100 = it fills it entirely, like a stretch of wall).
+# On a field, wall is the soil and roof_color the crop; on a road, wall is the soil.
 
 [[building]]
 name = "town_centre"
@@ -648,9 +648,9 @@ timber = false
 chimney = false
 banner = false
 
-# --- Recursos ---------------------------------------------------------------------
-# shape: arbol (frondoso; una de cada tres variantes es un pino), pino, arbusto, rocas,
-# veta (rocas con vetas del color accent), escombros.
+# --- Resources ---------------------------------------------------------------------
+# shape: tree (leafy; one in three variants is a pine), pine, bush, rocks,
+# ore (rocks with veins of the accent colour), rubble.
 
 [[node]]
 name = "tree"
@@ -708,7 +708,7 @@ accent = [128, 92, 58]
 height_px = 8
 variants = 1
 
-# Brecha: escombros más bajos y desparramados (se pasa por encima).
+# Breach: lower and more scattered rubble (units walk over it).
 [[node]]
 name = "stone_breach"
 shape = "rubble"
@@ -725,9 +725,9 @@ accent = [120, 88, 56]
 height_px = 4
 variants = 1
 
-# --- Terreno ----------------------------------------------------------------------
-# texture: hierba, agua, arena, roca, tierra. grain_percent: amplitud del grano sobre
-# el color de terrain.toml (que ya lleva el sombreado por altura).
+# --- Terrain -----------------------------------------------------------------------
+# texture: grass, water, sand, rock, soil. grain_percent: amplitude of the grain over
+# the colour of terrain.toml (which already carries the shading by height).
 
 [[terrain]]
 name = "deep_water"

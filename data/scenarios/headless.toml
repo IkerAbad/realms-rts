@@ -1,16 +1,16 @@
-# Guion de órdenes para el modo --headless. La CI lo ejecuta con los cuatro
-# compiladores y exige el mismo hash de estado: cubre el ciclo de los aldeanos, la
-# construcción, las colas de producción, la actualización incremental del
-# pathfinding al talar y construir, y el movimiento.
+# Order script for the --headless mode. The CI runs it with the four
+# compilers and requires the same state hash: it covers the villagers' cycle,
+# construction, production queues, the incremental update of
+# pathfinding when felling and building, and movement.
 #
 # action:
-#   mover     -> las unidades [first, first + count) del jugador (orden de creación) a target
-#   recoger   -> esas unidades al nodo del recurso más cercano a ellas
-#   construir -> colocar building cerca del primer edificio del jugador; lo construyen ellas
-#   entrenar  -> encolar count unidades de tipo unit en el primer edificio building del jugador
+#   move   -> the units [first, first + count) of the player (in creation order) to target
+#   gather -> those units to the resource node nearest to them
+#   build  -> place building near the player's first building; they build it
+#   train  -> queue count units of type unit at the player's first building of type building
 
-# construir: el sitio se busca en anillos alrededor del primer edificio del jugador,
-# dejando gap_tiles casillas libres entre ambos, hasta search_radius_tiles.
+# build: the site is searched for in rings around the player's first building,
+# leaving gap_tiles free tiles between the two, up to search_radius_tiles.
 [build_site]
 gap_tiles = 2
 search_radius_tiles = 24
@@ -48,7 +48,7 @@ count = 1
 building = "house"
 
 
-# Dos aldeanos a dar un paseo largo (HPA*) mientras la IA juega su partida.
+# Two villagers go for a long walk (HPA*) while the AI plays its match.
 [[order]]
 tick = 1500
 action = "move"

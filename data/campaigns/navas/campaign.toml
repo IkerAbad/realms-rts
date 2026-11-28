@@ -1,7 +1,7 @@
-# Campaña de Las Navas de Tolosa (F4). Textos propios; las fuentes son citas literales,
-# comprobadas sobre el texto de cada artículo (tests/test_campaign.cpp comprueba que cada
-# capítulo tiene alguna y que su escenario se carga). Los textos propios van en español
-# y en inglés (clave.es, clave.en); las citas, en su idioma original.
+# Las Navas de Tolosa campaign (F4). Our own texts; the sources are literal quotes,
+# checked against the text of each article (tests/test_campaign.cpp checks that each
+# chapter has some and that its scenario loads). Quotes from English sources are
+# verbatim; those from Spanish sources are our translation, and their work says so.
 name = "Las Navas de Tolosa, 1212"
 intro = """
 In 1195 the Almohad caliph defeated Alfonso VIII of Castile at Alarcos. Seventeen years later, Castile, Aragon and Navarre, with volunteers from other kingdoms and crusaders from beyond the Pyrenees, march south from Toledo. Three chapters: the gathering, the siege and the battle.
@@ -19,9 +19,9 @@ Toledo was the gathering point of the campaign. The city stands on a hill wrappe
 """
 
 [[chapter.source]]
-quote = "Comenzó los preparativos en 1211, año en que empezó a movilizar tropas y congregarlas en Toledo, que era el punto de reunión de todo el contingente."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
-url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
+quote = "in late 1211 Alfonso began organizing a major campaign, seeking a major pitched battle with the Almohad Caliph."
+work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
+url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
 
 [[chapter.source]]
 quote = "The final gathering took place in Toledo in May 1212."
@@ -29,9 +29,14 @@ work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
 url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
 
 [[chapter.source]]
-quote = "El casco urbano antiguo está recostado en la margen derecha del río Tajo, en una colina de cien metros de altura sobre el mismo, el cual la ciñe por su base, formando un pronunciado meandro conocido como torno del Tajo."
-work = "Spanish Wikipedia, \"Toledo\""
-url = "https://es.wikipedia.org/wiki/Toledo"
+quote = "Toledo is primarily located on the right (north) bank of the Tagus in central Iberia, nestled in a bend of the river."
+work = "English Wikipedia, \"Toledo, Spain\""
+url = "https://en.wikipedia.org/wiki/Toledo,_Spain"
+
+[[chapter.source]]
+quote = "The old city is located on a mountaintop with a 150-degree view, surrounded on three sides by a bend in the Tagus River"
+work = "English Wikipedia, \"Toledo, Spain\", section \"Culture\""
+url = "https://en.wikipedia.org/wiki/Toledo,_Spain#Culture"
 
 [[chapter]]
 id = "calatrava"
@@ -41,28 +46,33 @@ scenario = "2_calatrava.toml"
 rival = "normal"
 fog = false
 history = """
-On the way south, the host took Malagón and then Calatrava la Vieja, held by the Almohads since Alarcos. Alfonso VIII agreed with the garrison that its men would be spared; after these captures, almost all the crusaders from beyond the Pyrenees went home. In the game, the enclosure (wall, towers, moat) is simplified; the time limit is a game rule, not a historical fact.
+On the way south, the host took Malagón and then Calatrava la Vieja, held by the Almohads since Alarcos. Alfonso VIII agreed with the garrison that its men would be spared; after these captures, many of the crusaders from beyond the Pyrenees went home. In the game, the enclosure (wall, towers, moat) is simplified; the time limit is a game rule, not a historical fact.
 """
 
 [[chapter.source]]
-quote = "Calatrava ocupa un cerro amesetado de planta ovoide, con 5 ha de extensión, en la margen izquierda del río Guadiana."
-work = "Spanish Wikipedia, \"Calatrava la Vieja\""
+quote = "Situated at Carrión de Calatrava, Calatrava during the High Middle Ages was the only important city in the Guadiana River valley."
+work = "English Wikipedia, \"Calatrava la Vieja\""
+url = "https://en.wikipedia.org/wiki/Calatrava_la_Vieja"
+
+[[chapter.source]]
+quote = "The enclosure comprises a total of 44 towers with a moat around it, from the Arab period, fed by the waters of the river Guadiana."
+work = "Spanish Wikipedia, \"Calatrava la Vieja\" (our translation)"
 url = "https://es.wikipedia.org/wiki/Calatrava_la_Vieja"
 
 [[chapter.source]]
-quote = "El recinto comprende un total de 44 torres con un foso que lo rodea, de época árabe, alimentado por las aguas del río Guadiana."
-work = "Spanish Wikipedia, \"Calatrava la Vieja\""
-url = "https://es.wikipedia.org/wiki/Calatrava_la_Vieja"
+quote = "The city was reconquered by the Almohads in 1195, after their victory against Alfonso VIII at the Battle of Alarcos."
+work = "English Wikipedia, \"Calatrava la Vieja\""
+url = "https://en.wikipedia.org/wiki/Calatrava_la_Vieja"
 
 [[chapter.source]]
-quote = "La ciudad fue recuperada por los almohades en 1195, tras su victoria sobre Alfonso VIII en la batalla de Alarcos."
-work = "Spanish Wikipedia, \"Calatrava la Vieja\""
-url = "https://es.wikipedia.org/wiki/Calatrava_la_Vieja"
+quote = "French and other European knights did not agree with Alfonso's merciful treatment of Jews and Muslims who had been defeated in the conquest of Malagón and Calatrava la Vieja."
+work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
+url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
 
 [[chapter.source]]
-quote = "Durante la marcha inicial, tras las tomas del castillo de Malagón y el de Calatrava, se produjo la deserción de casi todos los ultramontanos, y las causas aún están por esclarecerse."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
-url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
+quote = "So, more than 30,000 men deserted and crossed back over the Pyrenees."
+work = "English Wikipedia, \"Calatrava la Vieja\""
+url = "https://en.wikipedia.org/wiki/Calatrava_la_Vieja"
 
 [[chapter]]
 id = "navas"
@@ -76,21 +86,31 @@ Caliph an-Nasir closed the passes of Sierra Morena. The Castilian chronicles tel
 """
 
 [[chapter.source]]
-quote = "Sin embargo, An-Nasir decidió cortar el acceso del enemigo al valle, y para ello situó hombres en puntos clave, de forma tal que los cristianos quedaron rodeados por montañas y, por tanto, con una muy limitada capacidad de maniobra."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
+quote = "However, An-Nasir decided to cut off the enemy's access to the valley, and to do so he placed men at key points, in such a way that the Christians were hemmed in by mountains and, therefore, had a very limited capacity for manoeuvre."
+work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\" (our translation)"
 url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
 
 [[chapter.source]]
-quote = "A pesar de todo, los cristianos consiguieron superar la adversidad: harían el movimiento de aproximación al enemigo por el oeste, a través de un paso llamado Puerto del Rey, que les permitió cruzar la sierra para luego, ya en terreno llano, marchar contra el rival."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
+quote = "Despite everything, the Christians managed to overcome the adversity: they would make their approach to the enemy from the west, through a pass called Puerto del Rey, which allowed them to cross the range and then, once on flat ground, march against the rival."
+work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\" (our translation)"
 url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
 
 [[chapter.source]]
-quote = "El lunes, 16 de julio, atacan a las huestes almohades."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
+quote = "Alfonso crossed the mountain range that defended the Almohad camp, sneaking through the Despeñaperros Pass, led by Martín Alhaja, a local shepherd who knew the area."
+work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
+url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
+
+[[chapter.source]]
+quote = "On 16 July 1212, the Christian coalition caught the encamped Moorish army by surprise"
+work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
+url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
+
+[[chapter.source]]
+quote = "Finally, the elite corps in the rearguard, and last of all, the palisade of An-Nasir, a fortified structure with baskets of arrows and even animals (camels, beasts of burden) and other defensive elements; the whole enclosure was protected by rows of archers, spearmen and crossbowmen."
+work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\" (our translation)"
 url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
 
 [[chapter.source]]
-quote = "Finalmente, los cuerpos de élite en la retaguardia, y por último, el palenque de An-Nasir, una estructura fortificada con cestos de flechas e incluso animales (camellos, bestias de carga) y otros elementos defensivos; todo el recinto estaba protegido por filas de arqueros, lanceros y ballesteros."
-work = "Spanish Wikipedia, \"Batalla de las Navas de Tolosa\""
-url = "https://es.wikipedia.org/wiki/Batalla_de_las_Navas_de_Tolosa"
+quote = "The Caliph had surrounded his tent with a bodyguard of black slave-warriors."
+work = "English Wikipedia, \"Battle of Las Navas de Tolosa\""
+url = "https://en.wikipedia.org/wiki/Battle_of_Las_Navas_de_Tolosa"
