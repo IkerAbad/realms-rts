@@ -1,10 +1,10 @@
-# Port sdl3 de vcpkg (baseline dc1232a6, 3.4.16) con lo que el juego necesita en Linux.
-# El original apaga, para que lo instalado en la máquina no cambie lo que compila,
-# PipeWire, PulseAudio, libdecor y casi todo X11: con eso el juego no suena en Linux
-# y en Wayland (GNOME) la ventana no tiene bordes. Aquí van encendidos, cargados al
-# arrancar (SDL_DEPS_SHARED): si falta uno en el equipo, SDL usa otro o calla. Las
-# cabeceras salen del sistema (la CI instala libasound2-dev, libpulse-dev,
-# libpipewire-0.3-dev, libdecor-0-dev y las de X11). Lo demás, como el original.
+# vcpkg's sdl3 port (baseline dc1232a6, 3.4.16) with what the game needs on Linux.
+# The original turns off, so that what is installed on the machine does not change what it builds,
+# PipeWire, PulseAudio, libdecor and almost all of X11: with that the game has no sound on Linux
+# and on Wayland (GNOME) the window has no borders. Here they are turned on, loaded at
+# start-up (SDL_DEPS_SHARED): if one is missing on the computer, SDL uses another or stays silent. The
+# headers come from the system (the CI installs libasound2-dev, libpulse-dev,
+# libpipewire-0.3-dev, libdecor-0-dev and those of X11). The rest, as in the original.
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO libsdl-org/SDL
@@ -77,7 +77,7 @@ vcpkg_cmake_configure(
         -DSDL_SHARED=${SDL_SHARED}
         -DSDL_FORCE_STATIC_VCRT=${FORCE_STATIC_VCRT}
         -DSDL_LIBC=ON
-        # Sonido y ventana de Linux (ver arriba): cargados al arrancar.
+        # Linux sound and windowing (see above): loaded at start-up.
         -DSDL_ALSA=ON
         -DSDL_PIPEWIRE=ON
         -DSDL_PULSEAUDIO=ON

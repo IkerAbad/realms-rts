@@ -1,5 +1,5 @@
-# Warnings estrictos, aplicados solo a nuestros objetivos. Las cabeceras de vcpkg
-# llegan como IMPORTED y CMake las trata como SYSTEM (-isystem, /external:I).
+# Strict warnings, applied only to our targets. The vcpkg headers
+# arrive as IMPORTED and CMake treats them as SYSTEM (-isystem, /external:I).
 set(REALMS_CLANG_GCC_WARNINGS
     -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wnon-virtual-dtor
     -Woverloaded-virtual -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough)
@@ -12,7 +12,7 @@ function(realms_set_warnings target)
             /w14545 /w14546 /w14547 /w14549 /w14555 /w14640 /w14826 /w14905
             /w14906 /w14928)
     elseif(MSVC)
-        # clang-cl: /W4 equivale a -Wall -Wextra. Ojo: /Wall en clang-cl es -Weverything.
+        # clang-cl: /W4 is equivalent to -Wall -Wextra. Careful: /Wall in clang-cl is -Weverything.
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 ${REALMS_CLANG_GCC_WARNINGS})
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic ${REALMS_CLANG_GCC_WARNINGS})
