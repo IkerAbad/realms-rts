@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
         code = 3;
     }
     if (code != 0 && windowed) {
-        show_error(g_last_error.empty() ? std::string("Unknown error (code") + std::to_string(code) + ")"
+        show_error(g_last_error.empty() ? std::string("Unknown error (code ") + std::to_string(code) + ")"
                                         : g_last_error);
     }
     return code;

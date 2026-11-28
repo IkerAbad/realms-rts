@@ -47,7 +47,7 @@ classes = ["infantry", "building"]
 
 [[unit]]
 name = "spearman"
-label = "La"
+label = "Sp"
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 60
 color = [10, 20, 30]

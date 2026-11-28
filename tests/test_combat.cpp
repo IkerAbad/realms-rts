@@ -108,7 +108,7 @@ TEST_CASE("Combat: two equal soldiers attacking each other die in the same tick"
         world.step();
         ++ticks;
     }
-    MESSAGE("duelo resuelto en " << ticks << " ticks");
+    MESSAGE("duel resolved in " << ticks << " ticks");
     CHECK_FALSE(alive(world, a));
     CHECK_FALSE(alive(world, b));
     CHECK(world.combat().last_stats().kills == 2);
@@ -228,7 +228,7 @@ TEST_CASE("Combat: attack-move fights on the way and carries on to the destinati
         const Position& p = world.registry().get<Position>(ent(e));
         near_dest += (p.x.floor_to_int() >= 95) ? 1 : 0;
     }
-    MESSAGE("units near the destination:" << near_dest << " de 6");
+    MESSAGE("units near the destination: " << near_dest << " of 6");
     CHECK(near_dest == 6);
 }
 
@@ -282,7 +282,7 @@ TEST_CASE("Combat: two equal battles match tick by tick") {
         kills += w1->combat().last_stats().kills;
         REQUIRE(w1->state_hash() == w2->state_hash());
     }
-    MESSAGE("casualties in 600 ticks:" << kills);
+    MESSAGE("casualties in 600 ticks: " << kills);
     CHECK(kills > 10);
 }
 

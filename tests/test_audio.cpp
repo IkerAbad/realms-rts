@@ -392,7 +392,7 @@ TEST_CASE("Ambience: the loops of the data last as they should, close without a 
         CHECK(std::abs(s.front() - s.back()) <= max_step(s));
         // An ambience: it is heard, but below the effects (never pinned to the ceiling).
         const double level = rms(s);
-        MESSAGE(rec.name, ": level", level);
+        MESSAGE(rec.name, ": level ", level);
         CHECK(level > 0.005);
         CHECK(level < 0.3);
         CHECK(std::ranges::count_if(s, [](float x) { return std::abs(x) > 0.99f; }) == 0);

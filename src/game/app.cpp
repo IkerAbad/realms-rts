@@ -539,7 +539,7 @@ public:
                 present();
             }
         }
-        spdlog::info("{} frames; moving averages: scene {:.3f} ms, submit {:.3f} ms (with vsync wait),"
+        spdlog::info("{} frames; moving averages: scene {:.3f} ms, submit {:.3f} ms (with vsync wait), "
                      "simulation {:.3f} ms/tick; {} sprites in the last one",
                      frame, stats_.scene_ms, stats_.submit_ms, stats_.sim_ms_per_tick, renderer_.sprites_last_frame());
         if (recorder_ && world_->tick() > 0) {

@@ -1341,7 +1341,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
                    catalogs.nodes.types[eco.rubble_wood].type.kind != sim::Resource::Wood ||
                    catalogs.nodes.types[eco.breach_stone].type.kind != sim::Resource::Stone ||
                    catalogs.nodes.types[eco.breach_wood].type.kind != sim::Resource::Wood)) {
-        r.fail("'economy.rubble_stone' and 'economy.breach_stone' must be stone nodes; 'economy.rubble_wood' and"
+        r.fail("'economy.rubble_stone' and 'economy.breach_stone' must be stone nodes; 'economy.rubble_wood' and "
                "'economy.breach_wood', wood ones");
     }
 
@@ -1593,7 +1593,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         for (const std::string& name : r.get_string_list("combat.target_priority")) {
             const auto it = std::ranges::find(kTargetClasses, name, &std::pair<std::string_view, sim::TargetClass>::first);
             if (it == kTargetClasses.end()) {
-                r.fail(std::format("'combat.target_priority' contains \"{}\"; valid: attacking_me, armed, siege,"
+                r.fail(std::format("'combat.target_priority' contains \"{}\"; valid: attacking_me, armed, siege, "
                                    "baggage, villager, other",
                                    name));
                 break;
@@ -1662,7 +1662,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         ai.carrier = units.find(carrier);
         if (!ai.camp || catalogs.buildings.types[*ai.camp].type.store_capacity <= 0 || !ai.carrier ||
             units.types[*ai.carrier].type.convoy_capacity <= 0) {
-            r.fail("'ai.camp' must name a camp (store_capacity > 0) and 'ai.carrier', a baggage unit"
+            r.fail("'ai.camp' must name a camp (store_capacity > 0) and 'ai.carrier', a baggage unit "
                    "(convoy_capacity > 0)");
         }
     }
@@ -1900,7 +1900,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         return std::unexpected(*error);
     }
     if (cfg.view.tile_width_px != 2 * cfg.view.tile_height_px) {
-        return std::unexpected(std::format("{}: the projection is 2:1, view.tile_width_px ({}) must be twice"
+        return std::unexpected(std::format("{}: the projection is 2:1, view.tile_width_px ({}) must be twice "
                                            "view.tile_height_px ({})",
                                            source_name, cfg.view.tile_width_px, cfg.view.tile_height_px));
     }

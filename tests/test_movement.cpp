@@ -110,8 +110,8 @@ TEST_CASE("Movement: a group of 200 arrives in a cluster with a flow field") {
         world.step();
     }
     const Stats s = goal_stats(world);
-    MESSAGE("arrived" << s.arrived << " of 200 in" << world.tick() << " ticks; distance to the centre: mean"
-                        << s.mean_center_dist << ", maximum" << s.max_center_dist << " tiles");
+    MESSAGE("arrived " << s.arrived << " of 200 in " << world.tick() << " ticks; distance to the centre: mean "
+                        << s.mean_center_dist << ", maximum " << s.max_center_dist << " tiles");
     CHECK(s.arrived == 200);
     // Ideal: 200 discs of radius 0.3 in perfect hexagonal packing take up a circle
     // of radius ~4.5 tiles, with an average distance to the centre of ~3. Criterion: mean less
@@ -135,7 +135,7 @@ TEST_CASE("Movement: they never overlap noticeably nor step on blocked tiles") {
             worst = std::min(worst, min_separation_ratio(world));
         }
     }
-    MESSAGE("minimum separation observed:" << worst << " x (sum of radii)");
+    MESSAGE("minimum separation observed: " << worst << " x (sum of radii)");
     // Jacobi separation corrects every tick; a small residual overlap is normal.
     CHECK(worst > 0.6);
 }
@@ -156,7 +156,7 @@ TEST_CASE("Movement: two groups crossing head-on do not block each other") {
         w2.step();
     }
     const Stats s = goal_stats(w2);
-    MESSAGE("crossing: arrived" << s.arrived << " of 100 in" << w2.tick() << " ticks");
+    MESSAGE("crossing: arrived " << s.arrived << " of 100 in " << w2.tick() << " ticks");
     CHECK(s.arrived == 100);
 }
 
@@ -260,7 +260,7 @@ TEST_CASE("Movement: those waiting for a path from the planner do not give up be
         world.step();
     }
     for (const std::uint32_t u : units) {
-        INFO("unit" << u);
+        INFO("unit " << u);
         CHECK(world.registry().get<Position>(static_cast<entt::entity>(u)).x.floor_to_int() >= 70);
     }
 }
@@ -324,6 +324,6 @@ TEST_CASE("Movement: two groups crossing head-on on a one-tile bridge both get t
         world.step();
         REQUIRE(all_on_passable_tiles(world));
     }
-    MESSAGE("cruzaron ", crossed(), " of 12 in", t, " ticks");
+    MESSAGE("cruzaron ", crossed(), " of 12 in ", t, " ticks");
     CHECK(crossed() == 12);
 }

@@ -45,7 +45,7 @@ bool parse_arg(std::string_view value, std::int64_t& out) {
 
 int usage() {
     std::fprintf(stderr,
-                 "Usage: realms_ai_match --data <folder> --a <profile> --b <profile> [--games N] [--ticks T]"
+                 "Usage: realms_ai_match --data <folder> --a <profile> --b <profile> [--games N] [--ticks T] "
                  "[--min-win-percent P] [--min-both-sides N] [--symmetric] [--trace SECONDS]\n");
     return 2;
 }
@@ -131,7 +131,7 @@ void trace(const realms::sim::World& world, const realms::sim::WorldParams& para
         }
         const auto& st = world.player_state(p).stock;
         const char who = p == 0 ? a_or_b0 : (a_or_b0 == 'A' ? 'B' : 'A');
-        std::printf("  %lld:%02lld %c: villagers %lld, army %lld (hungry %lld, no ammunition %lld), baggage %lld,"
+        std::printf("  %lld:%02lld %c: villagers %lld, army %lld (hungry %lld, no ammunition %lld), baggage %lld, "
                     "camps %lld (%lld), buildings %lld, store %d/%d/%d/%d/%d, %lld from the enemy centre\n",
                     static_cast<long long>(t / realms::sim::kTicksPerSecond / kSecondsPerMinute),
                     static_cast<long long>(t / realms::sim::kTicksPerSecond % kSecondsPerMinute), who,
@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
             (outcome > 0 ? both_a : both_b) += 1;
         }
         std::printf(
-            "match %2lld (seed +%llu, A is player %d): %s %s at %lld:%02lld (value %lld against %lld;"
+            "match %2lld (seed +%llu, A is player %d): %s %s at %lld:%02lld (value %lld against %lld; "
             "routs %lld against %lld)\n",
             static_cast<long long>(g), static_cast<unsigned long long>(pair), a_first ? 0 : 1, result,
             by_points ? "on points" : "by defeat",
@@ -295,7 +295,7 @@ int main(int argc, char** argv) {
         std::fflush(stdout);
     }
     const std::int64_t win_pct = wins_a * kPercent / games;
-    std::printf("A = %s, B = %s: A wins %lld, B wins %lld, draws %lld of %lld (A: %lld %%); %lld by defeat;"
+    std::printf("A = %s, B = %s: A wins %lld, B wins %lld, draws %lld of %lld (A: %lld %%); %lld by defeat; "
                 "%lld with the loser routed\n",
                 name_a.c_str(), name_b.c_str(), static_cast<long long>(wins_a), static_cast<long long>(wins_b),
                 static_cast<long long>(draws), static_cast<long long>(games), static_cast<long long>(win_pct),

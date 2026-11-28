@@ -140,7 +140,7 @@ TEST_CASE("HPA*: a valid path and at most 10 % longer than the optimum") {
     GridSearch search(128, 128);
     GridSearch reference(128, 128);
     HpaGraph hpa(g, HpaParams{16, 8}, search);
-    MESSAGE("HPA* en 128x128: " << hpa.node_count() << " nodes," << hpa.edge_count() << " edges");
+    MESSAGE("HPA* on 128x128: " << hpa.node_count() << " nodes, " << hpa.edge_count() << " edges");
     CHECK(hpa.node_count() > 0);
 
     Xoshiro256pp rng(99);
@@ -173,7 +173,7 @@ TEST_CASE("HPA*: a valid path and at most 10 % longer than the optimum") {
         sum_ratio += ratio;
         ++solved;
     }
-    MESSAGE("HPA*: " << solved << " routes, mean excess" << (sum_ratio / solved - 1.0) * 100.0 << " %, worst"
+    MESSAGE("HPA*: " << solved << " routes, mean excess " << (sum_ratio / solved - 1.0) * 100.0 << " %, worst "
                      << (worst_ratio - 1.0) * 100.0 << " %");
     CHECK(solved > 100);
     CHECK(sum_ratio / solved <= 1.10);
@@ -416,7 +416,7 @@ TEST_CASE("HPA* with weights: close to the optimum, and incremental the same as 
         sum_ratio += static_cast<double>(total) / static_cast<double>(*optimal);
         ++solved;
     }
-    MESSAGE("HPA* with weights:" << solved << " routes, mean excess" << (sum_ratio / solved - 1.0) * 100.0 << " %");
+    MESSAGE("HPA* with weights: " << solved << " routes, mean excess " << (sum_ratio / solved - 1.0) * 100.0 << " %");
     CHECK(solved > 100);
     CHECK(sum_ratio / solved <= 1.10);
 }

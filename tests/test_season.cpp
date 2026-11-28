@@ -176,7 +176,7 @@ TEST_CASE("Season: in the cold more is eaten and the forest gives less forage") 
     std::int32_t winter_forage = 0;
     const std::int32_t summer = camp(kSummer, summer_forage);
     const std::int32_t winter = camp(kWinter, winter_forage);
-    MESSAGE("summer:", summer, " rations,", summer_forage, " from the forest; winter:", winter, " rations,",
+    MESSAGE("summer: ", summer, " rations, ", summer_forage, " from the forest; winter: ", winter, " rations, ",
             winter_forage, " from the forest");
     // One ration every 20 ticks of forest in summer and every 80 in winter (25 %).
     CHECK(summer_forage >= 36);

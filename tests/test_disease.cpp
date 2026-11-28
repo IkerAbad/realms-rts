@@ -161,7 +161,7 @@ TEST_CASE("Disease: the sick infect those around them") {
     };
     CHECK(sick_by(false) == 0);  // still below the threshold
     const std::int32_t seeded = sick_by(true);
-    MESSAGE("with 4 sick in the camp, there fell sick", seeded, " more in 2 minutes");
+    MESSAGE("with 4 sick in the camp, there fell sick ", seeded, " more in 2 minutes");
     CHECK(seeded >= 10);  // 4 sick: they are exposed three times as fast and pass the threshold sooner
 }
 

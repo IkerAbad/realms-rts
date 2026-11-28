@@ -226,7 +226,7 @@ void LockstepSession::poll(std::int32_t wait_ms) {
             fail(std::format("could not connect to {}:{} in {} ms: {}", join_address_, join_port_,
                              config_.connect_timeout_ms, host_->error().empty() ? "no answer" : host_->error()));
         } else if (!alive && (state_ == LockstepState::Running || state_ == LockstepState::Lobby)) {
-            fail("the connection to the host was lost:" + host_->error());
+            fail("the connection to the host was lost: " + host_->error());
         }
     }
     if (state_ == LockstepState::Lobby && auto_start_ != 0 && ms_since(created_) > config_.lobby_timeout_ms) {
@@ -328,7 +328,7 @@ void LockstepSession::handle_client_frame(std::vector<std::uint8_t> frame) {
             return;
         case Msg::Reject: {
             ByteReader r(body);
-            fail("the host does not accept the connection:" + r.str());
+            fail("the host does not accept the connection: " + r.str());
             return;
         }
         case Msg::Roster: {
@@ -734,7 +734,7 @@ void LockstepSession::check_done() {
         }
         if (hash != own_final_->second) {
             desync_ = Desync{tick, p, own_final_->second, hash};
-            fail(std::format("desynchronisation at the end (tick {}): player {}'s hash is {:016x} and ours"
+            fail(std::format("desynchronisation at the end (tick {}): player {}'s hash is {:016x} and ours "
                              "{:016x}",
                              tick, p, hash, own_final_->second));
             return;

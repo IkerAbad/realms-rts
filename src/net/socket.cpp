@@ -75,7 +75,7 @@ std::int64_t sys_recv(RawSocket s, std::uint8_t* data, std::size_t n) {
 int sys_poll(PollFd* fds, std::size_t n, int timeout_ms) {
     return WSAPoll(fds, static_cast<ULONG>(n), timeout_ms);
 }
-std::string error_text(int err) { return std::format("error de Winsock {}", err); }
+std::string error_text(int err) { return std::format("Winsock error {}", err); }
 #else
 using RawSocket = int;
 constexpr RawSocket kRawInvalid = -1;
@@ -225,7 +225,7 @@ bool Connection::pump() {
             if (would_block(err)) {
                 break;
             }
-            close("send:" + error_text(err));
+            close("send: " + error_text(err));
             return false;
         }
         sent_ += static_cast<std::size_t>(n);
@@ -246,7 +246,7 @@ bool Connection::pump() {
             if (would_block(err)) {
                 break;
             }
-            close("receive:" + error_text(err));
+            close("receive: " + error_text(err));
             return false;
         }
         in_.insert(in_.end(), buf, buf + n);
@@ -289,7 +289,7 @@ std::expected<Listener, std::string> Listener::listen(std::uint16_t port) {
     Listener l;
     l.socket_ = Socket(wrap(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)));
     if (!l.socket_.valid()) {
-        return std::unexpected("could not create the socket:" + error_text(last_error()));
+        return std::unexpected("could not create the socket: " + error_text(last_error()));
     }
     const RawSocket s = raw(l.socket_.handle());
 #ifndef _WIN32
@@ -305,7 +305,7 @@ std::expected<Listener, std::string> Listener::listen(std::uint16_t port) {
         return std::unexpected(std::format("could not use port {}: {}", port, error_text(last_error())));
     }
     if (::listen(s, SOMAXCONN) != 0 || !set_nonblocking(s)) {
-        return std::unexpected("could not listen:" + error_text(last_error()));
+        return std::unexpected("could not listen: " + error_text(last_error()));
     }
     auto len = static_cast<socklen_t>(sizeof(addr));
     getsockname(s, reinterpret_cast<sockaddr*>(&addr), &len);
