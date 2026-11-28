@@ -10,7 +10,7 @@
 #include "game/wire.hpp"
 #include "sim/state_hash.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -239,4 +239,4 @@ VerifyResult verify_replay(const Replay& replay, const sim::WorldParams& params)
     return result;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

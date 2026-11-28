@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -28,4 +28,4 @@ render::Vec2 camera_scroll(const CameraConfig& cfg, const CameraInput& in, rende
     return velocity * dt_s;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

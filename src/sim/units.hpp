@@ -14,7 +14,7 @@
 #include "sim/tick.hpp"
 #include "sim/tile_map.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 inline constexpr std::int32_t kPercent = 100;
 
@@ -369,4 +369,4 @@ struct MovementParams {
     std::vector<std::int32_t> speed_percent_by_terrain;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

@@ -11,7 +11,7 @@
 
 struct SDL_AudioStream;
 
-namespace reinos::platform {
+namespace realms::platform {
 
 class AudioOut {
 public:
@@ -35,4 +35,4 @@ private:
     std::vector<float> buffer_;
 };
 
-}  // namespace reinos::platform
+}  // namespace realms::platform

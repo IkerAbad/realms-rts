@@ -1,16 +1,16 @@
 # Grafo de dependencias. Las flechas solo van hacia abajo:
 #
-#   reinos (ejecutable)
-#    ├── reinos_render ──── reinos_platform ── SDL3
+#   realms (ejecutable)
+#    ├── realms_render ──── realms_platform ── SDL3
 #    │      ├── imgui, shaders (dxc)
-#    │      └── reinos_render_core          <- proyección, atlas, escena: sin SDL
-#    ├── reinos_game_core ── toml++, reinos_render_core, reinos_net (sockets: sin SDL)
-#    └── reinos_sim ── EnTT                  <- sin SDL, sin E/S, sin coma flotante
+#    │      └── realms_render_core          <- proyección, atlas, escena: sin SDL
+#    ├── realms_game_core ── toml++, realms_render_core, realms_net (sockets: sin SDL)
+#    └── realms_sim ── EnTT                  <- sin SDL, sin E/S, sin coma flotante
 #
-# reinos_sim no enlaza SDL: un #include <SDL3/...> en src/sim/ no compila.
+# realms_sim no enlaza SDL: un #include <SDL3/...> en src/sim/ no compila.
 
 # --- Simulación pura -----------------------------------------------------------
-add_library(reinos_sim STATIC
+add_library(realms_sim STATIC
     sim/ai.cpp
     sim/combat.cpp
     sim/economy.cpp
@@ -33,37 +33,37 @@ add_library(reinos_sim STATIC
     sim/tile_map.cpp
     sim/objectives.cpp
     sim/world.cpp)
-target_include_directories(reinos_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(reinos_sim PUBLIC EnTT::EnTT)
-reinos_set_warnings(reinos_sim)
+target_include_directories(realms_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(realms_sim PUBLIC EnTT::EnTT)
+realms_set_warnings(realms_sim)
 
 # --- Sonido (F2): síntesis y mezcla, sin SDL ------------------------------------
-add_library(reinos_audio STATIC
+add_library(realms_audio STATIC
     audio/synth.cpp
     audio/mixer.cpp
     audio/bank.cpp)
-target_include_directories(reinos_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-reinos_set_warnings(reinos_audio)
+target_include_directories(realms_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+realms_set_warnings(realms_audio)
 
 # --- Red (E1): sockets TCP propios, sin dependencias ------------------------------
-add_library(reinos_net STATIC
+add_library(realms_net STATIC
     net/socket.cpp)
-target_include_directories(reinos_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(realms_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 if(WIN32)
-    target_link_libraries(reinos_net PRIVATE ws2_32)
+    target_link_libraries(realms_net PRIVATE ws2_32)
 endif()
-reinos_set_warnings(reinos_net)
+realms_set_warnings(realms_net)
 
 # --- Presentación sin GPU (se prueba sin ventana) -------------------------------
-add_library(reinos_render_core STATIC
+add_library(realms_render_core STATIC
     render/art.cpp
     render/atlas.cpp
     render/scene.cpp)
-target_link_libraries(reinos_render_core PUBLIC reinos_sim)
-reinos_set_warnings(reinos_render_core)
+target_link_libraries(realms_render_core PUBLIC realms_sim)
+realms_set_warnings(realms_render_core)
 
 # --- Núcleo de juego sin plataforma (paso fijo, configuración, cámara, selección)
-add_library(reinos_game_core STATIC
+add_library(realms_game_core STATIC
     game/camera_control.cpp
     game/config.cpp
     game/fixed_step.cpp
@@ -80,56 +80,56 @@ add_library(reinos_game_core STATIC
     game/alerts.cpp
     game/minimap.cpp
     game/selection.cpp)
-target_link_libraries(reinos_game_core
-    PUBLIC reinos_sim reinos_render_core reinos_net reinos_audio
+target_link_libraries(realms_game_core
+    PUBLIC realms_sim realms_render_core realms_net realms_audio
     PRIVATE tomlplusplus::tomlplusplus)
-reinos_set_warnings(reinos_game_core)
+realms_set_warnings(realms_game_core)
 
 # --- Perfilado -----------------------------------------------------------------
-add_library(reinos_profile INTERFACE)
-if(REINOS_TRACY)
-    target_compile_definitions(reinos_profile INTERFACE REINOS_TRACY)
-    target_link_libraries(reinos_profile INTERFACE Tracy::TracyClient)
+add_library(realms_profile INTERFACE)
+if(REALMS_TRACY)
+    target_compile_definitions(realms_profile INTERFACE REALMS_TRACY)
+    target_link_libraries(realms_profile INTERFACE Tracy::TracyClient)
 endif()
 
-# Sin REINOS_BUILD_GAME acaba aquí: lo que sigue necesita SDL3, imgui, spdlog y dxc.
-if(NOT REINOS_BUILD_GAME)
+# Sin REALMS_BUILD_GAME acaba aquí: lo que sigue necesita SDL3, imgui, spdlog y dxc.
+if(NOT REALMS_BUILD_GAME)
     return()
 endif()
 
 include(Shaders)
 
 # --- Plataforma ----------------------------------------------------------------
-add_library(reinos_platform STATIC
+add_library(realms_platform STATIC
     platform/window.cpp
     platform/audio.cpp)
-target_include_directories(reinos_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(reinos_platform PUBLIC SDL3::SDL3 reinos_profile reinos_audio)
-reinos_set_warnings(reinos_platform)
+target_include_directories(realms_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(realms_platform PUBLIC SDL3::SDL3 realms_profile realms_audio)
+realms_set_warnings(realms_platform)
 
 # --- Presentación con GPU ------------------------------------------------------
-add_library(reinos_render STATIC
+add_library(realms_render STATIC
     render/renderer.cpp)
-reinos_add_shaders(reinos_render
-    NAMESPACE reinos::render::shaders
+realms_add_shaders(realms_render
+    NAMESPACE realms::render::shaders
     SHADERS
         sprite_vert:render/shaders/sprite.vert.hlsl:vs
         sprite_frag:render/shaders/sprite.frag.hlsl:ps)
-target_link_libraries(reinos_render
-    PUBLIC reinos_render_core reinos_platform
+target_link_libraries(realms_render
+    PUBLIC realms_render_core realms_platform
     PRIVATE imgui::imgui spdlog::spdlog)
-reinos_set_warnings(reinos_render)
+realms_set_warnings(realms_render)
 
 # --- Ejecutable ----------------------------------------------------------------
-add_executable(reinos
+add_executable(realms
     game/main.cpp
     game/app.cpp)
-target_link_libraries(reinos PRIVATE reinos_game_core reinos_render reinos_platform imgui::imgui spdlog::spdlog)
-reinos_set_warnings(reinos)
+target_link_libraries(realms PRIVATE realms_game_core realms_render realms_platform imgui::imgui spdlog::spdlog)
+realms_set_warnings(realms)
 
 # data/ se copia junto al ejecutable: el binario encuentra sus datos sin depender
 # del directorio de trabajo.
-add_custom_command(TARGET reinos POST_BUILD
+add_custom_command(TARGET realms POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:reinos>/data
+            ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:realms>/data
     COMMENT "Copiando data/ junto al ejecutable")

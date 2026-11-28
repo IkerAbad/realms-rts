@@ -6,7 +6,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -192,4 +192,4 @@ void DiseaseSystem::hash_into(StateHasher& h, const entt::registry& registry) co
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

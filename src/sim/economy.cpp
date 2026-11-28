@@ -9,7 +9,7 @@
 #include "sim/state_hash.hpp"
 #include "sim/supply.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -1237,4 +1237,4 @@ void EconomySystem::hash_into(StateHasher& h, const entt::registry& registry) co
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

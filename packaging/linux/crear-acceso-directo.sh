@@ -4,14 +4,14 @@ set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$apps"
-cat > "$apps/reinos.desktop" <<EOF
+cat > "$apps/realms.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Reinos (nombre provisional)
+Name=Realms (nombre provisional)
 Comment=Estrategia en tiempo real con logística
-Exec="$dir/reinos"
+Exec="$dir/realms"
 Path=$dir
 Terminal=false
 Categories=Game;StrategyGame;
 EOF
-echo "Acceso directo creado en $apps/reinos.desktop"
+echo "Acceso directo creado en $apps/realms.desktop"

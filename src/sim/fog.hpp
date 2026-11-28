@@ -5,8 +5,8 @@
 
 #include <cstdint>
 
-namespace reinos::sim {
+namespace realms::sim {
 
 enum class Fog : std::uint8_t { Unexplored = 0, Explored = 1, Visible = 2 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

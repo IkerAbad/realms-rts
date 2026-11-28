@@ -7,7 +7,7 @@
 
 #include "game/config.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 struct LaunchOptions {
     std::filesystem::path data_dir;
@@ -71,4 +71,4 @@ int run_replay(const std::filesystem::path& path, std::int64_t max_frames);
 // Reproduce la repetición sin ventana y compara todos sus hashes. 0 si coinciden.
 int run_verify_replay(const std::filesystem::path& path);
 
-}  // namespace reinos::game
+}  // namespace realms::game

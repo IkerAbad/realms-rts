@@ -44,7 +44,7 @@
 #include "render/renderer.hpp"
 #include "sim/world.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -150,11 +150,11 @@ float fixed_to_float(sim::Fixed v) noexcept {
 }
 
 void print_usage() {
-    spdlog::info("Uso: reinos [--data <carpeta>] [--frames <N>] | [--headless --ticks <N> [--record <fichero>]]");
-    spdlog::info("     reinos --replay <fichero> [--frames <N>] | --verify-replay <fichero>");
-    spdlog::info("     reinos --load <partida.sav> [--frames <N>]  (F5 guarda durante la partida)");
-    spdlog::info("     reinos --headless --ticks <N> --host <puerto> [--players <N>] [--record <fichero>]");
-    spdlog::info("     reinos --headless --join <dirección>:<puerto> [--record <fichero>]");
+    spdlog::info("Uso: realms [--data <carpeta>] [--frames <N>] | [--headless --ticks <N> [--record <fichero>]]");
+    spdlog::info("     realms --replay <fichero> [--frames <N>] | --verify-replay <fichero>");
+    spdlog::info("     realms --load <partida.sav> [--frames <N>]  (F5 guarda durante la partida)");
+    spdlog::info("     realms --headless --ticks <N> --host <puerto> [--players <N>] [--record <fichero>]");
+    spdlog::info("     realms --headless --join <dirección>:<puerto> [--record <fichero>]");
     spdlog::info("     [--report-dir <carpeta>]  informes de errores (por omisión, informes/ junto al ejecutable)");
 }
 
@@ -518,7 +518,7 @@ public:
         std::uint64_t last_ns = platform::now_ns();
         std::int64_t frame = 0;
         for (; max_frames == 0 || frame < max_frames; ++frame) {
-            REINOS_PROFILE_FRAME();
+            REALMS_PROFILE_FRAME();
             if (!handle_events() || back_to_menu_) {
                 break;
             }
@@ -1212,7 +1212,7 @@ private:
         const StepPlan plan = clock_.advance(sim_ns);
         const auto start = SteadyClock::now();
         for (std::int32_t i = 0; i < plan.ticks; ++i) {
-            REINOS_PROFILE_ZONE_NAMED("sim_tick");
+            REALMS_PROFILE_ZONE_NAMED("sim_tick");
             if (player_ && player_->finished(*world_)) {
                 break;
             }
@@ -1914,7 +1914,7 @@ private:
         const auto path = save_game_path(data_);
         if (auto ok = save_replay(path, recorder_->finish(*world_)); !ok) {
             spdlog::error("No se pudo guardar: {}", ok.error());
-            notice_ = T("No se pudo guardar (detalles en reinos.log)");
+            notice_ = T("No se pudo guardar (detalles en realms.log)");
         } else {
             spdlog::info("Partida guardada en {}", path.string());
             notice_ = TF("Partida guardada: {}", path.filename().string());
@@ -2822,7 +2822,7 @@ private:
         std::ofstream out(path, std::ios::binary);
         out << scenario_doc_toml(*editor_, data_);
         if (!out) {
-            return T("No se pudo guardar (detalles en reinos.log)");
+            return T("No se pudo guardar (detalles en realms.log)");
         }
         spdlog::info("Escenario guardado en {}", path.string());
         return TF("Guardado: {}", path.filename().string());
@@ -4175,4 +4175,4 @@ int run_replay(const std::filesystem::path& path, std::int64_t max_frames) {
     return run_windowed(*data, max_frames, &*replay);
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

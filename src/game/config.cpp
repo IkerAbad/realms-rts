@@ -11,7 +11,7 @@
 
 #include <toml++/toml.hpp>
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -2146,4 +2146,4 @@ std::expected<GameData, std::string> load_game_data(const std::filesystem::path&
     return parse_game_data(std::move(*files));
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

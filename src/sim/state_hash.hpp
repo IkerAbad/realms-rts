@@ -10,7 +10,7 @@
 
 #include "sim/fixed.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher {
 public:
@@ -40,4 +40,4 @@ private:
     std::uint64_t hash_ = kOffsetBasis;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

@@ -1,6 +1,6 @@
 #include "game/wire.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -78,4 +78,4 @@ bool read_command(ByteReader& r, sim::Command& c) {
     return r.ok();
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

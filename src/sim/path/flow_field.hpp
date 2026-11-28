@@ -14,7 +14,7 @@
 
 #include "sim/path/grid.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class FlowField {
 public:
@@ -37,4 +37,4 @@ private:
     std::size_t reached_ = 0;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

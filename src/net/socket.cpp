@@ -29,7 +29,7 @@
 #include <cstring>
 #endif
 
-namespace reinos::net {
+namespace realms::net {
 
 namespace {
 
@@ -351,4 +351,4 @@ void wait(std::span<const Socket::Handle> read, std::span<const Socket::Handle> 
     sys_poll(fds.data(), fds.size(), timeout_ms);
 }
 
-}  // namespace reinos::net
+}  // namespace realms::net

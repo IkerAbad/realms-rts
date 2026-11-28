@@ -12,7 +12,7 @@
 #include "sim/garrison.hpp"
 #include "sim/state_hash.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -901,4 +901,4 @@ void CombatSystem::hash_into(StateHasher& h, const entt::registry& registry) con
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

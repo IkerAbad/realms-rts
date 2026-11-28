@@ -21,7 +21,7 @@
 #include "sim/tile_map.hpp"
 #include "sim/units.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher;
 
@@ -380,4 +380,4 @@ private:
     EconomyTickStats stats_;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

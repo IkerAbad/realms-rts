@@ -10,7 +10,7 @@
 
 #include "game/i18n.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 // Texto como cadena básica de TOML.
 [[nodiscard]] inline std::string toml_quote(std::string_view text) {
@@ -70,4 +70,4 @@ namespace reinos::game {
     return out + " }";
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

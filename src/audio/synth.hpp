@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace reinos::audio {
+namespace realms::audio {
 
 enum class Wave : std::uint8_t { Sine, Triangle, Square, Saw, Noise };
 
@@ -71,4 +71,4 @@ struct MusicPiece {
 // Una vuelta entera de la pieza (pensada para repetirse sin corte).
 [[nodiscard]] std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate);
 
-}  // namespace reinos::audio
+}  // namespace realms::audio

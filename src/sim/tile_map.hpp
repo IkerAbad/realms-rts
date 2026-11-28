@@ -12,7 +12,7 @@
 #include <span>
 #include <vector>
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher;
 
@@ -64,4 +64,4 @@ private:
     std::uint32_t revision_ = 0;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

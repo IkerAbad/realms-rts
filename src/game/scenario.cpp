@@ -9,7 +9,7 @@
 
 #include "game/localized_toml.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -747,4 +747,4 @@ bool erase_at(sim::ScenarioParams& s, sim::TileCoord tile, const GameData& data)
     return false;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

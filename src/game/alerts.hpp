@@ -12,7 +12,7 @@
 #include "game/config.hpp"
 #include "sim/world.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 enum class AlertKind : std::uint8_t { UnderAttack, Fire, Hunger, NoFood, UnitReady, Rout, Sickness, Count };
 
@@ -45,4 +45,4 @@ private:
     std::vector<Alert> recent_;
 };
 
-}  // namespace reinos::game
+}  // namespace realms::game

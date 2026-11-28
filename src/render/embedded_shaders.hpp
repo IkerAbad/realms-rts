@@ -7,11 +7,11 @@
 #include <cstdint>
 #include <span>
 
-namespace reinos::render::shaders {
+namespace realms::render::shaders {
 
 std::span<const std::uint8_t> sprite_vert_spirv();
 std::span<const std::uint8_t> sprite_vert_dxil();
 std::span<const std::uint8_t> sprite_frag_spirv();
 std::span<const std::uint8_t> sprite_frag_dxil();
 
-}  // namespace reinos::render::shaders
+}  // namespace realms::render::shaders

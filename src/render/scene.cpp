@@ -7,7 +7,7 @@
 
 #include "sim/fog.hpp"
 
-namespace reinos::render {
+namespace realms::render {
 
 namespace {
 
@@ -424,4 +424,4 @@ SceneStats SceneBuilder::build(const Scene& scene, SpriteBatch& out) {
     return stats;
 }
 
-}  // namespace reinos::render
+}  // namespace realms::render

@@ -2,7 +2,7 @@
 
 #include "sim/fog.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -56,4 +56,4 @@ std::vector<MinimapDot> minimap_dots(const sim::Snapshot& snap, std::optional<si
     return dots;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

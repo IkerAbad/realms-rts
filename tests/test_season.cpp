@@ -14,12 +14,12 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using reinos::sim::Command;
-using reinos::sim::CommandType;
-using reinos::sim::SeasonParams;
-using reinos::sim::World;
-using reinos::sim::WorldParams;
-using namespace reinos::test;
+using realms::sim::Command;
+using realms::sim::CommandType;
+using realms::sim::SeasonParams;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using namespace realms::test;
 
 namespace {
 
@@ -41,13 +41,13 @@ SeasonParams seasons(std::uint8_t start) {
 
 WorldParams world_in(std::uint8_t season) {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{reinos::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.season = seasons(season);
     return p;
 }
 
-Command order(CommandType type, std::vector<std::uint32_t> units, std::uint32_t object = reinos::sim::kNoObject,
-              reinos::sim::TileCoord target = {}) {
+Command order(CommandType type, std::vector<std::uint32_t> units, std::uint32_t object = realms::sim::kNoObject,
+              realms::sim::TileCoord target = {}) {
     Command c;
     c.type = type;
     c.player = 0;
@@ -63,9 +63,9 @@ void run(World& w, std::int32_t ticks) {
     }
 }
 
-const reinos::game::GameData& game_data() {
-    static const reinos::game::GameData data = [] {
-        auto d = reinos::game::load_game_data(REINOS_DATA_DIR);
+const realms::game::GameData& game_data() {
+    static const realms::game::GameData data = [] {
+        auto d = realms::game::load_game_data(REALMS_DATA_DIR);
         REQUIRE_MESSAGE(d.has_value(), (d ? std::string() : d.error()));
         return std::move(*d);
     }();
@@ -76,30 +76,30 @@ const reinos::game::GameData& game_data() {
 
 TEST_CASE("Estación: fija por omisión; con season_ticks, primavera, verano, otoño, invierno y vuelta") {
     SeasonParams s = seasons(kSummer);
-    CHECK(reinos::sim::season_at(s, 0) == kSummer);
-    CHECK(reinos::sim::season_at(s, 1'000'000) == kSummer);  // season_ticks = 0: no cambia
+    CHECK(realms::sim::season_at(s, 0) == kSummer);
+    CHECK(realms::sim::season_at(s, 1'000'000) == kSummer);  // season_ticks = 0: no cambia
     s.start = kAutumn;
     s.season_ticks = 100;
-    CHECK(reinos::sim::season_at(s, 0) == kAutumn);
-    CHECK(reinos::sim::season_at(s, 99) == kAutumn);
-    CHECK(reinos::sim::season_at(s, 100) == kWinter);
-    CHECK(reinos::sim::season_at(s, 200) == kSpring);
-    CHECK(reinos::sim::season_at(s, 300) == kSummer);
-    CHECK(reinos::sim::season_at(s, 400) == kAutumn);
-    CHECK(reinos::sim::season_effects(s, 150).march_percent == 75);
+    CHECK(realms::sim::season_at(s, 0) == kAutumn);
+    CHECK(realms::sim::season_at(s, 99) == kAutumn);
+    CHECK(realms::sim::season_at(s, 100) == kWinter);
+    CHECK(realms::sim::season_at(s, 200) == kSpring);
+    CHECK(realms::sim::season_at(s, 300) == kSummer);
+    CHECK(realms::sim::season_at(s, 400) == kAutumn);
+    CHECK(realms::sim::season_effects(s, 150).march_percent == 75);
 }
 
 TEST_CASE("Estación: en invierno se marcha al 75 % de lo que se marcha en verano") {
     const auto marched = [](std::uint8_t season) {
         World world(world_in(season));
         const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
-        world.issue(order(CommandType::Move, {soldier}, reinos::sim::kNoObject, {140, 100}));
+        world.issue(order(CommandType::Move, {soldier}, realms::sim::kNoObject, {140, 100}));
         run(world, 100);
         CHECK(world.season() == season);
-        reinos::sim::Snapshot s;
+        realms::sim::Snapshot s;
         world.write_snapshot(s);
         CHECK(s.season == season);
-        return (s.entities.front().pos.x - reinos::sim::Fixed::from_int(100)).raw();
+        return (s.entities.front().pos.x - realms::sim::Fixed::from_int(100)).raw();
     };
     const std::int64_t summer = marched(kSummer);
     const std::int64_t winter = marched(kWinter);
@@ -119,7 +119,7 @@ TEST_CASE("Estación: la granja no da nada en invierno, la mitad en primavera y 
         const auto villager = world.spawn_unit(0, kVillager, {98, 98});
         world.issue(order(CommandType::Gather, {villager}, *farm));
         run(world, 1000);
-        reinos::sim::Snapshot s;
+        realms::sim::Snapshot s;
         world.write_snapshot(s);
         return s.entities.front().carried;
     };
@@ -141,7 +141,7 @@ TEST_CASE("Estación: los recursos naturales se recogen igual en cualquier estac
         const auto villager = world.spawn_unit(0, kVillager, {100, 100});
         world.issue(order(CommandType::Gather, {villager}, mine));
         run(world, 1000);
-        reinos::sim::Snapshot s;
+        realms::sim::Snapshot s;
         world.write_snapshot(s);
         return s.entities.front().carried;
     };
@@ -170,7 +170,7 @@ TEST_CASE("Estación: con frío se come más y el bosque da menos forraje") {
             world.step();
             foraged += world.supply().last_stats().foraged;
         }
-        return world.registry().get<reinos::sim::Supply>(static_cast<entt::entity>(soldier)).rations;
+        return world.registry().get<realms::sim::Supply>(static_cast<entt::entity>(soldier)).rations;
     };
     std::int32_t summer_forage = 0;
     std::int32_t winter_forage = 0;
@@ -199,10 +199,10 @@ TEST_CASE("Estación: data/ trae las cuatro, empieza en verano y la eligen el me
            summer.ration_percent == 100));
     CHECK(s.seasons[kWinter].farm_percent == 0);
 
-    reinos::game::MatchSettings settings;
+    realms::game::MatchSettings settings;
     settings.rival = "normal";
     settings.season = "otono";
-    const auto autumn = reinos::game::with_match_settings(d, settings);
+    const auto autumn = realms::game::with_match_settings(d, settings);
     REQUIRE_MESSAGE(autumn.has_value(), (autumn ? std::string() : autumn.error()));
     CHECK(autumn->engine.world.season.start == kAutumn);
 
@@ -224,23 +224,23 @@ player = 1
 type = "casa"
 at = [26, 26]
 )";
-    const auto doc = reinos::game::parse_scenario_doc(scenario, d);
+    const auto doc = realms::game::parse_scenario_doc(scenario, d);
     REQUIRE_MESSAGE(doc.has_value(), (doc ? std::string() : doc.error()));
     CHECK(doc->season == "invierno");
     // El del escenario manda sobre el del menú, y va y vuelve por el formato.
-    const auto winter = reinos::game::with_scenario(d, *doc, settings);
+    const auto winter = realms::game::with_scenario(d, *doc, settings);
     REQUIRE_MESSAGE(winter.has_value(), (winter ? std::string() : winter.error()));
     CHECK(winter->engine.world.season.start == kWinter);
-    CHECK(reinos::game::scenario_doc_toml(*doc, d).find("season = \"invierno\"") != std::string::npos);
+    CHECK(realms::game::scenario_doc_toml(*doc, d).find("season = \"invierno\"") != std::string::npos);
 
     // Una estación que no existe: error claro, en el escenario y en el menú.
     std::string bad = scenario;
     bad.replace(bad.find("invierno"), 8, "monzon");
-    const auto wrong = reinos::game::parse_scenario_doc(bad, d);
+    const auto wrong = realms::game::parse_scenario_doc(bad, d);
     REQUIRE_FALSE(wrong.has_value());
     CHECK(wrong.error().find("monzon") != std::string::npos);
     settings.season = "monzon";
-    const auto wrong_menu = reinos::game::with_match_settings(d, settings);
+    const auto wrong_menu = realms::game::with_match_settings(d, settings);
     REQUIRE_FALSE(wrong_menu.has_value());
     CHECK(wrong_menu.error().find("monzon") != std::string::npos);
 }

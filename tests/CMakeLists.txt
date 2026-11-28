@@ -1,6 +1,6 @@
 find_package(doctest CONFIG REQUIRED)
 
-add_executable(reinos_tests
+add_executable(realms_tests
     test_main.cpp
     test_ai.cpp
     test_ai_modules.cpp
@@ -43,28 +43,28 @@ add_executable(reinos_tests
     test_disease.cpp
     test_selection.cpp
     test_sim_regression.cpp)
-target_link_libraries(reinos_tests PRIVATE reinos_game_core reinos_render_core reinos_sim doctest::doctest)
-target_compile_definitions(reinos_tests PRIVATE REINOS_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
-                                            REINOS_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src")
-reinos_set_warnings(reinos_tests)
+target_link_libraries(realms_tests PRIVATE realms_game_core realms_render_core realms_sim doctest::doctest)
+target_compile_definitions(realms_tests PRIVATE REALMS_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
+                                            REALMS_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src")
+realms_set_warnings(realms_tests)
 
-add_test(NAME unit COMMAND reinos_tests)
+add_test(NAME unit COMMAND realms_tests)
 
 # Regla dura: src/sim/ sin coma flotante, sin reloj real, sin E/S, sin SDL.
 add_test(NAME sim_purity
     COMMAND ${CMAKE_COMMAND} -DSIM_DIR=${PROJECT_SOURCE_DIR}/src/sim
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckSimPurity.cmake)
 
-# Las dos últimas necesitan el ejecutable con ventana (REINOS_BUILD_GAME).
-if(NOT REINOS_BUILD_GAME)
+# Las dos últimas necesitan el ejecutable con ventana (REALMS_BUILD_GAME).
+if(NOT REALMS_BUILD_GAME)
     return()
 endif()
 
 # Humo: el ejecutable arranca, lee data/ y simula un minuto de juego sin ventana.
-add_test(NAME headless_smoke COMMAND reinos --headless --ticks 1200)
+add_test(NAME headless_smoke COMMAND realms --headless --ticks 1200)
 
 # Informe de errores (G3): una caída provocada deja repetición, registro e informe.
 add_test(NAME crash_report
-    COMMAND ${CMAKE_COMMAND} -DREINOS=$<TARGET_FILE:reinos> -DDATA=${PROJECT_SOURCE_DIR}/data
+    COMMAND ${CMAKE_COMMAND} -DREALMS=$<TARGET_FILE:realms> -DDATA=${PROJECT_SOURCE_DIR}/data
             -DREPORT_DIR=${CMAKE_CURRENT_BINARY_DIR}/informes_prueba
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckCrashReport.cmake)

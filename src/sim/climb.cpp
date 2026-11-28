@@ -5,7 +5,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -144,4 +144,4 @@ void ClimbSystem::hash_into(StateHasher& h, const entt::registry& registry) cons
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

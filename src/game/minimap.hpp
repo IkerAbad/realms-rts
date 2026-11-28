@@ -11,7 +11,7 @@
 #include "render/view_params.hpp"
 #include "sim/world.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 struct MinimapDot {
     sim::TileCoord origin;
@@ -25,4 +25,4 @@ struct MinimapDot {
                                                    const std::vector<render::Rgba>& player_colors,
                                                    const std::vector<render::Rgba>& node_colors);
 
-}  // namespace reinos::game
+}  // namespace realms::game

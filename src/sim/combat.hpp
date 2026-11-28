@@ -25,7 +25,7 @@
 #include "sim/units.hpp"
 #include "sim/vision.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher;
 
@@ -241,4 +241,4 @@ private:
     CombatTickStats stats_;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim
