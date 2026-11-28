@@ -28,31 +28,31 @@ elevation_levels = 8
 # Bandas de elevación del generador, de 0 a 65536, en orden creciente. Cada casilla
 # recibe el terreno de la primera banda cuyo max_elevation supera su elevación.
 [[map.bands]]
-terrain = "agua_profunda"
+terrain = "deep_water"
 max_elevation = 18000
 
 [[map.bands]]
-terrain = "agua"
+terrain = "water"
 max_elevation = 24000
 
 [[map.bands]]
-terrain = "arena"
+terrain = "sand"
 max_elevation = 26500
 
 [[map.bands]]
-terrain = "pradera"
+terrain = "grassland"
 max_elevation = 40000
 
 [[map.bands]]
-terrain = "bosque"
+terrain = "forest"
 max_elevation = 47000
 
 [[map.bands]]
-terrain = "colinas"
+terrain = "hills"
 max_elevation = 53000
 
 [[map.bands]]
-terrain = "roca"
+terrain = "rock"
 max_elevation = 65536
 
 # Ríos (F3): de un borde al opuesto, con meandros (en cada paso, un 35 % de probabilidad
@@ -67,10 +67,10 @@ ford_length_tiles = 5
 meander_percent = 35
 clearance_tiles = 40
 bed_level = 0
-water = "agua"
-ford = "vado"
+water = "water"
+ford = "ford"
 # Orillas de cada vado despejadas (sin bosque) 3 casillas a cada lado.
-landing = "pradera"
+landing = "grassland"
 landing_tiles = 3
 
 # Tipos de mapa que se eligen en el menú. Cada uno cambia solo lo que dice.
@@ -79,11 +79,11 @@ name = "Continental"
 rivers = 0
 
 [[map.preset]]
-name = "Ríos"
+name = "Rivers"
 rivers = 2
 
 [[map.preset]]
-name = "Gran río"
+name = "Great river"
 rivers = 1
 river_width_tiles = 7
 fords = 3
@@ -93,48 +93,48 @@ fords = 3
 # midió que en los mapas normales gana a menudo el mismo lado juegue quien juegue, pero
 # también en los reflejados: lo decide sobre todo el caos de la partida, no el mapa.
 [[map.preset]]
-name = "Espejo"
+name = "Mirror"
 rivers = 0
 mirror = true
 
 # Jugadores, en orden de PlayerId. start: centro deseado del edificio inicial (se
 # busca el sitio válido más cercano). color: RGB del dueño en marcadores y edificios.
-# controller: "humano" (el jugador local es el 0), "ia" o "libre" (un puesto que solo
+# controller: "human" (el jugador local es el 0), "ai" o "open" (un puesto que solo
 # se ocupa en las partidas en red de más de dos; los libres van al final).
 [[player]]
 start = [72, 72]
 color = [70, 130, 235]
-controller = "humano"
+controller = "human"
 
 [[player]]
 start = [184, 184]
 color = [225, 70, 60]
-controller = "ia"
+controller = "ai"
 ai_profile = "normal"
 
 [[player]]
 start = [184, 72]
 color = [235, 200, 60]
-controller = "libre"
+controller = "open"
 
 [[player]]
 start = [72, 184]
 color = [90, 190, 110]
-controller = "libre"
+controller = "open"
 
 [demo]
 # Unidades sueltas de prueba (las usan el banco y las pruebas de movimiento): count
 # unidades del tipo indicado, del jugador indicado, en casillas transitables de un
 # cuadrado centrado en el mapa. En la partida normal, ninguna.
 seed = 20260924
-unit = "leva"
+unit = "levy"
 player = 0
 count = 0
 area_tiles = 32
 
 [economy]
 # Ticks por unidad recogida (20 ticks = 1 s): 55 ticks = 0,36 madera/s por aldeano.
-gather_ticks = { comida = 50, madera = 55, piedra = 70, oro = 65, hierro = 70 }
+gather_ticks = { food = 50, wood = 55, stone = 70, gold = 65, iron = 70 }
 # Un aldeano trabaja sobre un objeto si el borde de su disco está a menos de 0,8
 # casillas del borde de la huella. Con radio 0,25, el centro puede estar a 1,05: basta
 # con llegar a cualquier casilla vecina, también en diagonal (0,71 desde su centro),
@@ -157,12 +157,12 @@ repair_cost_percent = 50
 # Escombros: lo derribado por asedio o desmontado deja en su solar el 50 % del coste
 # de su material (piedra o madera), para recoger y transportar. Lo quemado, nada.
 salvage_percent = 50
-rubble_stone = "escombros_piedra"
-rubble_wood = "escombros_madera"
+rubble_stone = "stone_rubble"
+rubble_wood = "wood_rubble"
 # Brecha (F4): lo derribado de un muro o una puerta no cierra el paso; se asalta por
 # encima de los escombros, que se pueden seguir recogiendo.
-breach_stone = "brecha_piedra"
-breach_wood = "brecha_madera"
+breach_stone = "stone_breach"
+breach_wood = "wood_breach"
 
 [fire]
 # Intensidad de 0 a 1000. Por debajo de 200 un fuego mengua 2 por tick y se apaga
@@ -195,13 +195,13 @@ extinguish_reach_milli_tiles = 800
 # una ración (1 de comida) y un haz de munición (coste en units.toml).
 resupply_radius_tiles = 4
 resupply_interval_ticks = 20
-ration_cost = { comida = 1 }
+ration_cost = { food = 1 }
 # Hambre (sin raciones): ataque al 60 %, los aldeanos trabajan a la mitad. Tras 1 min
 # de hambre las tropas pierden 1 de vida cada 3 s hasta morir; los aldeanos, no.
 # Convoyes: la carga de una acémila o carreta es 70 % comida, 20 % madera y 10 %
 # hierro (raciones y munición); cargar o descargar lleva 3 s; basta con estar a 0,8
 # casillas del borde del edificio.
-convoy_mix = { comida = 70, madera = 20, hierro = 10 }
+convoy_mix = { food = 70, wood = 20, iron = 10 }
 load_ticks = 60
 convoy_reach_milli_tiles = 800
 # Forrajeo y saqueo (C2): la tropa parada, sin pelear y sin fuente propia cerca vive del
@@ -272,7 +272,7 @@ enter_reach_milli_tiles = 800
 [climb]
 # Escalas de asedio (B4). Cada escalador lleva su escala, de 15 de madera, pagada al dar
 # la orden. Tarda 5 s en subir y, en lo alto, sin cubrirse, recibe un 50 % más de daño.
-ladder_cost = { madera = 15 }
+ladder_cost = { wood = 15 }
 climb_ticks = 100
 reach_milli_tiles = 800
 exposed_percent = 150
@@ -292,7 +292,7 @@ enabled = true
 min_members = 4
 cohesion_milli_tiles = 3000
 spacing_milli_tiles = 1000
-cavalry_class = "caballeria"
+cavalry_class = "cavalry"
 
 [formation.line]
 speed_percent = 90
@@ -329,9 +329,9 @@ check_every_ticks = 10
 # estación de campaña y va al 100 % en todo: con él, el juego es el de siempre.
 # Un día de juego dura 18 min ([vision]), así que una partida cubre dos o tres días: la
 # estación no cambia en la partida (season_ticks = 0) y la fija el escenario (season =
-# "invierno") o el menú. Con season_ticks > 0 cambiaría cada tantos ticks, en el orden
+# "winter") o el menú. Con season_ticks > 0 cambiaría cada tantos ticks, en el orden
 # de la lista.
-start = "verano"
+start = "summer"
 season_ticks = 0
 
 # Por estación, en %: farm_percent, ritmo de la cosecha en las granjas (0: no hay nada
@@ -340,14 +340,14 @@ season_ticks = 0
 # la tropa (125: un 25 % más). Valores de diseño propios, a ajustar jugando.
 [[season.kind]]
 # Lo sembrado aún no se cosecha y el bosque da poco; lluvias de primavera.
-name = "primavera"
+name = "spring"
 farm_percent = 50
 forage_percent = 75
 march_percent = 90
 ration_percent = 100
 
 [[season.kind]]
-name = "verano"
+name = "summer"
 farm_percent = 100
 forage_percent = 100
 march_percent = 100
@@ -355,7 +355,7 @@ ration_percent = 100
 
 [[season.kind]]
 # La cosecha: granjas a pleno y rastrojos que alimentan; lluvias de otoño.
-name = "otono"
+name = "autumn"
 farm_percent = 125
 forage_percent = 125
 march_percent = 90
@@ -363,7 +363,7 @@ ration_percent = 100
 
 [[season.kind]]
 # Nada que cosechar, poco que forrajear, caminos de barro o nieve y frío que da hambre.
-name = "invierno"
+name = "winter"
 farm_percent = 0
 forage_percent = 25
 march_percent = 75
@@ -378,7 +378,7 @@ ration_percent = 125
 # dyeing and exporting centers»: Wikipedia, «Champagne fairs»).
 enabled = true
 lot = 100
-base_price = { comida = 50, madera = 50, piedra = 70, hierro = 90 }
+base_price = { food = 50, wood = 50, stone = 70, iron = 90 }
 price_step = 3
 min_price = 10
 max_price = 400
@@ -540,7 +540,7 @@ hero_names = ["Brunilda", "Rodrigo el Tenaz", "Urraca", "Sancho Barbanegra", "El
 # quien me ataca (autopreservación), luego lo armado que puede herir a la tropa, los
 # ingenios de asedio, el bagaje y los aldeanos; dentro de cada clase, el más cercano.
 # Valen: me_ataca, armada, asedio, bagaje, aldeano, otra.
-target_priority = ["me_ataca", "armada", "asedio", "bagaje", "aldeano", "otra"]
+target_priority = ["attacking_me", "armed", "siege", "baggage", "villager", "other"]
 
 [ai]
 # La IA juega con las mismas reglas, costes e información que un humano (sin trampas).
@@ -550,27 +550,27 @@ think_interval_ticks = 20
 # decisión (1 s): la mitad en algo más de un minuto, como un jugador que estima.
 enemy_memory_decay_permille = 10
 # Tipos que usa (dependerán de la civilización, no de la dificultad).
-worker = "aldeano"
-house = "casa"
-barracks = "cuartel"
-farm = "granja"
+worker = "villager"
+house = "house"
+barracks = "barracks"
+farm = "farm"
 # Taller de asedio (módulo taller).
-workshop = "taller_asedio"
+workshop = "siege_workshop"
 # Logística (módulo logistica): campamento de campaña y bagaje de los convoyes.
-camp = "campamento"
-carrier = "acemila"
+camp = "field_camp"
+carrier = "pack_mule"
 # Ingenio de asedio que se monta en el campamento ("" = ninguno).
-siege_engine = "trabuquete"
+siege_engine = "trebuchet"
 # Sanidad (módulo sanidad): el puesto médico que levanta y el cirujano que forma.
-medical_post = "hospital_campana"
-surgeon = "cirujano"
+medical_post = "field_hospital"
+surgeon = "surgeon"
 # Torres (módulo torres).
-tower = "torre_madera"
+tower = "wooden_tower"
 # Herrería (módulo herreria).
-forge = "herreria"
+forge = "blacksmith"
 # Mercado (módulo mercado).
-market = "mercado"
-dropoff = { comida = "molino", madera = "aserradero", piedra = "campamento_minero", oro = "campamento_minero", hierro = "campamento_minero" }
+market = "market"
+dropoff = { food = "mill", wood = "lumber_camp", stone = "mining_camp", gold = "mining_camp", iron = "mining_camp" }
 
 # Perfiles: cada jugador de la IA elige uno con ai_profile en [[player]]. La
 # dificultad sale de qué módulos usa y de sus umbrales, nunca de ventajas económicas.
@@ -578,11 +578,11 @@ dropoff = { comida = "molino", madera = "aserradero", piedra = "campamento_miner
 # recoleccion, ejercito, ataque, ejercito_contra, ataque_fuerza, concentrar, taller,
 # apagar, incendiar, abastecer, logistica, explorar. Se ejecutan en el orden de la lista.
 [[ai.profile]]
-name = "facil"
-behaviors = ["defensa", "explorar", "abastecer", "aldeanos", "casas", "cuartel", "granjas", "almacenes", "obras", "recoleccion", "ejercito", "ataque"]
+name = "easy"
+behaviors = ["defence", "explore", "supply", "villagers", "houses", "barracks", "farms", "storehouses", "construction", "gathering", "army", "attack"]
 villager_target = 25
 # Reparto deseado de los aldeanos que recogen (suma 100).
-gather_percent = { comida = 35, madera = 30, oro = 15, piedra = 5, hierro = 15 }
+gather_percent = { food = 35, wood = 30, gold = 15, stone = 5, iron = 15 }
 # Casa nueva cuando le quedan 3 plazas o menos de población.
 house_margin = 3
 barracks_at_villagers = 10
@@ -656,7 +656,7 @@ siege_front_tiles = 0
 scouts = 1
 explore_step_tiles = 12
 fog_guard_army = 0
-army = ["leva", "hombre_armas", "arquero"]
+army = ["levy", "man_at_arms", "archer"]
 
 # Perfil por defecto: mismos costes y reglas, mejores decisiones. Ejército según el
 # rival, ataque cuando su fuerza supera a la enemiga (y retirada si pierde la
@@ -672,12 +672,12 @@ army = ["leva", "hombre_armas", "arquero"]
 # Normal: economía, ejército según el rival, ataque por fuerza y fuego concentrado.
 [[ai.profile]]
 name = "normal"
-behaviors = ["defensa", "explorar", "abastecer", "aldeanos", "casas", "cuartel", "granjas", "almacenes", "obras", "recoleccion", "ejercito_contra", "ataque_fuerza", "concentrar"]
+behaviors = ["defence", "explore", "supply", "villagers", "houses", "barracks", "farms", "storehouses", "construction", "gathering", "counter_army", "attack_in_force", "concentrate"]
 villager_target = 30
 # D4 (con caminos por terreno): la comida hace los niveles. Aldeanos y raciones salen
 # de ella; los niveles de abajo recogen menos (30, 40, 45). Más de 45 ya no ayuda: el
 # experto a 50 perdía con el difícil a 45 (17 de 40).
-gather_percent = { comida = 30, madera = 50, oro = 5, piedra = 0, hierro = 15 }
+gather_percent = { food = 30, wood = 50, gold = 5, stone = 0, iron = 15 }
 house_margin = 5
 barracks_at_villagers = 8
 dropoff_distance_tiles = 12
@@ -707,7 +707,7 @@ engage_radius_tiles = 8
 extinguishers_per_fire = 3
 # Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
 army_min_villagers = 20
-raid_unit = "jinete"
+raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
 # Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
@@ -763,15 +763,15 @@ scouts = 1
 explore_step_tiles = 12
 # Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
 fog_guard_army = 6
-army = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero", "ariete", "zapador"]
+army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
 # Difícil: como el normal, y además emboscadas, formaciones según la situación,
 # retirada por moral, incendios, taller y asalto de recintos, sanidad y convoyes.
 [[ai.profile]]
-name = "dificil"
-behaviors = ["defensa", "emboscada", "tactica", "explorar", "apagar", "concentrar", "abastecer", "ataque_fuerza", "incendiar", "aldeanos", "casas", "cuartel", "taller", "granjas", "almacenes", "obras", "recoleccion", "ejercito_contra", "asalto", "sanidad", "logistica"]
+name = "hard"
+behaviors = ["defence", "ambush", "tactics", "explore", "extinguish", "concentrate", "supply", "attack_in_force", "set_fire", "villagers", "houses", "barracks", "workshop", "farms", "storehouses", "construction", "gathering", "counter_army", "assault", "medical", "logistics"]
 villager_target = 30
-gather_percent = { comida = 40, madera = 45, oro = 5, piedra = 0, hierro = 10 }
+gather_percent = { food = 40, wood = 45, gold = 5, stone = 0, iron = 10 }
 house_margin = 5
 barracks_at_villagers = 8
 dropoff_distance_tiles = 12
@@ -801,7 +801,7 @@ engage_radius_tiles = 8
 extinguishers_per_fire = 3
 # Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
 army_min_villagers = 20
-raid_unit = "jinete"
+raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
 # Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
@@ -857,17 +857,17 @@ scouts = 1
 explore_step_tiles = 12
 # Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
 fog_guard_army = 6
-army = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero", "ariete", "zapador"]
+army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
 # Experto: como el difícil, con herrería; y más paciente: ataca con 10 tropas o más y
 # el 150 % de la fuerza enemiga.
 [[ai.profile]]
-name = "experto"
-behaviors = ["defensa", "emboscada", "tactica", "explorar", "apagar", "concentrar", "abastecer", "ataque_fuerza", "incendiar", "aldeanos", "casas", "cuartel", "taller", "granjas", "almacenes", "obras", "recoleccion", "ejercito_contra", "asalto", "sanidad", "herreria", "logistica"]
+name = "expert"
+behaviors = ["defence", "ambush", "tactics", "explore", "extinguish", "concentrate", "supply", "attack_in_force", "set_fire", "villagers", "houses", "barracks", "workshop", "farms", "storehouses", "construction", "gathering", "counter_army", "assault", "medical", "blacksmith", "logistics"]
 villager_target = 30
 # D4: la comida más alta de la escalera (45; con 50 rinde menos). Medido con 40
 # partidas: gana al difícil 27 (67 %), 7 mapas desde los dos lados y él ninguno.
-gather_percent = { comida = 45, madera = 40, oro = 5, piedra = 0, hierro = 10 }
+gather_percent = { food = 45, wood = 40, gold = 5, stone = 0, iron = 10 }
 house_margin = 5
 barracks_at_villagers = 8
 dropoff_distance_tiles = 12
@@ -897,7 +897,7 @@ engage_radius_tiles = 8
 extinguishers_per_fire = 3
 # Hasta 20 aldeanos solo entrena tropas si su ejército es más débil que el enemigo.
 army_min_villagers = 20
-raid_unit = "jinete"
+raid_unit = "rider"
 raid_group = 3
 raid_safe_radius_tiles = 10
 # Saqueo (C2): con hambre y sin fuente propia más cerca, saquea una granja enemiga si
@@ -953,7 +953,7 @@ scouts = 1
 explore_step_tiles = 12
 # Con niebla, al menos 6 tropas de guardia aunque no haya visto al enemigo.
 fog_guard_army = 6
-army = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero", "ariete", "zapador"]
+army = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight", "ram", "sapper"]
 
 
 # Guarnición (H1): solo se defiende. No recoge, no construye, no entrena ni ataca; su
@@ -961,11 +961,11 @@ army = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero", 
 # practicar contra un enemigo que no presiona. Los demás valores son los de «facil» y
 # no se usan (sus módulos no están en la lista).
 [[ai.profile]]
-name = "guarnicion"
-behaviors = ["defensa"]
+name = "garrison"
+behaviors = ["defence"]
 villager_target = 25
 # Reparto deseado de los aldeanos que recogen (suma 100).
-gather_percent = { comida = 35, madera = 30, oro = 15, piedra = 5, hierro = 15 }
+gather_percent = { food = 35, wood = 30, gold = 15, stone = 5, iron = 15 }
 # Casa nueva cuando le quedan 3 plazas o menos de población.
 house_margin = 3
 barracks_at_villagers = 10
@@ -1039,7 +1039,7 @@ siege_front_tiles = 0
 scouts = 1
 explore_step_tiles = 12
 fog_guard_army = 0
-army = ["leva", "hombre_armas", "arquero"]
+army = ["levy", "man_at_arms", "archer"]
 
 
 [setup]
@@ -1048,14 +1048,14 @@ seed = 20260924
 # tierra (evita empezar en un islote).
 start_search_radius_tiles = 48
 min_start_region_tiles = 4000
-start_building = "centro_urbano"
-start_unit = "aldeano"
+start_building = "town_centre"
+start_unit = "villager"
 start_units = 5
-start_stock = { comida = 200, madera = 200, piedra = 150, oro = 100 }
+start_stock = { food = 200, wood = 200, stone = 150, gold = 100 }
 # Bosques: un árbol en el 55 % de las casillas de bosque, salvo en un claro de 8
 # casillas alrededor de cada inicio.
-forest_terrain = "bosque"
-tree = "arbol"
+forest_terrain = "forest"
+tree = "tree"
 tree_density_permille = 550
 clear_radius_tiles = 8
 
@@ -1063,31 +1063,31 @@ clear_radius_tiles = 8
 # edificio inicial). El primero de cada grupo cae al azar en el anillo; el resto se
 # agrupa a su lado.
 [[setup.near_start]]
-node = "arbusto_bayas"
+node = "berry_bush"
 count = 6
 min_distance_tiles = 5
 max_distance_tiles = 8
 
 [[setup.near_start]]
-node = "mina_oro"
+node = "gold_mine"
 count = 1
 min_distance_tiles = 8
 max_distance_tiles = 12
 
 [[setup.near_start]]
-node = "mina_piedra"
+node = "stone_mine"
 count = 1
 min_distance_tiles = 8
 max_distance_tiles = 12
 
 [[setup.near_start]]
-node = "mina_hierro"
+node = "iron_mine"
 count = 1
 min_distance_tiles = 8
 max_distance_tiles = 12
 
 [[setup.near_start]]
-node = "arbol"
+node = "tree"
 count = 20
 min_distance_tiles = 9
 max_distance_tiles = 14
@@ -1156,7 +1156,7 @@ construction_shade_percent = 45
 ghost_valid_color = [120, 255, 140, 120]
 ghost_invalid_color = [255, 80, 80, 120]
 # Punto sobre un aldeano que lleva algo, según el recurso.
-resource_colors = { comida = [232, 96, 120, 255], madera = [150, 104, 60, 255], piedra = [200, 200, 205, 255], oro = [250, 212, 64, 255], hierro = [120, 132, 148, 255] }
+resource_colors = { food = [232, 96, 120, 255], wood = [150, 104, 60, 255], stone = [200, 200, 205, 255], gold = [250, 212, 64, 255], iron = [120, 132, 148, 255] }
 # Barras de vida (unidades heridas o seleccionadas, edificios dañados): 20x3 píxeles,
 # en rojo por debajo del 35 %.
 health_bar_width_px = 20

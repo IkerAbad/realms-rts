@@ -1,6 +1,6 @@
 # Opciones del jugador por omisión (F5). Formato en src/game/options.hpp. No son datos
 # de la partida: no van en las repeticiones ni por la red. Lo que cambia el jugador se
-# guarda en opciones.toml, junto al ejecutable.
+# guarda en options.toml, junto al ejecutable.
 language = "es"
 fullscreen = false
 width = 1600

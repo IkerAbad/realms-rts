@@ -71,7 +71,7 @@ constexpr int kMaxBrush = 8;
 constexpr std::string_view kScenarioDir = "escenarios";
 
 // Teclas en uso (F5), como códigos de SDL, en el orden de KeyAction. Hasta que se leen
-// las opciones del jugador, las de siempre (las mismas que data/opciones.toml).
+// las opciones del jugador, las de siempre (las mismas que data/options.toml).
 std::array<std::int32_t, kKeyActionCount>& key_codes() {
     static std::array<std::int32_t, kKeyActionCount> codes{
         SDL_SCANCODE_LEFT,  SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP,  SDL_SCANCODE_DOWN, SDL_SCANCODE_A,
@@ -1500,7 +1500,7 @@ private:
         const sim::MarketParams& mp = world_->market().params();
         ImGui::SeparatorText(TF("Mercado (lotes de {})", mp.lot).c_str());
         ImGui::TextDisabled("%s", T("Clic derecho con bagaje: caravana desde el mercado propio más cercano"));
-        static constexpr std::array<const char*, sim::kResourceCount> kNames{TK("comida"), TK("madera"), TK("piedra"), TK("oro"), TK("hierro")};
+        static constexpr std::array<const char*, sim::kResourceCount> kNames{TK("food"), TK("wood"), TK("stone"), TK("gold"), TK("iron")};
         for (std::size_t r = 0; r < sim::kResourceCount; ++r) {
             if (mp.base_price[r] <= 0) {
                 continue;
@@ -3568,15 +3568,15 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
             ImGui::SliderInt(T("Puestos"), &seats, std::max<int>(2, net.connected()), max_seats);
             for (int i = 0; i < seats; ++i) {
                 ImGui::BulletText(T("Puesto %d: %s"), i,
-                                  i < net.connected() ? T("humano") : TF("IA {}", N(settings.rival)).c_str());
+                                  i < net.connected() ? T("human") : TF("IA {}", N(settings.rival)).c_str());
             }
             ImGui::Text(T("Semilla %llu, mapa %s, niebla %s"), static_cast<unsigned long long>(settings.seed),
                         settings.map.empty() ? T("por defecto") : N(settings.map), settings.fog ? T("sí") : T("no"));
             ImGui::BeginDisabled(net.connected() < 2);
             if (ImGui::Button(T("Empezar"))) {
-                settings.seats.assign(static_cast<std::size_t>(seats), "ia");
+                settings.seats.assign(static_cast<std::size_t>(seats), "ai");
                 for (std::size_t i = 0; i < net.connected(); ++i) {
-                    settings.seats[i] = "humano";
+                    settings.seats[i] = "human";
                 }
                 auto data = with_match_settings(base, settings);
                 if (!data) {
@@ -3640,7 +3640,7 @@ int run_net_windowed(const GameData& base, const LaunchOptions& options) {
     settings.seed = base.engine.world.map.seed;
     settings.fog = base.engine.world.vision.enabled;
     settings.rival = base.engine.ai_profile_names.front();
-    settings.seats.assign(options.net_players, "humano");
+    settings.seats.assign(options.net_players, "human");
     const auto start = SteadyClock::now();
     while (session->state() == LockstepState::Lobby && elapsed_ms(start) < cfg.lobby_timeout_ms) {
         session->poll(base.engine.net.poll_wait_ms);
@@ -3992,7 +3992,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 return 0;
             case MenuChoice::Kind::Options:
                 if (!options) {
-                    continue;  // sin data/opciones.toml no hay de dónde partir (ya se avisó)
+                    continue;  // sin data/options.toml no hay de dónde partir (ya se avisó)
                 }
                 if (auto changed = run_options_menu(*display, base, *options, data_dir)) {
                     options = std::move(changed);

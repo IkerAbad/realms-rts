@@ -190,7 +190,7 @@ TEST_CASE("Estación: con frío se come más y el bosque da menos forraje") {
 
 TEST_CASE("Estación: data/ trae las cuatro, empieza en verano y la eligen el menú o el escenario") {
     const auto& d = game_data();
-    REQUIRE(d.engine.season_names == std::vector<std::string>{"primavera", "verano", "otono", "invierno"});
+    REQUIRE(d.engine.season_names == std::vector<std::string>{"spring", "summer", "autumn", "winter"});
     const SeasonParams& s = d.engine.world.season;
     CHECK(s.start == kSummer);
     CHECK(s.season_ticks == 0);
@@ -201,7 +201,7 @@ TEST_CASE("Estación: data/ trae las cuatro, empieza en verano y la eligen el me
 
     realms::game::MatchSettings settings;
     settings.rival = "normal";
-    settings.season = "otono";
+    settings.season = "autumn";
     const auto autumn = realms::game::with_match_settings(d, settings);
     REQUIRE_MESSAGE(autumn.has_value(), (autumn ? std::string() : autumn.error()));
     CHECK(autumn->engine.world.season.start == kAutumn);
@@ -211,36 +211,36 @@ name = "Invierno"
 players = 2
 width = 32
 height = 32
-base = "pradera"
-season = "invierno"
+base = "grassland"
+season = "winter"
 
 [[building]]
 player = 0
-type = "casa"
+type = "house"
 at = [3, 3]
 
 [[building]]
 player = 1
-type = "casa"
+type = "house"
 at = [26, 26]
 )";
     const auto doc = realms::game::parse_scenario_doc(scenario, d);
     REQUIRE_MESSAGE(doc.has_value(), (doc ? std::string() : doc.error()));
-    CHECK(doc->season == "invierno");
+    CHECK(doc->season == "winter");
     // El del escenario manda sobre el del menú, y va y vuelve por el formato.
     const auto winter = realms::game::with_scenario(d, *doc, settings);
     REQUIRE_MESSAGE(winter.has_value(), (winter ? std::string() : winter.error()));
     CHECK(winter->engine.world.season.start == kWinter);
-    CHECK(realms::game::scenario_doc_toml(*doc, d).find("season = \"invierno\"") != std::string::npos);
+    CHECK(realms::game::scenario_doc_toml(*doc, d).find("season = \"winter\"") != std::string::npos);
 
     // Una estación que no existe: error claro, en el escenario y en el menú.
     std::string bad = scenario;
-    bad.replace(bad.find("invierno"), 8, "monzon");
+    bad.replace(bad.find("winter"), 6, "monsoon");
     const auto wrong = realms::game::parse_scenario_doc(bad, d);
     REQUIRE_FALSE(wrong.has_value());
-    CHECK(wrong.error().find("monzon") != std::string::npos);
-    settings.season = "monzon";
+    CHECK(wrong.error().find("monsoon") != std::string::npos);
+    settings.season = "monsoon";
     const auto wrong_menu = realms::game::with_match_settings(d, settings);
     REQUIRE_FALSE(wrong_menu.has_value());
-    CHECK(wrong_menu.error().find("monzon") != std::string::npos);
+    CHECK(wrong_menu.error().find("monsoon") != std::string::npos);
 }

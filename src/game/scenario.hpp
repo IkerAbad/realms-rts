@@ -12,29 +12,29 @@
 //   height = 128
 //   terrain = ["abcc...", ...]    # una letra por casilla: a = terreno 0 de terrain.toml
 //   elevation = ["0012...", ...]  # un dígito por casilla: nivel de altura
-//   [[building]] player = 0, type = "centro_urbano", at = [x, y]   (origen)
-//   [[node]] type = "arbol", at = [x, y]                            (origen)
-//   [[unit]] player = 0, type = "aldeano", at = [x, y]              (casilla)
+//   [[building]] player = 0, type = "town_centre", at = [x, y]   (origen)
+//   [[node]] type = "tree", at = [x, y]                            (origen)
+//   [[unit]] player = 0, type = "villager", at = [x, y]              (casilla)
 //
 // Para escribir escenarios a mano (F4) también vale, en lugar de terrain y elevation:
 //
-//   base = "pradera"                  # terreno de todo el mapa
+//   base = "grassland"                  # terreno de todo el mapa
 //   base_level = 1                    # y su altura
 //   [[paint]] at = [x, y], radius = 3, to = [[x, y], ...]   # trazo de rombos
-//             terrain = "roca", raise = 1 | level = 2        # qué hace en cada rombo
-//   [[forest]] at = [x, y], radius = 9, density = 400, type = "arbol"   # (por mil)
+//             terrain = "rock", raise = 1 | level = 2        # qué hace en cada rombo
+//   [[forest]] at = [x, y], radius = 9, density = 400, type = "tree"   # (por mil)
 //   [[unit]] ... count = 12, cols = 4  # un bloque de unidades desde at, fila a fila
 //
 // y, en cualquier escenario:
 //
 //   briefing = "..."                  # lo que se cuenta antes de jugar
 //   objectives_in_order = true        # tutorial: la interfaz enseña los pasos de uno en uno
-//   season = "invierno"               # estación del escenario (H2, [[season.kind]])
-//   [[player]] stock = { comida = 300, madera = 200 }   # almacén inicial, por orden
-//   [[building]] ... store = { comida = 240 }           # campamento ya abastecido
-//   [[objective]] player = 0, kind = "destruir", text = "...", target = 1,
-//                 building = "torre_piedra" | unit = "caballero" | unit = "*",
-//                 zone = [x0, y0, x1, y1], count = 10, resource = "comida", seconds = 900
+//   season = "winter"               # estación del escenario (H2, [[season.kind]])
+//   [[player]] stock = { food = 300, wood = 200 }   # almacén inicial, por orden
+//   [[building]] ... store = { food = 240 }           # campamento ya abastecido
+//   [[objective]] player = 0, kind = "destroy", text = "...", target = 1,
+//                 building = "stone_tower" | unit = "knight" | unit = "*",
+//                 zone = [x0, y0, x1, y1], count = 10, resource = "food", seconds = 900
 //   kind: destruir, conservar, sobrevivir, llegar, reunir (tener en el almacén), derrotar,
 //         tener (unidades o edificios terminados) y recoger (lo recogido desde el principio)
 //         (sim/objectives.hpp)
@@ -62,7 +62,7 @@ struct ScenarioDoc {
     // objectives_in_order = true (un tutorial): la interfaz enseña los objetivos propios
     // de uno en uno, en el orden del fichero. Las reglas no cambian: se cumplen igual.
     bool objectives_in_order = false;
-    // season = "verano" (H2): la estación del escenario; manda sobre la del menú. Vacía: la
+    // season = "summer" (H2): la estación del escenario; manda sobre la del menú. Vacía: la
     // del menú o la de engine.toml.
     std::string season;
 };
@@ -79,7 +79,7 @@ struct ObjectivesView {
                                              std::span<const sim::ObjectiveStatus> status, sim::PlayerId local,
                                              bool in_order);
 
-// Nombre de un tipo de objetivo en los ficheros ("destruir"...).
+// Nombre de un tipo de objetivo en los ficheros ("destroy"...).
 [[nodiscard]] std::string_view objective_kind_key(sim::ObjectiveKind k) noexcept;
 
 [[nodiscard]] std::expected<ScenarioDoc, std::string> parse_scenario_doc(std::string_view text, const GameData& data,

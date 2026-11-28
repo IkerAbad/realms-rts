@@ -46,16 +46,16 @@ name = "Prueba"
 players = 2
 width = 32
 height = 32
-base = "pradera"
+base = "grassland"
 
 [[building]]
 player = 0
-type = "casa"
+type = "house"
 at = [3, 3]
 
 [[building]]
 player = 1
-type = "casa"
+type = "house"
 at = [26, 26]
 {})",
                                          extra);
@@ -115,7 +115,7 @@ std::string read_file(const std::filesystem::path& p) {
 constexpr std::string_view kKnights = R"(
 [[unit]]
 player = {}
-type = "caballero"
+type = "knight"
 at = [{}, {}]
 count = 6
 cols = 3
@@ -137,12 +137,12 @@ TEST_CASE("Objetivos: sobrevivir gana al cumplirse el plazo y el otro pierde") {
     realms::sim::World world(small_world(R"(
 [[objective]]
 player = 1
-kind = "sobrevivir"
+kind = "survive"
 seconds = 2
 
 [[objective]]
 player = 0
-kind = "destruir"
+kind = "destroy"
 target = 1
 )"));
     run_until_decided(world, 30);
@@ -159,10 +159,10 @@ TEST_CASE("Objetivos: destruir el edificio del rival da la victoria") {
     realms::sim::World world(small_world(std::format(kKnights, 0, 20, 20) + R"(
 [[objective]]
 player = 0
-kind = "destruir"
+kind = "destroy"
 text = "Derriba la casa"
 target = 1
-building = "casa"
+building = "house"
 )"));
     world.issue(order(CommandType::Attack, 0, units_of(world, 0), building_of(world, 1)));
     run_until_decided(world, 6000);
@@ -180,12 +180,12 @@ TEST_CASE("Objetivos: perder lo que hay que conservar es la derrota") {
     realms::sim::World world(small_world(std::format(kKnights, 1, 8, 8) + R"(
 [[objective]]
 player = 0
-kind = "conservar"
-building = "casa"
+kind = "keep"
+building = "house"
 
 [[objective]]
 player = 0
-kind = "sobrevivir"
+kind = "survive"
 seconds = 3600
 )"));
     world.issue(order(CommandType::Attack, 1, units_of(world, 1), building_of(world, 0)));
@@ -201,13 +201,13 @@ TEST_CASE("Objetivos: llegar a la zona con bastantes tropas") {
     realms::sim::World world(small_world(std::format(kKnights, 0, 4, 10) + R"(
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [4, 14]
 count = 6
 
 [[objective]]
 player = 0
-kind = "llegar"
+kind = "reach"
 count = 6
 zone = [16, 1, 30, 14]
 )"));
@@ -217,7 +217,7 @@ zone = [16, 1, 30, 14]
     realms::sim::Snapshot s;
     world.write_snapshot(s);
     for (const auto& e : s.entities) {
-        (game_data().units.types[e.type].name == "aldeano" ? villagers : knights).push_back(e.id);
+        (game_data().units.types[e.type].name == "villager" ? villagers : knights).push_back(e.id);
     }
     world.issue(order(CommandType::Move, 0, villagers, realms::sim::kNoObject, {23, 7}));
     run_until_decided(world, 1200);
@@ -229,15 +229,15 @@ zone = [16, 1, 30, 14]
 }
 
 TEST_CASE("Objetivos: reunir recursos y derrotar al rival") {
-    SUBCASE("reunir") {
+    SUBCASE("assemble") {
         realms::sim::World world(small_world(R"(
 [[player]]
-stock = { comida = 500 }
+stock = { food = 500 }
 
 [[objective]]
 player = 0
-kind = "reunir"
-resource = "comida"
+kind = "assemble"
+resource = "food"
 count = 400
 )"));
         run_until_decided(world, 20);
@@ -248,26 +248,26 @@ count = 400
         realms::sim::World world(small_world(R"(
 [[building]]
 player = 0
-type = "molino"
+type = "mill"
 at = [8, 3]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [12, 4]
 
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [10, 6]
 count = 3
 
 [[player]]
-stock = { comida = 500 }
+stock = { food = 500 }
 
 [[objective]]
 player = 0
-kind = "recoger"
-resource = "comida"
+kind = "gather"
+resource = "food"
 count = 20
 )"));
         world.step();
@@ -282,11 +282,11 @@ count = 20
         REQUIRE(world.objectives().winner());
         CHECK(world.player_state(0).stats.gathered[0] >= 20);
     }
-    SUBCASE("derrotar") {
+    SUBCASE("defeat") {
         realms::sim::World world(small_world(std::format(kKnights, 0, 20, 20) + R"(
 [[objective]]
 player = 0
-kind = "derrotar"
+kind = "defeat"
 target = 1
 )"));
         world.issue(order(CommandType::Attack, 0, units_of(world, 0), building_of(world, 1)));
@@ -301,28 +301,28 @@ TEST_CASE("Objetivos: tener cuenta los edificios terminados y las unidades del t
     realms::sim::World world(small_world(R"(
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [8, 8]
 count = 3
 
 [[player]]
-stock = { madera = 200 }
+stock = { wood = 200 }
 
 [[objective]]
 player = 0
-kind = "tener"
-building = "casa"
+kind = "have"
+building = "house"
 count = 2
 
 [[objective]]
 player = 0
-kind = "tener"
-unit = "aldeano"
+kind = "have"
+unit = "villager"
 count = 3
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 unit = "*"
 )"));
     const auto status = [&](std::size_t i) { return world.objectives().status()[i]; };
@@ -332,7 +332,7 @@ unit = "*"
     CHECK(status(0) == ObjectiveStatus::Pending);  // una casa de dos
 
     // Una casa en obra no cuenta; terminada, sí.
-    const auto casa = d.buildings.find("casa");
+    const auto casa = d.buildings.find("house");
     REQUIRE(casa.has_value());
     Command place;
     place.type = CommandType::Place;
@@ -396,7 +396,7 @@ TEST_CASE("Objetivos: entran en el hash solo si los hay, y la partida es determi
     const auto with = small_world(std::format(kKnights, 0, 20, 20) + R"(
 [[objective]]
 player = 0
-kind = "destruir"
+kind = "destroy"
 target = 1
 )");
     auto without = with;
@@ -421,14 +421,14 @@ briefing = "Dos líneas:\nla segunda."
 players = 2
 width = 40
 height = 30
-base = "pradera"
+base = "grassland"
 base_level = 2
 
 [[paint]]
 at = [5, 5]
 to = [[30, 5]]
 radius = 1
-terrain = "agua"
+terrain = "water"
 level = 1
 
 [[paint]]
@@ -443,32 +443,32 @@ density = 500
 
 [[unit]]
 player = 1
-type = "leva"
+type = "levy"
 at = [2, 20]
 count = 7
 cols = 3
 
 [[player]]
-stock = { comida = 10 }
+stock = { food = 10 }
 
 [[player]]
-stock = { oro = 20, hierro = 5 }
+stock = { gold = 20, iron = 5 }
 
 [[objective]]
 player = 0
-kind = "llegar"
+kind = "reach"
 text = "Ve allí"
-unit = "leva"
+unit = "levy"
 count = 3
 zone = [10, 10, 12, 12]
 
 [[objective]]
 player = 1
-kind = "sobrevivir"
+kind = "survive"
 seconds = 90
 )");
     const auto& d = game_data();
-    const auto agua = d.terrain.find("agua");
+    const auto agua = d.terrain.find("water");
     REQUIRE(agua);
     const auto at = [&](std::int32_t x, std::int32_t y) { return static_cast<std::size_t>(y * 40 + x); };
     CHECK(doc.params.terrain[at(5, 5)] == *agua);
@@ -506,19 +506,19 @@ TEST_CASE("Brecha: un muro derribado deja escombros que se cruzan; una casa derr
     realms::sim::World world(small_world(R"(
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [12, 12]
 
 [[unit]]
 player = 0
-type = "ariete"
+type = "ram"
 at = [10, 12]
 count = 2
 cols = 1
 
 [[unit]]
 player = 0
-type = "ariete"
+type = "ram"
 at = [22, 26]
 count = 2
 cols = 1
@@ -529,8 +529,8 @@ cols = 1
     std::uint32_t house = 0;
     for (const auto& o : s.objects) {
         const std::string& name = game_data().buildings.types[o.type].name;
-        wall = name == "muralla" ? o.id : wall;
-        house = name == "casa" && o.owner == 1 ? o.id : house;
+        wall = name == "stone_wall" ? o.id : wall;
+        house = name == "house" && o.owner == 1 ? o.id : house;
     }
     std::vector<std::uint32_t> near_wall;
     std::vector<std::uint32_t> near_house;
@@ -552,9 +552,9 @@ cols = 1
         }
         return {};
     };
-    CHECK(node_at({12, 12}) == "brecha_piedra");
+    CHECK(node_at({12, 12}) == "stone_breach");
     CHECK(grid.passable({12, 12}));
-    CHECK(node_at({26, 26}) == "escombros_madera");
+    CHECK(node_at({26, 26}) == "wood_rubble");
     CHECK_FALSE(grid.passable({26, 26}));
 }
 
@@ -562,14 +562,14 @@ TEST_CASE("Escenario F4: un campamento puede empezar abastecido, hasta lo que ca
     realms::sim::World world(small_world(R"(
 [[building]]
 player = 0
-type = "campamento"
+type = "field_camp"
 at = [10, 10]
-store = { comida = 250, hierro = 200 }
+store = { food = 250, iron = 200 }
 )"));
     realms::sim::Snapshot s;
     world.write_snapshot(s);
     const auto camp = std::ranges::find_if(s.objects, [](const realms::sim::SnapshotObject& o) {
-        return o.kind == realms::sim::ObjectKind::Building && game_data().buildings.types[o.type].name == "campamento";
+        return o.kind == realms::sim::ObjectKind::Building && game_data().buildings.types[o.type].name == "field_camp";
     });
     REQUIRE(camp != s.objects.end());
     const auto capacity = game_data().buildings.types[camp->type].type.store_capacity;
@@ -579,19 +579,19 @@ store = { comida = 250, hierro = 200 }
 
 TEST_CASE("Escenario F4: errores claros") {
     const auto& d = game_data();
-    const std::string head = "players = 2\nwidth = 10\nheight = 10\nbase = \"pradera\"\n";
+    const std::string head = "players = 2\nwidth = 10\nheight = 10\nbase = \"grassland\"\n";
     const auto error = [&](const std::string& rest) {
         const auto r = realms::game::parse_scenario_doc(head + rest, d);
         REQUIRE_FALSE(r.has_value());
         return r.error();
     };
     CHECK(error("[[objective]]\nplayer = 0\nkind = \"ganar\"\n").find("'kind'") != std::string::npos);
-    CHECK(error("[[objective]]\nplayer = 0\nkind = \"llegar\"\n").find("zone") != std::string::npos);
-    CHECK(error("[[objective]]\nplayer = 0\nkind = \"tener\"\n").find("tener necesita") != std::string::npos);
-    CHECK(error("[[objective]]\nplayer = 5\nkind = \"sobrevivir\"\nseconds = 3\n").find("'player'") != std::string::npos);
+    CHECK(error("[[objective]]\nplayer = 0\nkind = \"reach\"\n").find("zone") != std::string::npos);
+    CHECK(error("[[objective]]\nplayer = 0\nkind = \"have\"\n").find("tener necesita") != std::string::npos);
+    CHECK(error("[[objective]]\nplayer = 5\nkind = \"survive\"\nseconds = 3\n").find("'player'") != std::string::npos);
     CHECK(error("[[paint]]\nat = [1, 1]\nterrain = \"lava\"\n").find("lava") != std::string::npos);
-    CHECK(error("[[unit]]\nplayer = 0\ntype = \"leva\"\nat = [8, 8]\ncount = 9\n").find("fuera") != std::string::npos);
-    CHECK(error("[[player]]\nstock = { trigo = 3 }\n").find("trigo") != std::string::npos);
+    CHECK(error("[[unit]]\nplayer = 0\ntype = \"levy\"\nat = [8, 8]\ncount = 9\n").find("fuera") != std::string::npos);
+    CHECK(error("[[player]]\nstock = { wheat = 3 }\n").find("wheat") != std::string::npos);
 }
 
 TEST_CASE("Campaña: progreso y capítulos desbloqueados") {
@@ -819,7 +819,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
             std::uint32_t gate = realms::sim::kNoObject;
             for (const auto& o : s.objects) {
                 if (o.kind == realms::sim::ObjectKind::Building && o.owner == 1 &&
-                    d.buildings.types[o.type].name == "puerta_muralla") {
+                    d.buildings.types[o.type].name == "wall_gate") {
                     gate = o.id;
                 }
             }
@@ -829,7 +829,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
             std::uint32_t camp = realms::sim::kNoObject;
             for (const auto& o : s.objects) {
                 if (o.kind == realms::sim::ObjectKind::Building && o.owner == 0 &&
-                    d.buildings.types[o.type].name == "campamento") {
+                    d.buildings.types[o.type].name == "field_camp") {
                     camp = o.id;
                 }
             }
@@ -841,7 +841,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
                 if (e.owner != 0 || ut.type.worker || ut.type.convoy_capacity > 0) {
                     continue;
                 }
-                (ut.name == "ariete" ? rams : army).push_back(e.id);
+                (ut.name == "ram" ? rams : army).push_back(e.id);
             }
             if (t == 0) {
                 world.issue(order(CommandType::Convoy, 0, carts, camp));
@@ -868,7 +868,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
                     std::uint32_t keep = realms::sim::kNoObject;
                     for (const auto& o : s.objects) {
                         if (o.kind == realms::sim::ObjectKind::Building && o.owner == 1 &&
-                            d.buildings.types[o.type].name == "centro_urbano") {
+                            d.buildings.types[o.type].name == "town_centre") {
                             keep = o.id;
                         }
                     }
@@ -933,7 +933,7 @@ TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" *
     const auto& d = game_data();
     std::vector<std::string> errors;
     const auto campaigns = realms::game::load_campaigns(REALMS_DATA_DIR, errors);
-    const auto tutorial = std::ranges::find(campaigns, std::string("aprendizaje"), &realms::game::Campaign::id);
+    const auto tutorial = std::ranges::find(campaigns, std::string("tutorial"), &realms::game::Campaign::id);
     REQUIRE(tutorial != campaigns.end());
     REQUIRE_FALSE(tutorial->chapters.empty());
     const auto& ch = tutorial->chapters.front();
@@ -946,7 +946,7 @@ TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" *
     REQUIRE(data.has_value());
     auto params = data->engine.world;
     const auto& names = data->engine.ai_profile_names;
-    const auto easy = std::ranges::find(names, std::string("facil"));
+    const auto easy = std::ranges::find(names, std::string("easy"));
     REQUIRE(easy != names.end());
     params.ai_players.push_back({0, static_cast<std::uint8_t>(easy - names.begin())});
     realms::sim::World world(params);
@@ -984,7 +984,7 @@ name = { es = "Prueba", en = "Test" }
 players = 2
 width = 8
 height = 8
-base = "pradera"
+base = "grassland"
 briefing.es = "Uno"
 briefing.en = "One"
 )");

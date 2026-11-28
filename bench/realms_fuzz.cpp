@@ -70,8 +70,8 @@ int main(int argc, char** argv) {
             realms::game::MatchSettings s;
             s.fog = fog;
             s.rival = base->engine.ai_profile_names.back();
-            s.seats.assign(seats, "ia");
-            s.seats[0] = "humano";
+            s.seats.assign(seats, "ai");
+            s.seats[0] = "human";
             auto d = realms::game::with_match_settings(*base, s);
             if (!d) {
                 std::fprintf(stderr, "%s\n", d.error().c_str());

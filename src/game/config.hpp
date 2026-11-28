@@ -187,7 +187,7 @@ struct MatchSettings {
     std::uint64_t seed = 0;     // mapa y preparación
     std::string rival;          // perfil de IA de los jugadores que controla la IA
     bool fog = true;            // niebla de guerra
-    // Partidas en red (E2): "humano" o "ia" por puesto, del 0 en adelante. Vacío: los
+    // Partidas en red (E2): "human" o "ai" por puesto, del 0 en adelante. Vacío: los
     // jugadores de engine.toml tal cual.
     std::vector<std::string> seats;
     std::string map;  // tipo de mapa (F3, [[map.preset]]); vacío: el de engine.toml

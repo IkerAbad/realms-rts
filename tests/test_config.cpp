@@ -26,7 +26,7 @@ namespace {
 
 constexpr const char* kTerrain = R"(
 [[terrain]]
-name = "agua"
+name = "water"
 passable = false
 color = [0, 0, 200]
 speed_percent = 100
@@ -43,7 +43,7 @@ charge = true
 )";
 
 constexpr const char* kUnits = R"(
-classes = ["infanteria", "edificio"]
+classes = ["infantry", "building"]
 
 [[unit]]
 name = "lancero"
@@ -51,16 +51,16 @@ label = "La"
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 60
 color = [10, 20, 30]
-cost = { comida = 60, oro = 20 }
+cost = { food = 60, gold = 20 }
 train_ticks = 400
 population = 1
 worker = false
 carry_capacity = 0
 hp = 40
-attack = { cuerpo = 5 }
-armor = { proyectil = 1 }
-class = "infanteria"
-bonus = { edificio = 2 }
+attack = { melee = 5 }
+armor = { pierce = 1 }
+class = "infantry"
+bonus = { building = 2 }
 range_milli_tiles = 150
 reload_ticks = 40
 sight_tiles = 6
@@ -92,16 +92,16 @@ label = "Pe"
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
 color = [1, 2, 3]
-cost = { comida = 50 }
+cost = { food = 50 }
 train_ticks = 500
 population = 1
 worker = true
 carry_capacity = 10
 hp = 40
-attack = { cuerpo = 5 }
-armor = { proyectil = 1 }
-class = "infanteria"
-bonus = { edificio = 2 }
+attack = { melee = 5 }
+armor = { pierce = 1 }
+class = "infantry"
+bonus = { building = 2 }
 range_milli_tiles = 150
 reload_ticks = 40
 sight_tiles = 6
@@ -130,16 +130,16 @@ climbs = false
 
 constexpr const char* kNodes = R"(
 [[node]]
-name = "pino"
-resource = "madera"
+name = "pine"
+resource = "wood"
 amount = 100
 size_tiles = 1
 blocks_sight = false
 color = [0, 90, 0]
 
 [[node]]
-name = "veta"
-resource = "oro"
+name = "ore"
+resource = "gold"
 amount = 800
 size_tiles = 2
 blocks_sight = false
@@ -147,7 +147,7 @@ color = [200, 200, 0]
 
 [[node]]
 name = "cascote"
-resource = "piedra"
+resource = "stone"
 amount = 1
 size_tiles = 1
 blocks_sight = false
@@ -158,13 +158,13 @@ constexpr const char* kBuildings = R"(
 [[building]]
 name = "fuerte"
 size_tiles = 3
-cost = { madera = 275, piedra = 100 }
+cost = { wood = 275, stone = 100 }
 build_ticks = 3000
 hp = 2400
-accepts = ["comida", "madera", "piedra", "oro", "hierro"]
+accepts = ["food", "wood", "stone", "gold", "iron"]
 population = 5
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = ["peon"]
 requires = []
 farm_food = 0
@@ -183,19 +183,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [9, 9, 9]
 
 [[building]]
 name = "choza"
 size_tiles = 2
-cost = { madera = 30 }
+cost = { wood = 30 }
 build_ticks = 500
 hp = 550
 accepts = []
 population = 5
-armor = { cuerpo = 1 }
-class = "edificio"
+armor = { melee = 1 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -214,7 +214,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [8, 8, 8]
 )";
 
@@ -236,7 +236,7 @@ noise_cell_tiles = 16
 elevation_levels = 4
 
 [[map.bands]]
-terrain = "agua"
+terrain = "water"
 max_elevation = 30000
 
 [[map.bands]]
@@ -246,12 +246,12 @@ max_elevation = 65536
 [[player]]
 start = [10, 10]
 color = [0, 0, 255]
-controller = "humano"
+controller = "human"
 
 [[player]]
 start = [50, 20]
 color = [255, 0, 0]
-controller = "ia"
+controller = "ai"
 ai_profile = "basica"
 
 [demo]
@@ -262,7 +262,7 @@ count = 10
 area_tiles = 16
 
 [economy]
-gather_ticks = { comida = 50, madera = 55, piedra = 70, oro = 65, hierro = 70 }
+gather_ticks = { food = 50, wood = 55, stone = 70, gold = 65, iron = 70 }
 interact_range_milli_tiles = 500
 retarget_radius_tiles = 10
 approach_attempts = 3
@@ -273,9 +273,9 @@ spawn_search_radius_tiles = 4
 repair_cost_percent = 50
 salvage_percent = 50
 rubble_stone = "cascote"
-rubble_wood = "pino"
+rubble_wood = "pine"
 breach_stone = "cascote"
-breach_wood = "pino"
+breach_wood = "pine"
 
 [fire]
 max_intensity = 1000
@@ -294,8 +294,8 @@ extinguish_reach_milli_tiles = 800
 [supply]
 resupply_radius_tiles = 4
 resupply_interval_ticks = 20
-ration_cost = { comida = 1 }
-convoy_mix = { comida = 70, madera = 20, hierro = 10 }
+ration_cost = { food = 1 }
+convoy_mix = { food = 70, wood = 20, iron = 10 }
 load_ticks = 60
 convoy_reach_milli_tiles = 800
 forage = false
@@ -336,7 +336,7 @@ charge_run_ticks = 20
 enter_reach_milli_tiles = 800
 
 [climb]
-ladder_cost = { madera = 15 }
+ladder_cost = { wood = 15 }
 climb_ticks = 100
 reach_milli_tiles = 800
 exposed_percent = 150
@@ -346,7 +346,7 @@ enabled = false
 min_members = 4
 cohesion_milli_tiles = 3000
 spacing_milli_tiles = 1000
-cavalry_class = "infanteria"
+cavalry_class = "infantry"
 
 [formation.line]
 speed_percent = 90
@@ -394,32 +394,32 @@ sick_hp_interval_ticks = 100
 ward_recovery_percent = 200
 
 [season]
-start = "verano"
+start = "summer"
 season_ticks = 0
 
 [[season.kind]]
-name = "primavera"
+name = "spring"
 farm_percent = 50
 forage_percent = 75
 march_percent = 90
 ration_percent = 100
 
 [[season.kind]]
-name = "verano"
+name = "summer"
 farm_percent = 100
 forage_percent = 100
 march_percent = 100
 ration_percent = 100
 
 [[season.kind]]
-name = "otono"
+name = "autumn"
 farm_percent = 125
 forage_percent = 125
 march_percent = 90
 ration_percent = 100
 
 [[season.kind]]
-name = "invierno"
+name = "winter"
 farm_percent = 0
 forage_percent = 25
 march_percent = 75
@@ -428,7 +428,7 @@ ration_percent = 125
 [market]
 enabled = false
 lot = 100
-base_price = { comida = 50, madera = 50, piedra = 70, hierro = 90 }
+base_price = { food = 50, wood = 50, stone = 70, iron = 90 }
 price_step = 3
 min_price = 10
 max_price = 400
@@ -518,13 +518,13 @@ surgeon = ""
 tower = ""
 forge = ""
 market = ""
-dropoff = { comida = "fuerte", madera = "fuerte", piedra = "fuerte", oro = "fuerte", hierro = "fuerte" }
+dropoff = { food = "fuerte", wood = "fuerte", stone = "fuerte", gold = "fuerte", iron = "fuerte" }
 
 [[ai.profile]]
 name = "basica"
-behaviors = ["defensa", "aldeanos", "ataque"]
+behaviors = ["defence", "villagers", "attack"]
 villager_target = 25
-gather_percent = { comida = 40, madera = 35, oro = 15, piedra = 10 }
+gather_percent = { food = 40, wood = 35, gold = 15, stone = 10 }
 house_margin = 3
 barracks_at_villagers = 10
 dropoff_distance_tiles = 12
@@ -591,14 +591,14 @@ min_start_region_tiles = 100
 start_building = "fuerte"
 start_unit = "peon"
 start_units = 4
-start_stock = { comida = 200, madera = 150 }
+start_stock = { food = 200, wood = 150 }
 forest_terrain = "llanura"
-tree = "pino"
+tree = "pine"
 tree_density_permille = 100
 clear_radius_tiles = 6
 
 [[setup.near_start]]
-node = "veta"
+node = "ore"
 count = 1
 min_distance_tiles = 6
 max_distance_tiles = 9
@@ -637,7 +637,7 @@ node_body_percent = 80
 construction_shade_percent = 45
 ghost_valid_color = [0, 255, 0, 100]
 ghost_invalid_color = [255, 0, 0, 100]
-resource_colors = { comida = [1, 0, 0, 255], madera = [2, 0, 0, 255], piedra = [3, 0, 0, 255], oro = [4, 0, 0, 255], hierro = [5, 0, 0, 255] }
+resource_colors = { food = [1, 0, 0, 255], wood = [2, 0, 0, 255], stone = [3, 0, 0, 255], gold = [4, 0, 0, 255], iron = [5, 0, 0, 255] }
 # Barras de vida (unidades heridas o seleccionadas, edificios dañados): 20x3 píxeles,
 # en rojo por debajo del 35 %.
 health_bar_width_px = 20
@@ -768,7 +768,7 @@ TEST_CASE("Terrenos: el catálogo asigna ids por orden y resuelve nombres") {
 }
 
 TEST_CASE("Terrenos: nombres repetidos y colores fuera de rango se rechazan") {
-    CHECK_FALSE(parse_terrain_catalog(replaced(kTerrain, "\"llanura\"", "\"agua\"")).has_value());
+    CHECK_FALSE(parse_terrain_catalog(replaced(kTerrain, "\"llanura\"", "\"water\"")).has_value());
     const auto bad = parse_terrain_catalog(replaced(kTerrain, "[0, 200, 0]", "[0, 256, 0]"));
     REQUIRE_FALSE(bad.has_value());
     CHECK(bad.error().find("terrain[1].color[1]") != std::string::npos);
@@ -866,13 +866,13 @@ TEST_CASE("Configuración: las mejoras de la herrería se leen con su requisito 
     const auto find = [&](std::string_view name) {
         return std::ranges::find(ups, name, &realms::game::UpgradeInfo::name);
     };
-    const auto plate = find("arnes_placas");
-    const auto mail = find("cota_reforzada");
+    const auto plate = find("plate_harness");
+    const auto mail = find("reinforced_mail");
     REQUIRE(plate != ups.end());
     REQUIRE(mail != ups.end());
     REQUIRE(plate->type.requires_upgrade.has_value());
     CHECK(*plate->type.requires_upgrade == mail - ups.begin());
-    CHECK(plate->type.at == data->buildings.find("herreria"));
+    CHECK(plate->type.at == data->buildings.find("blacksmith"));
     CHECK(data->engine.world.upgrades.size() == ups.size());
     // Un requisito que no existe se rechaza.
     CHECK(realms::game::parse_building_catalog(R"(
@@ -884,8 +884,8 @@ build_ticks = 1
 hp = 1
 accepts = []
 population = 0
-armor = { cuerpo = 0, proyectil = 0 }
-class = "infanteria"
+armor = { melee = 0, pierce = 0 }
+class = "infantry"
 trains = []
 requires = []
 farm_food = 0
@@ -904,7 +904,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [0, 0, 0]
 
 [[upgrade]]
@@ -945,7 +945,7 @@ search_radius_tiles = 20
 
 [[order]]
 tick = 5
-action = "mover"
+action = "move"
 player = 0
 first = 0
 count = 3
@@ -953,15 +953,15 @@ target = [10, 20]
 
 [[order]]
 tick = 9
-action = "recoger"
+action = "gather"
 player = 1
 first = 3
 count = 1
-resource = "oro"
+resource = "gold"
 
 [[order]]
 tick = 9
-action = "entrenar"
+action = "train"
 player = 1
 building = "fuerte"
 unit = "peon"
@@ -979,8 +979,8 @@ count = 2
     CHECK(sc->orders[2].count == 2);
     CHECK_FALSE(parse_scenario(replaced(ok, "tick = 9", "tick = 2"), c.get()).has_value());
     CHECK_FALSE(parse_scenario(replaced(ok, "[10, 20]", "[10]"), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "\"recoger\"", "\"volar\""), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "\"oro\"", "\"plata\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "\"gather\"", "\"volar\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "\"gold\"", "\"plata\""), c.get()).has_value());
     CHECK_FALSE(parse_scenario(replaced(ok, "unit = \"peon\"", "unit = \"grifo\""), c.get()).has_value());
 }
 
@@ -1000,14 +1000,14 @@ TEST_CASE("Economía: costes, almacenes y producción se leen de los catálogos"
 
     // Erratas: recurso desconocido en un coste, unidad producida inexistente, un
     // aldeano que no puede llevar nada.
-    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "comida = 60", "comdia = 60")).has_value());
+    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "food = 60", "comdia = 60")).has_value());
     CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "[\"peon\"]", "[\"grifo\"]"), c.unit_catalog).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "carry_capacity = 10", "carry_capacity = 0")).has_value());
-    CHECK_FALSE(parse_node_catalog(replaced(kNodes, "\"madera\"", "\"plata\"")).has_value());
+    CHECK_FALSE(parse_node_catalog(replaced(kNodes, "\"wood\"", "\"plata\"")).has_value());
     // Combate: clase desconocida, bonus contra una clase inexistente, clave de ataque rara.
-    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "class = \"infanteria\"", "class = \"dragon\"")).has_value());
-    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "bonus = { edificio = 2 }", "bonus = { barco = 2 }")).has_value());
-    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "attack = { cuerpo = 5 }", "attack = { fuego = 5 }")).has_value());
+    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "class = \"infantry\"", "class = \"dragon\"")).has_value());
+    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "bonus = { building = 2 }", "bonus = { ship = 2 }")).has_value());
+    CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "attack = { melee = 5 }", "attack = { fire = 5 }")).has_value());
     const auto& lancero = c.unit_catalog.types[0].type.combat;
     CHECK(lancero.hp == 40);
     CHECK(lancero.attack_melee == 5);
@@ -1050,20 +1050,20 @@ TEST_CASE("Configuración: jugadores, economía y preparación") {
           std::vector<realms::sim::AiBehavior>{realms::sim::AiBehavior::Defend, realms::sim::AiBehavior::Villagers,
                                             realms::sim::AiBehavior::Attack});
     SUBCASE("módulo de IA desconocido") {
-        const auto bad = parse_engine(replaced(kEngine, "\"aldeanos\", \"ataque\"", "\"aldeanos\", \"trampas\""));
+        const auto bad = parse_engine(replaced(kEngine, "\"villagers\", \"attack\"", "\"villagers\", \"trampas\""));
         REQUIRE_FALSE(bad.has_value());
         CHECK(bad.error().find("trampas") != std::string::npos);
     }
     SUBCASE("perfil de jugador inexistente") {
-        const auto bad = parse_engine(replaced(kEngine, "ai_profile = \"basica\"", "ai_profile = \"dificil\""));
+        const auto bad = parse_engine(replaced(kEngine, "ai_profile = \"basica\"", "ai_profile = \"hard\""));
         REQUIRE_FALSE(bad.has_value());
-        CHECK(bad.error().find("dificil") != std::string::npos);
+        CHECK(bad.error().find("hard") != std::string::npos);
     }
     SUBCASE("reparto que no suma 100") {
-        CHECK_FALSE(parse_engine(replaced(kEngine, "comida = 40, madera = 35, oro = 15", "comida = 40, madera = 35, oro = 16")).has_value());
+        CHECK_FALSE(parse_engine(replaced(kEngine, "food = 40, wood = 35, gold = 15", "food = 40, wood = 35, gold = 16")).has_value());
     }
     SUBCASE("controlador desconocido") {
-        CHECK_FALSE(parse_engine(replaced(kEngine, "controller = \"ia\"", "controller = \"robot\"")).has_value());
+        CHECK_FALSE(parse_engine(replaced(kEngine, "controller = \"ai\"", "controller = \"robot\"")).has_value());
     }
     SUBCASE("umbrales no crecientes") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "[30, 70, 120]", "[30, 30, 120]")).has_value());
@@ -1074,7 +1074,7 @@ TEST_CASE("Configuración: jugadores, economía y preparación") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "[50, 20]", "[50, 40]")).has_value());
     }
     SUBCASE("tiempo de recogida nulo") {
-        CHECK_FALSE(parse_engine(replaced(kEngine, "piedra = 70", "piedra = 0")).has_value());
+        CHECK_FALSE(parse_engine(replaced(kEngine, "stone = 70", "stone = 0")).has_value());
     }
     SUBCASE("edificio inicial desconocido") {
         const auto bad = parse_engine(replaced(kEngine, "start_building = \"fuerte\"", "start_building = \"castillo\""));
@@ -1099,7 +1099,7 @@ TEST_CASE("Edificios: los requisitos nombran otros edificios y no forman ciclos"
     const auto cycle = parse_building_catalog(text, u);
     REQUIRE_FALSE(cycle.has_value());
     CHECK(cycle.error().find("ciclo") != std::string::npos);
-    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "requires = []", "requires = [\"torre\"]"), u).has_value());
+    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "requires = []", "requires = [\"tower\"]"), u).has_value());
 }
 
 TEST_CASE("Configuración: un fuego necesita una intensidad de sostén de al menos 1") {
@@ -1111,7 +1111,7 @@ TEST_CASE("Configuración: los ajustes de partida del menú viajan como un fiche
     REQUIRE(base.has_value());
     realms::game::MatchSettings s;
     s.seed = 12345;
-    s.rival = "facil";
+    s.rival = "easy";
     s.fog = false;
     const auto d = realms::game::with_match_settings(*base, s);
     REQUIRE_MESSAGE(d.has_value(), (d ? std::string() : d.error()));
@@ -1119,7 +1119,7 @@ TEST_CASE("Configuración: los ajustes de partida del menú viajan como un fiche
     CHECK(d->engine.world.setup.seed == 12345);
     CHECK_FALSE(d->engine.world.vision.enabled);
     REQUIRE_FALSE(d->engine.world.ai_players.empty());
-    CHECK(d->engine.ai_profile_names[d->engine.world.ai_players.front().profile] == "facil");
+    CHECK(d->engine.ai_profile_names[d->engine.world.ai_players.front().profile] == "easy");
     // Van en los ficheros (y por tanto en la repetición), una sola vez.
     CHECK(std::ranges::count(d->files, realms::game::kMatchSettingsFile, &realms::game::DataFile::path) == 1);
     const auto again = realms::game::with_match_settings(*d, s);
@@ -1133,7 +1133,7 @@ TEST_CASE("Mapas (F3): con ríos, de 2 a 4 jugadores, todos los inicios se alcan
     const auto base = load_game_data(REALMS_DATA_DIR);
     REQUIRE(base.has_value());
     REQUIRE(base->engine.map_presets.size() >= 3);
-    for (const std::string map : {"Ríos", "Gran río"}) {
+    for (const std::string map : {"Rivers", "Great river"}) {
         for (const std::uint64_t seed : {2ULL, 5ULL, 7ULL, 15ULL}) {
             for (const std::size_t players : {2U, 4U}) {
                 CAPTURE(map);
@@ -1143,7 +1143,7 @@ TEST_CASE("Mapas (F3): con ríos, de 2 a 4 jugadores, todos los inicios se alcan
                 ms.seed = seed;
                 ms.rival = base->engine.ai_profile_names.front();
                 ms.map = map;
-                ms.seats.assign(players, "ia");
+                ms.seats.assign(players, "ai");
                 const auto data = realms::game::with_match_settings(*base, ms);
                 REQUIRE(data.has_value());
                 CHECK(data->engine.world.map.rivers.count > 0);

@@ -7,7 +7,7 @@
 # trains: unidades que produce (nombres de units.toml).
 # farm_food: si es mayor que 0, es una granja: al terminarse la cultiva su dueño y da
 #   esa comida; al agotarse desaparece (hay que construir otra).
-# material: "madera" o "piedra". Sin armas de asedio no se daña un edificio: se le
+# material: "wood" o "stone". Sin armas de asedio no se daña un edificio: se le
 #   prende fuego. La madera arde hasta caer; en la piedra el fuego consume tejado e
 #   interior y el edificio queda quemado (inutilizado) hasta repararlo; solo el
 #   asedio la derriba.
@@ -41,16 +41,16 @@
 # Valores de diseño propios, a ajustar jugando.
 
 [[building]]
-name = "centro_urbano"
+name = "town_centre"
 size_tiles = 3
-cost = { madera = 275, piedra = 100 }
+cost = { wood = 275, stone = 100 }
 build_ticks = 3000
 hp = 2400
-accepts = ["comida", "madera", "piedra", "oro", "hierro"]
+accepts = ["food", "wood", "stone", "gold", "iron"]
 population = 5
-armor = { cuerpo = 20, proyectil = 8 }
-class = "edificio"
-trains = ["aldeano", "acemila", "carreta"]
+armor = { melee = 20, pierce = 8 }
+class = "building"
+trains = ["villager", "pack_mule", "cart"]
 requires = []
 farm_food = 0
 vital = true
@@ -68,19 +68,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "piedra"
+material = "stone"
 color = [196, 176, 140]
 
 [[building]]
-name = "casa"
+name = "house"
 size_tiles = 2
-cost = { madera = 30 }
+cost = { wood = 30 }
 build_ticks = 500
 hp = 550
 accepts = []
 population = 5
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -99,19 +99,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [176, 132, 96]
 
 [[building]]
-name = "aserradero"
+name = "lumber_camp"
 size_tiles = 2
-cost = { madera = 100 }
+cost = { wood = 100 }
 build_ticks = 700
 hp = 600
-accepts = ["madera"]
+accepts = ["wood"]
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -130,19 +130,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [120, 92, 60]
 
 [[building]]
-name = "campamento_minero"
+name = "mining_camp"
 size_tiles = 2
-cost = { madera = 100 }
+cost = { wood = 100 }
 build_ticks = 700
 hp = 600
-accepts = ["piedra", "oro", "hierro"]
+accepts = ["stone", "gold", "iron"]
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -161,19 +161,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [132, 132, 140]
 
 [[building]]
-name = "molino"
+name = "mill"
 size_tiles = 2
-cost = { madera = 100 }
+cost = { wood = 100 }
 build_ticks = 700
 hp = 600
-accepts = ["comida"]
+accepts = ["food"]
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -192,20 +192,20 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [206, 184, 110]
 
 [[building]]
-name = "cuartel"
+name = "barracks"
 size_tiles = 3
-cost = { madera = 175 }
+cost = { wood = 175 }
 build_ticks = 1000
 hp = 1200
 accepts = []
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
-trains = ["leva", "hombre_armas", "arquero", "ballestero", "jinete", "caballero"]
+armor = { melee = 3, pierce = 8 }
+class = "building"
+trains = ["levy", "man_at_arms", "archer", "crossbowman", "rider", "knight"]
 requires = []
 farm_food = 0
 vital = false
@@ -223,19 +223,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [150, 70, 60]
 
 [[building]]
-name = "granja"
+name = "farm"
 size_tiles = 2
-cost = { madera = 60 }
+cost = { wood = 60 }
 build_ticks = 300
 hp = 200
 accepts = []
 population = 0
-armor = { cuerpo = 0, proyectil = 0 }
-class = "edificio"
+armor = { melee = 0, pierce = 0 }
+class = "building"
 trains = []
 requires = []
 farm_food = 250
@@ -254,23 +254,23 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [214, 190, 92]
 
 # Carpinteros que construyen arietes. Exige un cuartel: sin tropas que los protejan,
 # los ingenios de asedio no sirven de nada.
 [[building]]
-name = "taller_asedio"
+name = "siege_workshop"
 size_tiles = 3
-cost = { madera = 200 }
+cost = { wood = 200 }
 build_ticks = 1000
 hp = 900
 accepts = []
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
-trains = ["ariete", "zapador"]
-requires = ["cuartel"]
+armor = { melee = 3, pierce = 8 }
+class = "building"
+trains = ["ram", "sapper"]
+requires = ["barracks"]
 farm_food = 0
 vital = false
 supplies = false
@@ -287,7 +287,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [120, 96, 64]
 
 # Campamento de campaña: almacén avanzado de madera. Abastece a las tropas de
@@ -295,22 +295,22 @@ color = [120, 96, 64]
 # Allí se monta el trabuquete, con madera y hierro traídos en convoy. Objetivo
 # prioritario del enemigo: arde como cualquier edificio de madera.
 [[building]]
-name = "campamento"
+name = "field_camp"
 size_tiles = 2
-cost = { madera = 120 }
+cost = { wood = 120 }
 build_ticks = 600
 hp = 500
 accepts = []
 population = 0
-armor = { cuerpo = 2, proyectil = 6 }
-class = "edificio"
-trains = ["trabuquete"]
-requires = ["cuartel"]
+armor = { melee = 2, pierce = 6 }
+class = "building"
+trains = ["trebuchet"]
+requires = ["barracks"]
 farm_food = 0
 vital = false
 supplies = true
 store_capacity = 300
-store_target = { comida = 150, madera = 120, hierro = 30 }
+store_target = { food = 150, wood = 120, iron = 30 }
 beds = 0
 nurses = 0
 care_percent = 0
@@ -322,7 +322,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [168, 140, 84]
 
 # Sanidad. Un herido no vuelve solo al combate: hay que llevarlo a un puesto médico.
@@ -333,17 +333,17 @@ color = [168, 140, 84]
 # - hospital de campaña: tiendas y carros detrás de las líneas; cura del todo.
 # - hospital: de piedra, como los de las órdenes; muchas camas y mejores cuidados.
 [[building]]
-name = "puesto_socorro"
+name = "aid_post"
 size_tiles = 2
-cost = { madera = 60 }
+cost = { wood = 60 }
 build_ticks = 300
 hp = 250
 accepts = []
 population = 0
-armor = { cuerpo = 1, proyectil = 4 }
-class = "edificio"
+armor = { melee = 1, pierce = 4 }
+class = "building"
 trains = []
-requires = ["cuartel"]
+requires = ["barracks"]
 farm_food = 0
 vital = false
 supplies = false
@@ -360,21 +360,21 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [220, 220, 210]
 
 [[building]]
-name = "hospital_campana"
+name = "field_hospital"
 size_tiles = 3
-cost = { madera = 150 }
+cost = { wood = 150 }
 build_ticks = 700
 hp = 500
 accepts = []
 population = 0
-armor = { cuerpo = 2, proyectil = 6 }
-class = "edificio"
-trains = ["cirujano"]
-requires = ["cuartel"]
+armor = { melee = 2, pierce = 6 }
+class = "building"
+trains = ["surgeon"]
+requires = ["barracks"]
 farm_food = 0
 vital = false
 supplies = false
@@ -391,20 +391,20 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [235, 235, 225]
 
 [[building]]
 name = "hospital"
 size_tiles = 3
-cost = { madera = 100, piedra = 150 }
+cost = { wood = 100, stone = 150 }
 build_ticks = 1500
 hp = 1500
 accepts = []
 population = 0
-armor = { cuerpo = 15, proyectil = 8 }
-class = "edificio"
-trains = ["cirujano"]
+armor = { melee = 15, pierce = 8 }
+class = "building"
+trains = ["surgeon"]
 requires = []
 farm_food = 0
 vital = false
@@ -422,7 +422,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "piedra"
+material = "stone"
 color = [240, 240, 240]
 
 # Fortificaciones (B4), de una casilla para trazarlas tramo a tramo. La empalizada,
@@ -430,15 +430,15 @@ color = [240, 240, 240]
 # asedio (ariete, zapa o trabuquete). Las puertas solo abren a su dueño.
 
 [[building]]
-name = "empalizada"
+name = "palisade"
 size_tiles = 1
-cost = { madera = 10 }
+cost = { wood = 10 }
 build_ticks = 120
 hp = 300
 accepts = []
 population = 0
-armor = { cuerpo = 4, proyectil = 20 }
-class = "edificio"
+armor = { melee = 4, pierce = 20 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -457,19 +457,19 @@ garrison_levels = 0
 climbable = true
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [150, 110, 70]
 
 [[building]]
-name = "puerta_empalizada"
+name = "palisade_gate"
 size_tiles = 1
-cost = { madera = 30 }
+cost = { wood = 30 }
 build_ticks = 240
 hp = 400
 accepts = []
 population = 0
-armor = { cuerpo = 4, proyectil = 20 }
-class = "edificio"
+armor = { melee = 4, pierce = 20 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -488,19 +488,19 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [170, 125, 80]
 
 [[building]]
-name = "muralla"
+name = "stone_wall"
 size_tiles = 1
-cost = { piedra = 20 }
+cost = { stone = 20 }
 build_ticks = 480
 hp = 1800
 accepts = []
 population = 0
-armor = { cuerpo = 8, proyectil = 40 }
-class = "edificio"
+armor = { melee = 8, pierce = 40 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -519,19 +519,19 @@ garrison_levels = 0
 climbable = true
 market = false
 road_speed_percent = 0
-material = "piedra"
+material = "stone"
 color = [150, 150, 150]
 
 [[building]]
-name = "puerta_muralla"
+name = "wall_gate"
 size_tiles = 1
-cost = { piedra = 30, madera = 20 }
+cost = { stone = 30, wood = 20 }
 build_ticks = 600
 hp = 1600
 accepts = []
 population = 0
-armor = { cuerpo = 8, proyectil = 40 }
-class = "edificio"
+armor = { melee = 8, pierce = 40 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -550,22 +550,22 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "piedra"
+material = "stone"
 color = [170, 165, 150]
 
 # Torres (B4): de una casilla, para levantarlas en la línea del muro. La de madera es
 # una plataforma de troncos; la de piedra, más alta y más dura.
 
 [[building]]
-name = "torre_madera"
+name = "wooden_tower"
 size_tiles = 1
-cost = { madera = 60 }
+cost = { wood = 60 }
 build_ticks = 400
 hp = 600
 accepts = []
 population = 0
-armor = { cuerpo = 4, proyectil = 20 }
-class = "edificio"
+armor = { melee = 4, pierce = 20 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -584,19 +584,19 @@ garrison_levels = 1
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [140, 100, 60]
 
 [[building]]
-name = "torre_piedra"
+name = "stone_tower"
 size_tiles = 1
-cost = { piedra = 80, madera = 20 }
+cost = { stone = 80, wood = 20 }
 build_ticks = 900
 hp = 2200
 accepts = []
 population = 0
-armor = { cuerpo = 8, proyectil = 40 }
-class = "edificio"
+armor = { melee = 8, pierce = 40 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -615,22 +615,22 @@ garrison_levels = 2
 climbable = false
 market = false
 road_speed_percent = 0
-material = "piedra"
+material = "stone"
 color = [130, 130, 140]
 
 # Herrería (C1): investiga las mejoras de armas y armaduras.
 [[building]]
-name = "herreria"
+name = "blacksmith"
 size_tiles = 2
-cost = { madera = 120, piedra = 40 }
+cost = { wood = 120, stone = 40 }
 build_ticks = 900
 hp = 1000
 accepts = []
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
-requires = ["cuartel"]
+requires = ["barracks"]
 farm_food = 0
 vital = false
 supplies = false
@@ -647,22 +647,22 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [90, 70, 60]
 
 # Mercado (C3): cambio de recursos por oro y caravanas entre mercados propios.
 [[building]]
-name = "mercado"
+name = "market"
 size_tiles = 3
-cost = { madera = 175 }
+cost = { wood = 175 }
 build_ticks = 1000
 hp = 1200
 accepts = []
 population = 0
-armor = { cuerpo = 3, proyectil = 8 }
-class = "edificio"
+armor = { melee = 3, pierce = 8 }
+class = "building"
 trains = []
-requires = ["molino"]
+requires = ["mill"]
 farm_food = 0
 vital = false
 supplies = false
@@ -679,7 +679,7 @@ garrison_levels = 0
 climbable = false
 market = true
 road_speed_percent = 0
-material = "madera"
+material = "wood"
 color = [200, 160, 60]
 
 # Camino (C4), de una casilla, trazado tramo a tramo (Mayús + clic). Grava y piedra
@@ -687,15 +687,15 @@ color = [200, 160, 60]
 # the overland movement of armies, officials, civilians, inland carriage of official
 # communications, and trade goods» (Wikipedia, «Roman roads»).
 [[building]]
-name = "camino"
+name = "road"
 size_tiles = 1
-cost = { piedra = 5 }
+cost = { stone = 5 }
 build_ticks = 60
 hp = 400
 accepts = []
 population = 0
-armor = { cuerpo = 20, proyectil = 50 }
-class = "edificio"
+armor = { melee = 20, pierce = 50 }
+class = "building"
 trains = []
 requires = []
 farm_food = 0
@@ -714,7 +714,7 @@ garrison_levels = 0
 climbable = false
 market = false
 road_speed_percent = 125
-material = "piedra"
+material = "stone"
 color = [150, 130, 100]
 
 # Mejoras de la herrería (C1). Se investigan de una en una en la herrería (at), pagando
@@ -728,78 +728,78 @@ color = [150, 130, 100]
 # armour ... was enormous, and inevitably restricted to the wealthy» (Wikipedia,
 # «Plate armour»): por eso el arnés de placas es caro y solo para la caballería.
 [[upgrade]]
-name = "armas_templadas"
+name = "tempered_weapons"
 label = "Armas templadas"
-at = "herreria"
-cost = { hierro = 60, madera = 40 }
+at = "blacksmith"
+cost = { iron = 60, wood = 40 }
 research_ticks = 600
 requires = ""
-classes = ["infanteria", "caballeria"]
+classes = ["infantry", "cavalry"]
 attack_melee = 1
 attack_pierce = 0
 armor_melee = 0
 armor_pierce = 0
 
 [[upgrade]]
-name = "acero"
+name = "steel_blades"
 label = "Hojas de acero"
-at = "herreria"
-cost = { hierro = 120, oro = 60 }
+at = "blacksmith"
+cost = { iron = 120, gold = 60 }
 research_ticks = 900
-requires = "armas_templadas"
-classes = ["infanteria", "caballeria"]
+requires = "tempered_weapons"
+classes = ["infantry", "cavalry"]
 attack_melee = 1
 attack_pierce = 0
 armor_melee = 0
 armor_pierce = 0
 
 [[upgrade]]
-name = "puntas_hierro"
+name = "iron_arrowheads"
 label = "Puntas de hierro"
-at = "herreria"
-cost = { hierro = 50, madera = 60 }
+at = "blacksmith"
+cost = { iron = 50, wood = 60 }
 research_ticks = 600
 requires = ""
-classes = ["tirador"]
+classes = ["ranged"]
 attack_melee = 0
 attack_pierce = 1
 armor_melee = 0
 armor_pierce = 0
 
 [[upgrade]]
-name = "puntas_punzon"
+name = "bodkin_points"
 label = "Puntas de punzón"
-at = "herreria"
-cost = { hierro = 100, oro = 50 }
+at = "blacksmith"
+cost = { iron = 100, gold = 50 }
 research_ticks = 900
-requires = "puntas_hierro"
-classes = ["tirador"]
+requires = "iron_arrowheads"
+classes = ["ranged"]
 attack_melee = 0
 attack_pierce = 1
 armor_melee = 0
 armor_pierce = 0
 
 [[upgrade]]
-name = "cota_reforzada"
+name = "reinforced_mail"
 label = "Cota de malla con placas"
-at = "herreria"
-cost = { hierro = 80, oro = 40 }
+at = "blacksmith"
+cost = { iron = 80, gold = 40 }
 research_ticks = 800
 requires = ""
-classes = ["infanteria", "caballeria"]
+classes = ["infantry", "cavalry"]
 attack_melee = 0
 attack_pierce = 0
 armor_melee = 1
 armor_pierce = 1
 
 [[upgrade]]
-name = "arnes_placas"
+name = "plate_harness"
 label = "Arnés de placas"
-at = "herreria"
-cost = { hierro = 200, oro = 150 }
+at = "blacksmith"
+cost = { iron = 200, gold = 150 }
 research_ticks = 1200
-requires = "cota_reforzada"
-classes = ["caballeria"]
+requires = "reinforced_mail"
+classes = ["cavalry"]
 attack_melee = 0
 attack_pierce = 0
 armor_melee = 2
@@ -808,11 +808,11 @@ armor_pierce = 2
 [[upgrade]]
 name = "gambeson"
 label = "Gambesón acolchado"
-at = "herreria"
-cost = { comida = 60, oro = 30 }
+at = "blacksmith"
+cost = { food = 60, gold = 30 }
 research_ticks = 500
 requires = ""
-classes = ["tirador"]
+classes = ["ranged"]
 attack_melee = 0
 attack_pierce = 0
 armor_melee = 0

@@ -137,7 +137,7 @@ TEST_CASE("Escenario: errores claros en el fichero") {
         return realms::game::parse_scenario_doc(t, d);
     };
     CHECK(broken("players = 2", "players = 9").error().find("players") != std::string::npos);
-    CHECK(broken("type = \"centro_urbano\"", "type = \"castillo\"").error().find("castillo") != std::string::npos);
+    CHECK(broken("type = \"town_centre\"", "type = \"castillo\"").error().find("castillo") != std::string::npos);
     CHECK(broken("width = 256", "width = 255").error().find("casillas") != std::string::npos);
     // Una letra que no es un terreno.
     std::string bad_letter = good;
@@ -191,7 +191,7 @@ TEST_CASE("Mapa Espejo: los dos jugadores empiezan igual y la repetición se rep
     realms::game::MatchSettings settings;
     settings.seed = 5;
     settings.rival = game_data().engine.ai_profile_names.front();
-    settings.map = "Espejo";
+    settings.map = "Mirror";
     const auto data = realms::game::with_match_settings(game_data(), settings);
     REQUIRE_MESSAGE(data.has_value(), (data ? std::string() : data.error()));
     REQUIRE(data->engine.world.scenario.active());
@@ -220,13 +220,13 @@ TEST_CASE("Vados: se pasa por encima pero no se construye") {
 players = 2
 width = 20
 height = 20
-base = "pradera"
+base = "grassland"
 
 [[paint]]
 at = [10, 0]
 to = [[10, 19]]
 radius = 1
-terrain = "vado"
+terrain = "ford"
 )",
                                                    d);
     REQUIRE(doc.has_value());
@@ -234,7 +234,7 @@ terrain = "vado"
     p.scenario = doc->params;
     p.ai_players.clear();
     const realms::sim::World world(p);
-    const auto casa = std::ranges::find(d.buildings.types, std::string("casa"), &realms::game::BuildingInfo::name);
+    const auto casa = std::ranges::find(d.buildings.types, std::string("house"), &realms::game::BuildingInfo::name);
     REQUIRE(casa != d.buildings.types.end());
     const auto type = static_cast<realms::sim::BuildingTypeId>(casa - d.buildings.types.begin());
     CHECK(world.can_place(type, {3, 5}));

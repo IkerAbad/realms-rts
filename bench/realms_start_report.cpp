@@ -50,8 +50,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", data.error().c_str());
         return 2;
     }
-    const auto hills = data->terrain.find("colinas");
-    const auto forest = data->terrain.find("bosque");
+    const auto hills = data->terrain.find("hills");
+    const auto forest = data->terrain.find("forest");
     const auto r = static_cast<std::int32_t>(radius);
     std::printf("mapa jugador comida madera oro piedra hierro transitables colinas bosque altura_media altura_inicio\n");
     for (std::int64_t m = 0; m < maps; ++m) {

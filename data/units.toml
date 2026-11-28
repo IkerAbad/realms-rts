@@ -88,23 +88,23 @@
 #   como un hombre y medio y va a su paso; la carreta de bueyes carga cinco veces más
 #   pero va a la mitad de velocidad. Sus animales comen de la carga.
 
-classes = ["aldeano", "infanteria", "tirador", "caballeria", "edificio", "asedio", "bagaje"]
+classes = ["villager", "infantry", "ranged", "cavalry", "building", "siege", "baggage"]
 
 [[unit]]
-name = "aldeano"
+name = "villager"
 label = "Al"  # inicial sobre el marcador
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
 color = [222, 214, 188]
-cost = { comida = 50 }
+cost = { food = 50 }
 train_ticks = 500
 population = 1
 worker = true
 carry_capacity = 10
 hp = 25
-attack = { cuerpo = 3 }
-armor = { proyectil = 1 }
-class = "aldeano"
+attack = { melee = 3 }
+armor = { pierce = 1 }
+class = "villager"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 40
@@ -132,21 +132,21 @@ stamina = 0
 climbs = false
 
 [[unit]]
-name = "leva"
+name = "levy"
 label = "Le"  # inicial sobre el marcador
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 55
 color = [180, 190, 210]
-cost = { comida = 40, madera = 15 }
+cost = { food = 40, wood = 15 }
 train_ticks = 300
 population = 1
 worker = false
 carry_capacity = 0
 hp = 40
-attack = { cuerpo = 4 }
-armor = { cuerpo = 1, proyectil = 2 }
-class = "infanteria"
-bonus = { caballeria = 8 }
+attack = { melee = 4 }
+armor = { melee = 1, pierce = 2 }
+class = "infantry"
+bonus = { cavalry = 8 }
 range_milli_tiles = 250
 reload_ticks = 40
 sight_tiles = 6
@@ -173,20 +173,20 @@ stamina = 100
 climbs = true
 
 [[unit]]
-name = "hombre_armas"
+name = "man_at_arms"
 label = "HA"  # inicial sobre el marcador
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 50
 color = [200, 200, 215]
-cost = { comida = 60, hierro = 40, oro = 30 }
+cost = { food = 60, iron = 40, gold = 30 }
 train_ticks = 700
 population = 1
 worker = false
 carry_capacity = 0
 hp = 70
-attack = { cuerpo = 9 }
-armor = { cuerpo = 4, proyectil = 4 }
-class = "infanteria"
+attack = { melee = 9 }
+armor = { melee = 4, pierce = 4 }
+class = "infantry"
 bonus = {  }
 range_milli_tiles = 150
 reload_ticks = 40
@@ -214,20 +214,20 @@ stamina = 90
 climbs = true
 
 [[unit]]
-name = "arquero"
+name = "archer"
 label = "Aq"  # inicial sobre el marcador
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 60
 color = [120, 200, 120]
-cost = { comida = 30, madera = 35 }
+cost = { food = 30, wood = 35 }
 train_ticks = 900
 population = 1
 worker = false
 carry_capacity = 0
 hp = 30
-attack = { proyectil = 5 }
+attack = { pierce = 5 }
 armor = {  }
-class = "tirador"
+class = "ranged"
 bonus = {  }
 range_milli_tiles = 5000
 reload_ticks = 40
@@ -244,7 +244,7 @@ ration_ticks = 1200
 starves = true
 ammo = 24
 ammo_bundle = 6
-ammo_cost = { madera = 1 }
+ammo_cost = { wood = 1 }
 convoy_capacity = 0
 treatable = true
 care_skill = 0
@@ -255,20 +255,20 @@ stamina = 110
 climbs = false
 
 [[unit]]
-name = "ballestero"
+name = "crossbowman"
 label = "Ba"  # inicial sobre el marcador
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 55
 color = [90, 160, 150]
-cost = { comida = 30, madera = 25, hierro = 25 }
+cost = { food = 30, wood = 25, iron = 25 }
 train_ticks = 350
 population = 1
 worker = false
 carry_capacity = 0
 hp = 35
-attack = { proyectil = 10 }
-armor = { cuerpo = 1, proyectil = 1 }
-class = "tirador"
+attack = { pierce = 10 }
+armor = { melee = 1, pierce = 1 }
+class = "ranged"
 bonus = {  }
 range_milli_tiles = 4500
 reload_ticks = 90
@@ -285,7 +285,7 @@ ration_ticks = 1200
 starves = true
 ammo = 24
 ammo_bundle = 6
-ammo_cost = { madera = 1, hierro = 1 }
+ammo_cost = { wood = 1, iron = 1 }
 convoy_capacity = 0
 treatable = true
 care_skill = 0
@@ -296,20 +296,20 @@ stamina = 100
 climbs = false
 
 [[unit]]
-name = "jinete"
+name = "rider"
 label = "Ji"  # inicial sobre el marcador
 radius_milli_tiles = 350
 speed_milli_tiles_per_tick = 110
 color = [214, 128, 72]
-cost = { comida = 70, oro = 30 }
+cost = { food = 70, gold = 30 }
 train_ticks = 600
 population = 1
 worker = false
 carry_capacity = 0
 hp = 55
-attack = { cuerpo = 5 }
-armor = { cuerpo = 1, proyectil = 2 }
-class = "caballeria"
+attack = { melee = 5 }
+armor = { melee = 1, pierce = 2 }
+class = "cavalry"
 bonus = {  }
 range_milli_tiles = 150
 reload_ticks = 40
@@ -337,20 +337,20 @@ stamina = 120
 climbs = false
 
 [[unit]]
-name = "caballero"
+name = "knight"
 label = "Ca"  # inicial sobre el marcador
 radius_milli_tiles = 350
 speed_milli_tiles_per_tick = 95
 color = [230, 180, 90]
-cost = { comida = 80, hierro = 60, oro = 70 }
+cost = { food = 80, iron = 60, gold = 70 }
 train_ticks = 1100
 population = 1
 worker = false
 carry_capacity = 0
 hp = 110
-attack = { cuerpo = 11 }
-armor = { cuerpo = 4, proyectil = 5 }
-class = "caballeria"
+attack = { melee = 11 }
+armor = { melee = 4, pierce = 5 }
+class = "cavalry"
 bonus = {  }
 range_milli_tiles = 150
 reload_ticks = 40
@@ -378,20 +378,20 @@ stamina = 80
 climbs = false
 
 [[unit]]
-name = "ariete"
+name = "ram"
 label = "Ar"  # inicial sobre el marcador
 radius_milli_tiles = 450
 speed_milli_tiles_per_tick = 28
 color = [110, 80, 50]
-cost = { madera = 160, hierro = 30 }
+cost = { wood = 160, iron = 30 }
 train_ticks = 900
 population = 1
 worker = false
 carry_capacity = 0
 hp = 200
-attack = { cuerpo = 50 }
-armor = { proyectil = 40 }
-class = "asedio"
+attack = { melee = 50 }
+armor = { pierce = 40 }
+class = "siege"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 80
@@ -419,20 +419,20 @@ stamina = 0
 climbs = false
 
 [[unit]]
-name = "zapador"
+name = "sapper"
 label = "Za"  # inicial sobre el marcador
 radius_milli_tiles = 280
 speed_milli_tiles_per_tick = 50
 color = [140, 120, 90]
-cost = { comida = 60, madera = 20, oro = 40 }
+cost = { food = 60, wood = 20, gold = 40 }
 train_ticks = 700
 population = 1
 worker = false
 carry_capacity = 0
 hp = 45
-attack = { cuerpo = 9 }
-armor = { proyectil = 30 }
-class = "infanteria"
+attack = { melee = 9 }
+armor = { pierce = 30 }
+class = "infantry"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 80
@@ -462,12 +462,12 @@ climbs = false
 # Bagaje. Sin armas (no busca pelea); vulnerable: cortar convoyes es la forma de
 # rendir a un ejército sin combatir.
 [[unit]]
-name = "acemila"
+name = "pack_mule"
 label = "Ac"  # inicial sobre el marcador
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 55
 color = [150, 120, 90]
-cost = { comida = 30, oro = 25 }
+cost = { food = 30, gold = 25 }
 train_ticks = 300
 population = 1
 worker = false
@@ -475,7 +475,7 @@ carry_capacity = 0
 hp = 30
 attack = {}
 armor = {}
-class = "bagaje"
+class = "baggage"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 40
@@ -503,20 +503,20 @@ stamina = 0
 climbs = false
 
 [[unit]]
-name = "carreta"
+name = "cart"
 label = "Cr"  # inicial sobre el marcador
 radius_milli_tiles = 450
 speed_milli_tiles_per_tick = 30
 color = [130, 100, 70]
-cost = { comida = 40, madera = 60 }
+cost = { food = 40, wood = 60 }
 train_ticks = 500
 population = 2
 worker = false
 carry_capacity = 0
 hp = 90
 attack = {}
-armor = { cuerpo = 1, proyectil = 4 }
-class = "bagaje"
+armor = { melee = 1, pierce = 4 }
+class = "baggage"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 40
@@ -544,20 +544,20 @@ stamina = 0
 climbs = false
 
 [[unit]]
-name = "trabuquete"
+name = "trebuchet"
 label = "Tb"  # inicial sobre el marcador
 radius_milli_tiles = 480
 speed_milli_tiles_per_tick = 0
 color = [110, 80, 50]
-cost = { madera = 120, hierro = 30 }
+cost = { wood = 120, iron = 30 }
 train_ticks = 1200
 population = 3
 worker = false
 carry_capacity = 0
 hp = 150
-attack = { cuerpo = 100 }
-armor = { cuerpo = 2, proyectil = 10 }
-class = "asedio"
+attack = { melee = 100 }
+armor = { melee = 2, pierce = 10 }
+class = "siege"
 bonus = {}
 range_milli_tiles = 10000
 reload_ticks = 300
@@ -588,12 +588,12 @@ climbs = false
 # Valencia en el siglo XV y, más tarde, uno por compañía en algunos ejércitos. Atiende
 # un puesto médico como un enfermero, con el doble y medio de pericia.
 [[unit]]
-name = "cirujano"
+name = "surgeon"
 label = "Ci"  # inicial sobre el marcador
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
 color = [235, 235, 245]
-cost = { comida = 40, oro = 60 }
+cost = { food = 40, gold = 60 }
 train_ticks = 600
 population = 1
 worker = false
@@ -601,7 +601,7 @@ carry_capacity = 0
 hp = 25
 attack = {}
 armor = {}
-class = "aldeano"
+class = "villager"
 bonus = {}
 range_milli_tiles = 150
 reload_ticks = 40

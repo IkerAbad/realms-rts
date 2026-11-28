@@ -39,14 +39,14 @@ constexpr std::size_t kMaxAiProfiles = 32;
 constexpr std::size_t kMaxLabelBytes = 4;  // iniciales cortas: caben sobre el marcador
 // Nombres de los módulos de IA en los datos, en el orden de sim::AiBehavior.
 constexpr std::array<std::string_view, static_cast<std::size_t>(sim::AiBehavior::Count)> kAiBehaviorNames{
-    "defensa",  "aldeanos", "casas",       "cuartel",         "granjas",  "almacenes", "obras",
-    "recoleccion", "ejercito", "ataque", "ejercito_contra", "ataque_fuerza", "concentrar",
-    "taller",      "apagar",   "incendiar",     "abastecer",     "logistica",     "explorar",
-    "asalto",      "sanidad",  "emboscada",     "torres",        "tactica",       "herreria",
-    "mercado",
+    "defence",  "villagers", "houses",       "barracks",         "farms",  "storehouses", "construction",
+    "gathering", "army", "attack", "counter_army", "attack_in_force", "concentrate",
+    "workshop",      "extinguish",   "set_fire",     "supply",     "logistics",     "explore",
+    "assault",      "medical",  "ambush",     "towers",        "tactics",       "blacksmith",
+    "market",
 };
 
-constexpr std::array<std::string_view, sim::kResourceCount> kResourceKeys{"comida", "madera", "piedra", "oro", "hierro"};
+constexpr std::array<std::string_view, sim::kResourceCount> kResourceKeys{"food", "wood", "stone", "gold", "iron"};
 
 // Lector con acumulación del primer error. Las rutas de error incluyen el prefijo
 // de la tabla (p. ej. "map.bands[2].terrain") para que el mensaje sea accionable.
@@ -163,13 +163,13 @@ public:
         return arr;
     }
 
-    // Cantidades por recurso: { comida = 50, madera = 20 }. Las ausentes valen 0; una
+    // Cantidades por recurso: { food = 50, wood = 20 }. Las ausentes valen 0; una
     // clave que no es un recurso es un error (atrapa erratas).
     sim::Stock get_stock(std::string_view path) {
         sim::Stock stock{};
         const toml::table* t = table_.at_path(path).as_table();
         if (t == nullptr) {
-            fail(std::format("falta la tabla '{}' (p. ej. {{ comida = 50, madera = 20 }})", full(path)));
+            fail(std::format("falta la tabla '{}' (p. ej. {{ food = 50, wood = 20 }})", full(path)));
             return stock;
         }
         for (const auto& [key, node] : *t) {
@@ -226,17 +226,17 @@ public:
         return id.value_or(0);
     }
 
-    // { cuerpo = n, proyectil = m }: las ausentes valen 0.
+    // { melee = n, pierce = m }: las ausentes valen 0.
     std::array<std::int32_t, 2> get_melee_pierce(std::string_view path) {
         std::array<std::int32_t, 2> out{};
         const toml::table* t = table_.at_path(path).as_table();
         if (t == nullptr) {
-            fail(std::format("falta la tabla '{}' (p. ej. {{ cuerpo = 5, proyectil = 0 }})", full(path)));
+            fail(std::format("falta la tabla '{}' (p. ej. {{ melee = 5, pierce = 0 }})", full(path)));
             return out;
         }
         for (const auto& [key, node] : *t) {
             const auto v = node.value<std::int64_t>();
-            const std::size_t i = key.str() == "cuerpo" ? 0 : key.str() == "proyectil" ? 1 : 2;
+            const std::size_t i = key.str() == "melee" ? 0 : key.str() == "pierce" ? 1 : 2;
             if (i == 2) {
                 fail(std::format("'{}.{}': las claves son cuerpo y proyectil", full(path), key.str()));
                 return out;
@@ -634,12 +634,12 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
             br.fail("un campamento ('store_capacity' > 0) debe abastecer ('supplies = true')");
         }
         const std::string material = br.get_string("material");
-        if (material == "madera") {
+        if (material == "wood") {
             info.type.material = sim::Material::Wood;
-        } else if (material == "piedra") {
+        } else if (material == "stone") {
             info.type.material = sim::Material::Stone;
         } else if (!br.failed()) {
-            br.fail(std::format("'{}' = \"{}\": debe ser \"madera\" o \"piedra\"", br.full("material"), material));
+            br.fail(std::format("'{}' = \"{}\": debe ser \"wood\" o \"stone\"", br.full("material"), material));
         }
         for (const std::string& key : br.get_string_list("accepts")) {
             const auto res = find_resource(key);
@@ -841,32 +841,32 @@ std::expected<render::ArtSpec, std::string> parse_art_spec(std::string_view toml
     using render::TerrainTexture;
     using SP = std::string_view;
     static constexpr std::array<std::pair<SP, Figure>, 6> kFigures{
-        {{"persona", Figure::Person}, {"jinete", Figure::Rider}, {"acemila", Figure::PackAnimal},
-         {"carreta", Figure::Cart}, {"ariete", Figure::Ram}, {"trabuquete", Figure::Trebuchet}}};
+        {{"person", Figure::Person}, {"rider", Figure::Rider}, {"pack_mule", Figure::PackAnimal},
+         {"cart", Figure::Cart}, {"ram", Figure::Ram}, {"trebuchet", Figure::Trebuchet}}};
     static constexpr std::array<std::pair<SP, Weapon>, 10> kWeapons{
-        {{"ninguna", Weapon::None}, {"lanza", Weapon::Spear}, {"lanza_larga", Weapon::Lance}, {"espada", Weapon::Sword},
-         {"hacha", Weapon::Axe}, {"arco", Weapon::Bow}, {"ballesta", Weapon::Crossbow}, {"martillo", Weapon::Hammer},
-         {"pico", Weapon::Pick}, {"zurron", Weapon::Satchel}}};
+        {{"none", Weapon::None}, {"spear", Weapon::Spear}, {"lance", Weapon::Lance}, {"sword", Weapon::Sword},
+         {"axe", Weapon::Axe}, {"bow", Weapon::Bow}, {"crossbow", Weapon::Crossbow}, {"hammer", Weapon::Hammer},
+         {"pick", Weapon::Pick}, {"satchel", Weapon::Satchel}}};
     static constexpr std::array<std::pair<SP, Helmet>, 4> kHelmets{
-        {{"ninguno", Helmet::None}, {"capucha", Helmet::Hood}, {"capiello", Helmet::Kettle}, {"yelmo", Helmet::Great}}};
+        {{"none", Helmet::None}, {"hood", Helmet::Hood}, {"kettle_hat", Helmet::Kettle}, {"great_helm", Helmet::Great}}};
     static constexpr std::array<std::pair<SP, Armor>, 3> kArmors{
-        {{"ninguna", Armor::None}, {"malla", Armor::Mail}, {"placas", Armor::Plate}}};
+        {{"none", Armor::None}, {"mail", Armor::Mail}, {"plate", Armor::Plate}}};
     static constexpr std::array<std::pair<SP, BuildingShape>, 8> kShapes{
-        {{"bloque", BuildingShape::Block}, {"campo", BuildingShape::Field}, {"camino", BuildingShape::Road},
-         {"muro", BuildingShape::Wall}, {"torre", BuildingShape::Tower}, {"tiendas", BuildingShape::Tents},
-         {"puestos", BuildingShape::Stalls}, {"molino", BuildingShape::Mill}}};
+        {{"block", BuildingShape::Block}, {"field", BuildingShape::Field}, {"road", BuildingShape::Road},
+         {"wall", BuildingShape::Wall}, {"tower", BuildingShape::Tower}, {"tents", BuildingShape::Tents},
+         {"stalls", BuildingShape::Stalls}, {"mill", BuildingShape::Mill}}};
     static constexpr std::array<std::pair<SP, Roof>, 7> kRoofs{
-        {{"ninguno", Roof::None}, {"dos_aguas", Roof::Gable}, {"cuatro_aguas", Roof::Hip}, {"plano", Roof::Flat},
-         {"almenas", Roof::Battlements}, {"estacas", Roof::Stakes}, {"conico", Roof::Cone}}};
+        {{"none", Roof::None}, {"gable", Roof::Gable}, {"hip", Roof::Hip}, {"flat", Roof::Flat},
+         {"battlements", Roof::Battlements}, {"stakes", Roof::Stakes}, {"cone", Roof::Cone}}};
     static constexpr std::array<std::pair<SP, Surface>, 7> kSurfaces{
-        {{"piedra", Surface::Stone}, {"madera", Surface::Wood}, {"enlucido", Surface::Plaster}, {"paja", Surface::Thatch},
-         {"teja", Surface::Tile}, {"lona", Surface::Canvas}, {"tierra", Surface::Soil}}};
+        {{"stone", Surface::Stone}, {"wood", Surface::Wood}, {"plaster", Surface::Plaster}, {"thatch", Surface::Thatch},
+         {"tile", Surface::Tile}, {"canvas", Surface::Canvas}, {"soil", Surface::Soil}}};
     static constexpr std::array<std::pair<SP, NodeShape>, 6> kNodeShapes{
-        {{"arbol", NodeShape::Tree}, {"pino", NodeShape::Pine}, {"arbusto", NodeShape::Bush},
-         {"rocas", NodeShape::Rocks}, {"veta", NodeShape::Ore}, {"escombros", NodeShape::Rubble}}};
+        {{"tree", NodeShape::Tree}, {"pine", NodeShape::Pine}, {"bush", NodeShape::Bush},
+         {"rocks", NodeShape::Rocks}, {"ore", NodeShape::Ore}, {"rubble", NodeShape::Rubble}}};
     static constexpr std::array<std::pair<SP, TerrainTexture>, 5> kTextures{
-        {{"hierba", TerrainTexture::Grass}, {"agua", TerrainTexture::Water}, {"arena", TerrainTexture::Sand},
-         {"roca", TerrainTexture::Rock}, {"tierra", TerrainTexture::Soil}}};
+        {{"grass", TerrainTexture::Grass}, {"water", TerrainTexture::Water}, {"sand", TerrainTexture::Sand},
+         {"rock", TerrainTexture::Rock}, {"soil", TerrainTexture::Soil}}};
 
     const auto index_in = [](const auto& types) {
         return [&types](const std::string& name) -> std::optional<std::size_t> {
@@ -976,8 +976,8 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
     c.fire_interval_ms = r.get_i32("audio.fire_interval_ms", 1, kMaxMs);
 
     static constexpr std::array<std::pair<std::string_view, audio::Wave>, 5> kWaves{
-        {{"seno", audio::Wave::Sine}, {"triangulo", audio::Wave::Triangle}, {"cuadrada", audio::Wave::Square},
-         {"sierra", audio::Wave::Saw}, {"ruido", audio::Wave::Noise}}};
+        {{"sine", audio::Wave::Sine}, {"triangle", audio::Wave::Triangle}, {"square", audio::Wave::Square},
+         {"saw", audio::Wave::Saw}, {"noise", audio::Wave::Noise}}};
     for_each_table(r.get_table_array("sound"), source_name, "sound", error, [&](Reader& sr, std::size_t) {
         audio::SoundRecipe rec;
         rec.name = sr.get_string("name");
@@ -1139,16 +1139,16 @@ std::expected<Scenario, std::string> parse_scenario(std::string_view toml_text, 
         o.tick = static_cast<sim::Tick>(orr.get_i32("tick", 0, std::numeric_limits<std::int32_t>::max()));
         o.player = static_cast<sim::PlayerId>(orr.get_i32("player", 0, kMaxPlayers - 1));
         const std::string action = orr.get_string("action");
-        if (action == "mover") {
+        if (action == "move") {
             o.action = ScenarioAction::Move;
             o.target = orr.get_tile("target");
-        } else if (action == "recoger") {
+        } else if (action == "gather") {
             o.action = ScenarioAction::Gather;
             o.resource = orr.get_resource("resource");
-        } else if (action == "construir") {
+        } else if (action == "build") {
             o.action = ScenarioAction::Build;
             o.building = orr.get_named("building", catalogs.buildings, "buildings.toml");
-        } else if (action == "entrenar") {
+        } else if (action == "train") {
             o.action = ScenarioAction::Train;
             o.building = orr.get_named("building", catalogs.buildings, "buildings.toml");
             o.unit = orr.get_named("unit", catalogs.units, "units.toml");
@@ -1276,7 +1276,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         cfg.seat_colors.push_back(color);
         const std::string controller = pr.get_string("controller");
         // Libre: un puesto que solo se ocupa si los ajustes de la partida lo piden (E2).
-        if (controller == "libre") {
+        if (controller == "open") {
             spare_seen = true;
             return;
         }
@@ -1286,12 +1286,12 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         }
         cfg.world.setup.starts.push_back(start);
         cfg.player_colors.push_back(color);
-        if (controller == "ia") {
+        if (controller == "ai") {
             // El perfil se resuelve cuando se hayan leído los de [ai].
             ai_profile_names.emplace_back(pr.get_string("ai_profile"), pr.full("ai_profile"));
             cfg.world.ai_players.push_back({static_cast<sim::PlayerId>(i), 0});
-        } else if (controller != "humano" && !pr.failed()) {
-            pr.fail(std::format("'{}' = \"{}\": debe ser \"humano\", \"ia\" o \"libre\"", pr.full("controller"),
+        } else if (controller != "human" && !pr.failed()) {
+            pr.fail(std::format("'{}' = \"{}\": debe ser \"human\", \"ai\" o \"open\"", pr.full("controller"),
                                 controller));
         }
     });
@@ -1583,12 +1583,12 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     cfg.hero_names = r.get_string_list("combat.hero_names");
     {
         constexpr std::array<std::pair<std::string_view, sim::TargetClass>, 6> kTargetClasses{{
-            {"me_ataca", sim::TargetClass::AttackingMe},
-            {"armada", sim::TargetClass::Armed},
-            {"asedio", sim::TargetClass::Siege},
-            {"bagaje", sim::TargetClass::Carrier},
-            {"aldeano", sim::TargetClass::Worker},
-            {"otra", sim::TargetClass::Other},
+            {"attacking_me", sim::TargetClass::AttackingMe},
+            {"armed", sim::TargetClass::Armed},
+            {"siege", sim::TargetClass::Siege},
+            {"baggage", sim::TargetClass::Carrier},
+            {"villager", sim::TargetClass::Worker},
+            {"other", sim::TargetClass::Other},
         }};
         for (const std::string& name : r.get_string_list("combat.target_priority")) {
             const auto it = std::ranges::find(kTargetClasses, name, &std::pair<std::string_view, sim::TargetClass>::first);
@@ -2056,10 +2056,10 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
             e.player_colors.assign(e.seat_colors.begin(), e.seat_colors.begin() + std::ssize(seats));
             e.world.ai_players.clear();
             for (std::size_t i = 0; i < seats.size(); ++i) {
-                if (seats[i] == "ia") {
+                if (seats[i] == "ai") {
                     e.world.ai_players.push_back({static_cast<sim::PlayerId>(i), profile});
-                } else if (seats[i] != "humano") {
-                    return std::unexpected(std::format("{}: 'seats' = \"{}\": debe ser \"humano\" o \"ia\"",
+                } else if (seats[i] != "human") {
+                    return std::unexpected(std::format("{}: 'seats' = \"{}\": debe ser \"human\" o \"ai\"",
                                                        match->path, seats[i]));
                 }
             }

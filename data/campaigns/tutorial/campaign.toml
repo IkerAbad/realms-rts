@@ -11,13 +11,13 @@ Learn to play in a short game: chop wood, build, gather food, train troops and d
 """
 
 [[chapter]]
-id = "puebla"
+id = "village"
 title.es = "Una puebla en la frontera"
 title.en = "A settlement on the frontier"
 date.es = "Castilla, siglo XII"
 date.en = "Castile, 12th century"
-scenario = "1_puebla.toml"
-rival = "guarnicion"
+scenario = "1_village.toml"
+rival = "garrison"
 fog = false
 history.es = """
 Para poblar las tierras ganadas en la Reconquista, reyes, señores y concejos daban cartas pueblas: privilegios a quien viniera a vivir y trabajar en ellas, y con ellos se aseguraba la frontera. En el juego, la puebla, la algara enemiga y el mapa son inventados; lo que se aprende son los controles.
