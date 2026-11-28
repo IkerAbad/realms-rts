@@ -129,5 +129,5 @@ TEST_CASE("Roads: pathfinding turns towards one if it gets there sooner along it
     // Almost the whole path, not a stretch passing through an HPA* portal.
     CHECK(std::ranges::count(visited, std::uint8_t{1}) >= 34);
     CHECK(road * 100 < grass * 95);
-    MESSAGE("over the grass" << grass << " ticks, along the road" << road);
+    MESSAGE("over the grass " << grass << " ticks, along the road " << road);
 }

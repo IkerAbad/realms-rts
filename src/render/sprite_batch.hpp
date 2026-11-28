@@ -23,7 +23,7 @@ struct SpriteInstance {
     std::uint16_t v0;
     std::uint16_t u1;
     std::uint16_t v1;
-    Rgba color;  // multiplica al texel
+    Rgba color;  // multiplies the texel
 };
 static_assert(sizeof(SpriteInstance) == 28, "must match the pipeline attributes");
 

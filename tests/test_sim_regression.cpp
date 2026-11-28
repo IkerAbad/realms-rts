@@ -161,8 +161,8 @@ TEST_CASE("Regression: state hash of a 1 500-tick economic match") {
     world.write_snapshot(snap);
     for (std::size_t p = 0; p < snap.players.size(); ++p) {
         const auto& ps = snap.players[p];
-        MESSAGE("player" << p << ": food" << ps.stock[0] << ", wood" << ps.stock[1] << ", stone"
-                           << ps.stock[2] << ", gold" << ps.stock[3] << ", population" << ps.population << "/"
+        MESSAGE("player " << p << ": food " << ps.stock[0] << ", wood " << ps.stock[1] << ", stone "
+                           << ps.stock[2] << ", gold " << ps.stock[3] << ", population " << ps.population << "/"
                            << ps.population_cap);
     }
     // Both houses are built (cap 10) and each player trains their 3 villagers.

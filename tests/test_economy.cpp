@@ -127,7 +127,7 @@ TEST_CASE("HPA*: the incremental rebuild is identical to building from scratch")
         const HpaGraph fresh(grid, params, search);
         REQUIRE(incremental.same_graph(fresh));
     }
-    MESSAGE("sectors recomputed in 12 rounds of 4 changes:" << recomputed_total << " de "
+    MESSAGE("sectors recomputed in 12 rounds of 4 changes: " << recomputed_total << " of "
                                                                  << 12 * static_cast<std::int32_t>(incremental.sector_count()));
     // Each change touches 1-4 sectors and at most their neighbours change portals.
     CHECK(recomputed_total < 12 * 4 * 9);
@@ -204,7 +204,7 @@ TEST_CASE("Economy: resources are conserved (gathered = delivered + in hand)") {
         REQUIRE(world.player_state(0).stock[kWood] - start_wood + carried + remaining == total);
     }
     // In 150 s, 6 villagers at 12 ticks per unit and with short walks exhaust the trees.
-    MESSAGE("wood delivered:" << world.player_state(0).stock[kWood] - start_wood);
+    MESSAGE("wood delivered: " << world.player_state(0).stock[kWood] - start_wood);
     CHECK(world.player_state(0).stock[kWood] - start_wood > 200);
     CHECK(all_on_passable_tiles(world));
 }
@@ -341,7 +341,7 @@ TEST_CASE("Economy: three builders finish in a third of the time of one") {
     };
     const std::int32_t one = build_ticks(1);
     const std::int32_t three = build_ticks(3);
-    MESSAGE("house of 300 work ticks: 1 builder" << one << " ticks, 3 builders" << three);
+    MESSAGE("house of 300 work ticks: 1 builder " << one << " ticks, 3 builders " << three);
     CHECK(one == 300);
     CHECK(three == 100);
 }
@@ -395,7 +395,7 @@ TEST_CASE("Economy: a building that cuts the path forces a replan without steppi
     for (const entt::entity e : goals) {
         arrived += goals.get<const MoveGoal>(e).arrived ? 1 : 0;
     }
-    MESSAGE("paths invalidated:" << invalidated << "; arrivals:" << arrived << " de 13");
+    MESSAGE("paths invalidated: " << invalidated << "; arrivals: " << arrived << " of 13");
     CHECK(arrived == 13);
     // The graph after the changes is the same as one built from scratch.
     GridSearch search(256, 256);

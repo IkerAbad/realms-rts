@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
             orders = number(argv[i + 1]);
         } else {
             std::fprintf(stderr,
-                         "Usage: realms_fuzz --data <folder> [--seeds N] [--first-seed S] [--ticks T] [--orders K]"
+                         "Usage: realms_fuzz --data <folder> [--seeds N] [--first-seed S] [--ticks T] [--orders K] "
                          "[--only text]\n");
             return 2;
         }

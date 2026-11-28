@@ -222,7 +222,7 @@ std::vector<float> render_loop(const SoundRecipe& recipe, std::int32_t sample_ra
             render_sustain(l, sr, pitch, layer, noise);
             for (std::size_t i = 0; i < fade; ++i) {
                 const double t = (static_cast<double>(i) + 0.5) / static_cast<double>(fade);
-                const double in = sine().at(t * 0.25);           // sen(t·π/2)
+                const double in = sine().at(t * 0.25);           // sin(t·π/2)
                 const double out = sine().at(0.25 + t * 0.25);   // cos(t·π/2)
                 layer[i] = layer[i] * in + layer[n + i] * out;
             }

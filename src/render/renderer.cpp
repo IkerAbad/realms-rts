@@ -133,7 +133,7 @@ std::expected<void, std::string> Renderer::init_gpu_resources(bool vsync) {
     }
     const SDL_GPUTextureFormat swapchain_format = SDL_GetGPUSwapchainTextureFormat(device_, window_);
 
-    // --- Pipeline de sprites ---------------------------------------------------
+    // --- Sprite pipeline -------------------------------------------------------
     SDL_GPUShader* vs = create_shader(device_, SDL_GPU_SHADERSTAGE_VERTEX, shaders::sprite_vert_spirv(),
                                       shaders::sprite_vert_dxil(), 0, 1);
     SDL_GPUShader* fs = create_shader(device_, SDL_GPU_SHADERSTAGE_FRAGMENT, shaders::sprite_frag_spirv(),
@@ -187,7 +187,7 @@ std::expected<void, std::string> Renderer::init_gpu_resources(bool vsync) {
         return std::unexpected(std::format("SDL_CreateGPUGraphicsPipeline: {}", SDL_GetError()));
     }
 
-    // --- Atlas y sampler -------------------------------------------------------
+    // --- Atlas and sampler -----------------------------------------------------
     if (auto ok = upload_atlas(); !ok) {
         return ok;
     }

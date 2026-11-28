@@ -187,7 +187,7 @@ TEST_CASE("Options: those of data/ are complete and the player's only change the
     CHECK(back->music_percent == 0);
     CHECK(back->width == mine->width);
     // Errors: incomplete without a base, out of range.
-    CHECK_FALSE(realms::game::parse_options("language = \"es\"\n", nullptr).has_value());
+    CHECK_FALSE(realms::game::parse_options("language = \"fr\"\n", nullptr).has_value());
     CHECK_FALSE(realms::game::parse_options("[volume]\nmaster = 150\n", &*defaults).has_value());
     CHECK_FALSE(realms::game::parse_options("width = 10\n", &*defaults).has_value());
     // The default language exists.

@@ -46,7 +46,7 @@ enum class Roof : std::uint8_t { None, Gable, Hip, Flat, Battlements, Stakes, Co
 enum class Surface : std::uint8_t { Stone, Wood, Plaster, Thatch, Tile, Canvas, Soil };
 
 struct BuildingArt {
-    std::int32_t size_tiles = 1;  // de buildings.toml
+    std::int32_t size_tiles = 1;  // from buildings.toml
     BuildingShape shape = BuildingShape::Block;
     Roof roof = Roof::Gable;
     Surface wall_surface = Surface::Plaster;
@@ -68,7 +68,7 @@ struct BuildingArt {
 enum class NodeShape : std::uint8_t { Tree, Pine, Bush, Rocks, Ore, Rubble };
 
 struct NodeArt {
-    std::int32_t size_tiles = 1;  // de resources.toml
+    std::int32_t size_tiles = 1;  // from resources.toml
     NodeShape shape = NodeShape::Tree;
     Rgb main{};
     Rgb accent{};  // berries, veins, planks

@@ -103,7 +103,7 @@ TEST_CASE("Clipping: at 1920x1080 about 2 200 tiles are visited, not the 65 536"
     cam.center_on(p.tile_to_world({128.0f, 128.0f}), screen);
     int count = 0;
     realms::render::for_each_visible_tile(p, cam, screen, kMap, kMap, [&](int, int) { ++count; });
-    MESSAGE("visible tiles at 1920x1080:" << count);
+    MESSAGE("visible tiles at 1920x1080: " << count);
     CHECK(count > 1'900);
     CHECK(count < 2'400);
 }

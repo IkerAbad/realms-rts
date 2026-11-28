@@ -786,10 +786,10 @@ TEST_CASE("Campaign: Las Navas is won by the western trail and not by the guarde
           doctest::skip(kSlowSkipped)) {
     const Outcome west = scripted("navas", {{15, 30}, {18, 41}, {11, 46}, {19, 51}, {15, 62}, {64, 80}, {64, 93}},
                                   2700 * realms::sim::kTicksPerSecond);
-    MESSAGE("trail: winner", west.winner, " at tick", west.tick, ", troops", west.army, " de ", west.army_start);
+    MESSAGE("trail: winner ", west.winner, " at tick ", west.tick, ", troops ", west.army, " of ", west.army_start);
     CHECK(west.winner == 0);
     const Outcome pass = scripted("navas", {{64, 30}, {64, 62}, {64, 80}, {64, 93}}, 10'000);
-    MESSAGE("pass: troops", pass.army, " de ", pass.army_start, " at tick", pass.tick);
+    MESSAGE("pass: troops ", pass.army, " of ", pass.army_start, " at tick ", pass.tick);
     CHECK(pass.winner == -1);
     CHECK(pass.army * 2 < pass.army_start);
 }
@@ -882,7 +882,7 @@ TEST_CASE("Campaign: Calatrava is taken with rams, a supplied camp and an assaul
         world.step();
     }
     const auto w = world.objectives().winner();
-    MESSAGE("calatrava: ganador ", w ? static_cast<int>(*w) : -1, " at tick", world.tick());
+    MESSAGE("calatrava: ganador ", w ? static_cast<int>(*w) : -1, " at tick ", world.tick());
     CHECK(breached);
     REQUIRE(w);
     CHECK(*w == 0);
@@ -921,7 +921,7 @@ TEST_CASE("Campaign: at Toledo the host can be assembled on the other side of th
         }
         world.step();
     }
-    MESSAGE("toledo: troops assembled at minute", world.tick() / 1200);
+    MESSAGE("toledo: troops assembled at minute ", world.tick() / 1200);
     CHECK(world.objectives().status()[1] == ObjectiveStatus::Done);
     CHECK(world.tick() < 30 * 1200);
     CHECK_FALSE(world.objectives().winner());
@@ -961,10 +961,10 @@ TEST_CASE("Tutorial: the easy AI, as an apprentice, fulfils every step and wins"
         }
     }
     for (std::size_t i = 0; i < done_at.size(); ++i) {
-        MESSAGE("step", i + 1, " (", doc->objective_texts[i].get(), "): ", done_at[i] / 20, " s");
+        MESSAGE("step ", i + 1, " (", doc->objective_texts[i].get(), "): ", done_at[i] / 20, " s");
     }
     MESSAGE("tutorial: ganador ", world.objectives().winner() ? static_cast<int>(*world.objectives().winner()) : -1,
-            " at minute", world.tick() / 1200);
+            " at minute ", world.tick() / 1200);
     REQUIRE(world.objectives().winner());
     CHECK(*world.objectives().winner() == 0);
     CHECK(world.tick() < kLimit);

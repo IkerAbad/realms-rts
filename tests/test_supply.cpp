@@ -247,7 +247,7 @@ TEST_CASE("Convoy: the baggage train loads at home according to the split, payin
     world.issue(order(CommandType::Convoy, 0, {mule}, center));
     run(world, 400);
     const auto& c = carrier_of(world, mule);
-    CHECK(c.load == stock(10, 6, 0, 0, 4));  // 50 % · 30 % · 20 % de 20
+    CHECK(c.load == stock(10, 6, 0, 0, 4));  // 50 % · 30 % · 20 % of 20
     CHECK(c.task == realms::sim::ConvoyTask::Idle);
     CHECK(world.player_state(0).stock == stock(990, 994, 0, 0, 996));
 }

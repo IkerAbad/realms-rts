@@ -113,7 +113,7 @@ TEST_CASE("Fire: sustained, a wooden house burns until it falls and sets its nei
         }
     }
     REQUIRE(burned_at >= 0);
-    MESSAGE("the house falls" << burned_at / 20 << " s after being left burning on its own");
+    MESSAGE("the house falls " << burned_at / 20 << " s after being left burning on its own");
     CHECK(burned_at < 1200);  // less than a minute
     // The neighbour caught fire; the distant one did not.
     const bool neighbor_hit = !world.registry().valid(ent(neighbor)) ||

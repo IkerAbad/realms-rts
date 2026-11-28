@@ -415,7 +415,7 @@ std::expected<ScenarioDoc, std::string> parse_scenario_doc(std::string_view text
             const auto radius = (*t)["radius"].value_or(std::int64_t{0});
             const auto density = (*t)["density"].value_or(std::int64_t{-1});
             if (!id || !at || radius < 0 || radius > kMaxSide || density < 0 || density > kPermille) {
-                return fail(std::format("'forest[{}]' needs a resource 'type', 'at' = [x, y], 'radius' and 'density'"
+                return fail(std::format("'forest[{}]' needs a resource 'type', 'at' = [x, y], 'radius' and 'density' "
                                         "(0 to {} per thousand)",
                                         i, kPermille));
             }
@@ -466,7 +466,7 @@ std::expected<ScenarioDoc, std::string> parse_scenario_doc(std::string_view text
             const std::string kind = (*t)["kind"].value_or(std::string());
             const auto k = std::ranges::find(kObjectiveKeys, kind);
             if (k == kObjectiveKeys.end()) {
-                return bad(std::format("'kind' = \"{}\": must be destroy, keep, survive, reach, assemble,"
+                return bad(std::format("'kind' = \"{}\": must be destroy, keep, survive, reach, assemble, "
                                        "defeat, have or gather",
                                        kind));
             }
