@@ -1,5 +1,5 @@
-// Pruebas de los controles de mando en la simulación: puntos de paso encolados
-// (Mayús) y puntos de reunión de los edificios que producen.
+// Tests of the command controls in the simulation: queued waypoints
+// (Shift) and rally points of the producing buildings.
 
 #include <cstdint>
 #include <vector>
@@ -44,7 +44,7 @@ std::int32_t dist(TileCoord a, TileCoord b) {
 
 }  // namespace
 
-TEST_CASE("Órdenes: los puntos de paso encolados se recorren en orden") {
+TEST_CASE("Orders: queued waypoints are walked in order") {
     World world(flat());
     const auto u = world.spawn_unit(0, kSoldier, {100, 100});
     world.issue(move({u}, {110, 100}, false));
@@ -62,7 +62,7 @@ TEST_CASE("Órdenes: los puntos de paso encolados se recorren en orden") {
     CHECK(dist(tile(world, u), {100, 110}) <= 1);
 }
 
-TEST_CASE("Órdenes: una orden normal olvida los puntos de paso") {
+TEST_CASE("Orders: a normal order forgets the waypoints") {
     World world(flat());
     const auto u = world.spawn_unit(0, kSoldier, {100, 100});
     world.issue(move({u}, {120, 100}, false));
@@ -76,7 +76,7 @@ TEST_CASE("Órdenes: una orden normal olvida los puntos de paso") {
     CHECK_FALSE(world.registry().all_of<realms::sim::Waypoints>(static_cast<entt::entity>(u)));
 }
 
-TEST_CASE("Órdenes: lo producido va al punto de reunión; un aldeano, a recoger si es un recurso") {
+TEST_CASE("Orders: what is produced goes to the rally point; a villager, to gather if it is a resource") {
     World world(flat());
     world.set_stock(0, stock(1000, 1000, 1000, 1000));
     const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);
@@ -97,12 +97,12 @@ TEST_CASE("Órdenes: lo producido va al punto de reunión; un aldeano, a recoger
     realms::sim::Snapshot snap;
     world.write_snapshot(snap);
     REQUIRE(snap.entities.size() == 1);
-    // Recogiendo o ya llevando lo recogido al almacén.
+    // Gathering or already carrying what was gathered to the store.
     CHECK((snap.entities[0].task == realms::sim::WorkerTask::Gather ||
            snap.entities[0].task == realms::sim::WorkerTask::Deliver));
     const auto& w = world.registry().get<realms::sim::Worker>(static_cast<entt::entity>(snap.entities[0].id));
     CHECK(w.node == static_cast<entt::entity>(berries));
-    // Quitar el punto de reunión.
+    // Remove the rally point.
     rally.kind = realms::sim::kClearRally;
     world.issue(rally);
     world.step();
@@ -111,7 +111,7 @@ TEST_CASE("Órdenes: lo producido va al punto de reunión; un aldeano, a recoger
     CHECK(it->rally.x == -1);
 }
 
-TEST_CASE("Estadísticas: entrenadas, abatidos, perdidas y población máxima") {
+TEST_CASE("Statistics: trained, killed, lost and maximum population") {
     World world(flat());
     world.set_stock(0, stock(1000, 1000, 1000, 1000));
     const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);

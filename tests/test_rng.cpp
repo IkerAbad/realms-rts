@@ -8,11 +8,11 @@
 using realms::sim::SplitMix64;
 using realms::sim::Xoshiro256pp;
 
-// Vectores de referencia generados con las implementaciones en C de los autores
-// (prng.di.unimi.it), tal como los recogen las pruebas del crate rand_xoshiro:
+// Reference vectors generated with the authors' C implementations
+// (prng.di.unimi.it), as collected by the tests of the rand_xoshiro crate:
 // https://github.com/rust-random/rngs/tree/master/rand_xoshiro/src
 
-TEST_CASE("xoshiro256++: coincide con la implementación de referencia") {
+TEST_CASE("xoshiro256++: it matches the reference implementation") {
     auto rng = Xoshiro256pp::from_state({1, 2, 3, 4});
     constexpr std::array<std::uint64_t, 10> expected{
         41943041ULL,
@@ -31,7 +31,7 @@ TEST_CASE("xoshiro256++: coincide con la implementación de referencia") {
     }
 }
 
-TEST_CASE("splitmix64: coincide con la implementación de referencia") {
+TEST_CASE("splitmix64: it matches the reference implementation") {
     SplitMix64 rng(1477776061723855037ULL);
     constexpr std::array<std::uint64_t, 5> expected{
         1985237415132408290ULL,
@@ -45,7 +45,7 @@ TEST_CASE("splitmix64: coincide con la implementación de referencia") {
     }
 }
 
-TEST_CASE("xoshiro256++: la misma semilla da la misma secuencia") {
+TEST_CASE("xoshiro256++: the same seed gives the same sequence") {
     Xoshiro256pp a(42);
     Xoshiro256pp b(42);
     Xoshiro256pp c(43);
@@ -58,7 +58,7 @@ TEST_CASE("xoshiro256++: la misma semilla da la misma secuencia") {
     CHECK(differs);
 }
 
-TEST_CASE("next_below: siempre dentro del rango y cubre todos los valores") {
+TEST_CASE("next_below: always within the range and it covers every value") {
     Xoshiro256pp rng(7);
     constexpr std::uint32_t kBound = 6;
     std::array<int, kBound> counts{};
@@ -67,14 +67,14 @@ TEST_CASE("next_below: siempre dentro del rango y cubre todos los valores") {
         REQUIRE(v < kBound);
         ++counts[v];
     }
-    // Cada cara ~10 000; la tolerancia de ±600 son ~6,5 desviaciones típicas.
+    // Each face ~10 000; the tolerance of ±600 is ~6.5 standard deviations.
     for (const int n : counts) {
         CHECK(n > 9'400);
         CHECK(n < 10'600);
     }
 }
 
-TEST_CASE("next_in_range: extremos incluidos y rango completo de int32") {
+TEST_CASE("next_in_range: ends included and the full int32 range") {
     Xoshiro256pp rng(99);
     bool saw_lo = false;
     bool saw_hi = false;

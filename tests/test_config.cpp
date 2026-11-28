@@ -34,7 +34,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "llanura"
+name = "plain"
 passable = true
 color = [0, 200, 0]
 speed_percent = 100
@@ -46,7 +46,7 @@ constexpr const char* kUnits = R"(
 classes = ["infantry", "building"]
 
 [[unit]]
-name = "lancero"
+name = "spearman"
 label = "La"
 radius_milli_tiles = 300
 speed_milli_tiles_per_tick = 60
@@ -87,7 +87,7 @@ stamina = 0
 climbs = false
 
 [[unit]]
-name = "peon"
+name = "peasant"
 label = "Pe"
 radius_milli_tiles = 250
 speed_milli_tiles_per_tick = 50
@@ -146,7 +146,7 @@ blocks_sight = false
 color = [200, 200, 0]
 
 [[node]]
-name = "cascote"
+name = "rubble"
 resource = "stone"
 amount = 1
 size_tiles = 1
@@ -156,7 +156,7 @@ color = [150, 140, 130]
 
 constexpr const char* kBuildings = R"(
 [[building]]
-name = "fuerte"
+name = "fort"
 size_tiles = 3
 cost = { wood = 275, stone = 100 }
 build_ticks = 3000
@@ -165,7 +165,7 @@ accepts = ["food", "wood", "stone", "gold", "iron"]
 population = 5
 armor = { melee = 3, pierce = 8 }
 class = "building"
-trains = ["peon"]
+trains = ["peasant"]
 requires = []
 farm_food = 0
 vital = false
@@ -187,7 +187,7 @@ material = "wood"
 color = [9, 9, 9]
 
 [[building]]
-name = "choza"
+name = "hut"
 size_tiles = 2
 cost = { wood = 30 }
 build_ticks = 500
@@ -220,7 +220,7 @@ color = [8, 8, 8]
 
 constexpr const char* kEngine = R"(
 [window]
-title = "prueba"
+title = "test"
 width = 800
 height = 600
 vsync = false
@@ -240,7 +240,7 @@ terrain = "water"
 max_elevation = 30000
 
 [[map.bands]]
-terrain = "llanura"
+terrain = "plain"
 max_elevation = 65536
 
 [[player]]
@@ -252,11 +252,11 @@ controller = "human"
 start = [50, 20]
 color = [255, 0, 0]
 controller = "ai"
-ai_profile = "basica"
+ai_profile = "basic"
 
 [demo]
 seed = 1
-unit = "lancero"
+unit = "spearman"
 player = 0
 count = 10
 area_tiles = 16
@@ -272,9 +272,9 @@ max_population = 200
 spawn_search_radius_tiles = 4
 repair_cost_percent = 50
 salvage_percent = 50
-rubble_stone = "cascote"
+rubble_stone = "rubble"
 rubble_wood = "pine"
-breach_stone = "cascote"
+breach_stone = "rubble"
 breach_wood = "pine"
 
 [fire]
@@ -505,11 +505,11 @@ target_priority = []
 [ai]
 think_interval_ticks = 20
 enemy_memory_decay_permille = 10
-worker = "peon"
-house = "choza"
-barracks = "fuerte"
-farm = "choza"
-workshop = "fuerte"
+worker = "peasant"
+house = "hut"
+barracks = "fort"
+farm = "hut"
+workshop = "fort"
 camp = ""
 carrier = ""
 siege_engine = ""
@@ -518,10 +518,10 @@ surgeon = ""
 tower = ""
 forge = ""
 market = ""
-dropoff = { food = "fuerte", wood = "fuerte", stone = "fuerte", gold = "fuerte", iron = "fuerte" }
+dropoff = { food = "fort", wood = "fort", stone = "fort", gold = "fort", iron = "fort" }
 
 [[ai.profile]]
-name = "basica"
+name = "basic"
 behaviors = ["defence", "villagers", "attack"]
 villager_target = 25
 gather_percent = { food = 40, wood = 35, gold = 15, stone = 10 }
@@ -582,17 +582,17 @@ siege_front_tiles = 0
 scouts = 0
 fog_guard_army = 0
 explore_step_tiles = 12
-army = ["lancero"]
+army = ["spearman"]
 
 [setup]
 seed = 3
 start_search_radius_tiles = 20
 min_start_region_tiles = 100
-start_building = "fuerte"
-start_unit = "peon"
+start_building = "fort"
+start_unit = "peasant"
 start_units = 4
 start_stock = { food = 200, wood = 150 }
-forest_terrain = "llanura"
+forest_terrain = "plain"
 tree = "pine"
 tree_density_permille = 100
 clear_radius_tiles = 6
@@ -638,8 +638,8 @@ construction_shade_percent = 45
 ghost_valid_color = [0, 255, 0, 100]
 ghost_invalid_color = [255, 0, 0, 100]
 resource_colors = { food = [1, 0, 0, 255], wood = [2, 0, 0, 255], stone = [3, 0, 0, 255], gold = [4, 0, 0, 255], iron = [5, 0, 0, 255] }
-# Barras de vida (unidades heridas o seleccionadas, edificios dañados): 20x3 píxeles,
-# en rojo por debajo del 35 %.
+# Health bars (wounded or selected units, damaged buildings): 20x3 pixels,
+# in red below 35 %.
 health_bar_width_px = 20
 health_bar_height_px = 3
 health_low_permille = 350
@@ -655,22 +655,22 @@ fog_explored_shade_percent = 55
 night_color = [10, 16, 48, 115]
 minimap_width_px = 240
 minimap_cells = 64
-# Arte y animación (F1). Las figuras se pulsan 10 px por encima de los pies (en el
-# cuerpo). Andar: un paso cada 140 ms; trabajar: un golpe de herramienta cada 300 ms.
-# Al combatir, el arma queda extendida 3 ticks tras el golpe y alzada los 6 de antes.
+# Art and animation (F1). Figures are clicked 10 px above the feet (on the
+# body). Walking: one step every 140 ms; working: one tool stroke every 300 ms.
+# In combat, the weapon stays extended for 3 ticks after the blow and raised for the 6 before.
 unit_pick_lift_px = 10
 walk_frame_ms = 140
 work_frame_ms = 300
 attack_strike_ticks = 3
 attack_windup_ticks = 6
-# Fuego: llamas a 10 fotogramas por segundo, hasta 3 por casilla de lado; el humo sube
-# 40 px en 2,4 s mientras se deshace (empieza al 55 % de opacidad).
+# Fire: flames at 10 frames per second, up to 3 per tile of side; the smoke rises
+# 40 px in 2.4 s while it dissolves (it starts at 55 % opacity).
 flame_fps = 10
 flames_per_tile = 3
 smoke_rise_px = 60
 smoke_period_ms = 2400
 smoke_alpha_percent = 75
-# Un edificio recién empezado enseña el 20 % de abajo; crece con la obra.
+# A building just started shows the bottom 20 %; it grows with construction.
 construction_min_percent = 20
 
 [camera]
@@ -733,7 +733,7 @@ BuildingCatalog buildings(const UnitCatalog& u) {
     return *c;
 }
 
-// Catálogos de prueba con vida propia (Catalogs guarda referencias).
+// Test catalogues with a life of their own (Catalogs keeps references).
 struct TestCatalogs {
     TerrainCatalog terrain = catalog();
     UnitCatalog unit_catalog = units();
@@ -757,27 +757,27 @@ std::string replaced(std::string text, const std::string& from, const std::strin
 
 }  // namespace
 
-TEST_CASE("Terrenos: el catálogo asigna ids por orden y resuelve nombres") {
+TEST_CASE("Terrains: the catalogue assigns ids in order and resolves names") {
     const TerrainCatalog c = catalog();
     REQUIRE(c.types.size() == 2);
-    CHECK(c.types[1].name == "llanura");
+    CHECK(c.types[1].name == "plain");
     CHECK(c.types[1].passable);
     CHECK(c.types[0].color[2] == 200);
-    CHECK(c.find("llanura") == 1);
+    CHECK(c.find("plain") == 1);
     CHECK_FALSE(c.find("lava").has_value());
 }
 
-TEST_CASE("Terrenos: nombres repetidos y colores fuera de rango se rechazan") {
-    CHECK_FALSE(parse_terrain_catalog(replaced(kTerrain, "\"llanura\"", "\"water\"")).has_value());
+TEST_CASE("Terrains: repeated names and out-of-range colours are rejected") {
+    CHECK_FALSE(parse_terrain_catalog(replaced(kTerrain, "\"plain\"", "\"water\"")).has_value());
     const auto bad = parse_terrain_catalog(replaced(kTerrain, "[0, 200, 0]", "[0, 256, 0]"));
     REQUIRE_FALSE(bad.has_value());
     CHECK(bad.error().find("terrain[1].color[1]") != std::string::npos);
 }
 
-TEST_CASE("Configuración: un fichero válido se lee entero") {
+TEST_CASE("Configuration: a valid file is read in full") {
     const auto cfg = parse_engine(kEngine);
     REQUIRE(cfg.has_value());
-    CHECK(cfg->window.title == "prueba");
+    CHECK(cfg->window.title == "test");
     CHECK_FALSE(cfg->window.vsync);
     CHECK(cfg->world.map.width == 64);
     REQUIRE(cfg->world.map.bands.size() == 2);
@@ -795,46 +795,46 @@ TEST_CASE("Configuración: un fichero válido se lee entero") {
     CHECK(cfg->selection.click_radius_px == 10);
 }
 
-TEST_CASE("Configuración: una clave ausente da un error que la nombra") {
-    const auto cfg = parse_engine(replaced(kEngine, "count = 10", "otra_clave = 10"));
+TEST_CASE("Configuration: a missing key gives an error that names it") {
+    const auto cfg = parse_engine(replaced(kEngine, "count = 10", "other_key = 10"));
     REQUIRE_FALSE(cfg.has_value());
     CHECK(cfg.error().find("demo.count") != std::string::npos);
 }
 
-TEST_CASE("Configuración: las bandas del mapa se validan") {
-    SUBCASE("terreno desconocido") {
-        const auto cfg = parse_engine(replaced(kEngine, "\"llanura\"", "\"lava\""));
+TEST_CASE("Configuration: the map bands are validated") {
+    SUBCASE("unknown terrain") {
+        const auto cfg = parse_engine(replaced(kEngine, "\"plain\"", "\"lava\""));
         REQUIRE_FALSE(cfg.has_value());
         CHECK(cfg.error().find("map.bands[1].terrain") != std::string::npos);
     }
-    SUBCASE("no crecientes") {
+    SUBCASE("not increasing") {
         const auto cfg = parse_engine(replaced(kEngine, "max_elevation = 30000", "max_elevation = 65536"));
         CHECK_FALSE(cfg.has_value());
     }
-    SUBCASE("la última no cubre todo el rango") {
+    SUBCASE("the last one does not cover the whole range") {
         const auto cfg = parse_engine(replaced(kEngine, "max_elevation = 65536", "max_elevation = 60000"));
         REQUIRE_FALSE(cfg.has_value());
         CHECK(cfg.error().find("65536") != std::string::npos);
     }
 }
 
-TEST_CASE("Configuración: la proyección exige ancho = 2 x alto") {
+TEST_CASE("Configuration: the projection requires width = 2 x height") {
     const auto cfg = parse_engine(replaced(kEngine, "tile_height_px = 32", "tile_height_px = 30"));
     REQUIRE_FALSE(cfg.has_value());
     CHECK(cfg.error().find("2:1") != std::string::npos);
 }
 
-TEST_CASE("Configuración: un decimal donde se espera un entero se rechaza") {
+TEST_CASE("Configuration: a decimal where an integer is expected is rejected") {
     CHECK_FALSE(parse_engine(replaced(kEngine, "= 250", "= 0.25")).has_value());
 }
 
-TEST_CASE("Configuración: el reproductor necesita al menos una velocidad") {
+TEST_CASE("Configuration: the player needs at least one speed") {
     const auto cfg = parse_engine(replaced(kEngine, "speeds = [1, 2, 4, 8]", "speeds = []"));
     REQUIRE_FALSE(cfg.has_value());
     CHECK(cfg.error().find("replay.speeds") != std::string::npos);
 }
 
-TEST_CASE("Configuración: la sección [net] se lee y se valida") {
+TEST_CASE("Configuration: the [net] section is read and validated") {
     const auto cfg = parse_engine(kEngine);
     REQUIRE(cfg.has_value());
     CHECK(cfg->net.lockstep.turn_ticks == 4);
@@ -849,17 +849,17 @@ TEST_CASE("Configuración: la sección [net] se lee y se valida") {
     CHECK(bad.error().find("net.input_delay_turns") != std::string::npos);
 }
 
-TEST_CASE("Configuración: TOML mal formado da error, no excepción") {
+TEST_CASE("Configuration: malformed TOML gives an error, not an exception") {
     CHECK_FALSE(parse_engine("[window\ntitle = ").has_value());
     CHECK_FALSE(parse_terrain_catalog("[[terrain]\n").has_value());
 }
 
-TEST_CASE("Configuración: los datos del repositorio son válidos") {
+TEST_CASE("Configuration: the repository's data are valid") {
     const auto data = load_game_data(REALMS_DATA_DIR);
     CHECK_MESSAGE(data.has_value(), (data ? std::string() : data.error()));
 }
 
-TEST_CASE("Configuración: las mejoras de la herrería se leen con su requisito y sus clases") {
+TEST_CASE("Configuration: the blacksmith upgrades are read with their requirement and their classes") {
     const auto data = load_game_data(REALMS_DATA_DIR);
     REQUIRE(data.has_value());
     const auto& ups = data->buildings.upgrades;
@@ -874,7 +874,7 @@ TEST_CASE("Configuración: las mejoras de la herrería se leen con su requisito 
     CHECK(*plate->type.requires_upgrade == mail - ups.begin());
     CHECK(plate->type.at == data->buildings.find("blacksmith"));
     CHECK(data->engine.world.upgrades.size() == ups.size());
-    // Un requisito que no existe se rechaza.
+    // A requirement that does not exist is rejected.
     CHECK(realms::game::parse_building_catalog(R"(
 [[building]]
 name = "h"
@@ -913,7 +913,7 @@ label = "U"
 at = "h"
 cost = {}
 research_ticks = 1
-requires = "no_existe"
+requires = "does_not_exist"
 classes = []
 attack_melee = 0
 attack_pierce = 0
@@ -922,22 +922,22 @@ armor_pierce = 0
 )", units()).has_value() == false);
 }
 
-TEST_CASE("Unidades: el catálogo convierte milésimas a Fixed y rechaza radios mayores de media casilla") {
+TEST_CASE("Units: the catalogue converts thousandths to Fixed and rejects radii larger than half a tile") {
     const UnitCatalog c = units();
     REQUIRE(c.types.size() == 2);
     CHECK(c.types[0].type.radius == Fixed::from_ratio(3, 10));
-    CHECK(c.find("lancero") == 0);
+    CHECK(c.find("spearman") == 0);
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "radius_milli_tiles = 300", "radius_milli_tiles = 600"))
                     .has_value());
 }
 
-TEST_CASE("Configuración: la demo debe nombrar un tipo de unidad existente") {
-    const auto cfg = parse_engine(replaced(kEngine, "\"lancero\"", "\"dragón\""));
+TEST_CASE("Configuration: the demo must name an existing unit type") {
+    const auto cfg = parse_engine(replaced(kEngine, "\"spearman\"", "\"dragon\""));
     REQUIRE_FALSE(cfg.has_value());
     CHECK(cfg.error().find("demo.unit") != std::string::npos);
 }
 
-TEST_CASE("Guion: acciones con sus claves, en orden de tick") {
+TEST_CASE("Script: actions with their keys, in tick order") {
     const char* ok = R"(
 [build_site]
 gap_tiles = 2
@@ -963,8 +963,8 @@ resource = "gold"
 tick = 9
 action = "train"
 player = 1
-building = "fuerte"
-unit = "peon"
+building = "fort"
+unit = "peasant"
 count = 2
 )";
     const TestCatalogs c;
@@ -981,44 +981,44 @@ count = 2
     CHECK_FALSE(parse_scenario(replaced(ok, "[10, 20]", "[10]"), c.get()).has_value());
     CHECK_FALSE(parse_scenario(replaced(ok, "\"gather\"", "\"volar\""), c.get()).has_value());
     CHECK_FALSE(parse_scenario(replaced(ok, "\"gold\"", "\"plata\""), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "unit = \"peon\"", "unit = \"grifo\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "unit = \"peasant\"", "unit = \"grifo\""), c.get()).has_value());
 }
 
-TEST_CASE("Economía: costes, almacenes y producción se leen de los catálogos") {
+TEST_CASE("Economy: costs, stores and production are read from the catalogues") {
     const TestCatalogs c;
-    const auto& peon = c.unit_catalog.types[1].type;
-    CHECK(peon.worker);
-    CHECK(peon.carry_capacity == 10);
-    CHECK(peon.cost[realms::sim::resource_index(Resource::Food)] == 50);
+    const auto& peasant = c.unit_catalog.types[1].type;
+    CHECK(peasant.worker);
+    CHECK(peasant.carry_capacity == 10);
+    CHECK(peasant.cost[realms::sim::resource_index(Resource::Food)] == 50);
     CHECK(c.unit_catalog.types[0].type.cost[realms::sim::resource_index(Resource::Gold)] == 20);
-    const auto& fuerte = c.building_catalog.types[0].type;
-    CHECK(fuerte.accepts == 0x1F);
-    CHECK(fuerte.trains == std::vector<realms::sim::UnitTypeId>{1});
+    const auto& fort = c.building_catalog.types[0].type;
+    CHECK(fort.accepts == 0x1F);
+    CHECK(fort.trains == std::vector<realms::sim::UnitTypeId>{1});
     CHECK(c.building_catalog.types[1].type.accepts == 0);
     CHECK(c.node_catalog.types[1].type.kind == Resource::Gold);
     CHECK(c.node_catalog.types[1].type.size == 2);
 
-    // Erratas: recurso desconocido en un coste, unidad producida inexistente, un
-    // aldeano que no puede llevar nada.
+    // Typos: unknown resource in a cost, non-existent produced unit, a
+    // villager that cannot carry anything.
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "food = 60", "comdia = 60")).has_value());
-    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "[\"peon\"]", "[\"grifo\"]"), c.unit_catalog).has_value());
+    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "[\"peasant\"]", "[\"grifo\"]"), c.unit_catalog).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "carry_capacity = 10", "carry_capacity = 0")).has_value());
     CHECK_FALSE(parse_node_catalog(replaced(kNodes, "\"wood\"", "\"plata\"")).has_value());
-    // Combate: clase desconocida, bonus contra una clase inexistente, clave de ataque rara.
+    // Combat: unknown class, bonus against a non-existent class, odd attack key.
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "class = \"infantry\"", "class = \"dragon\"")).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "bonus = { building = 2 }", "bonus = { ship = 2 }")).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "attack = { melee = 5 }", "attack = { fire = 5 }")).has_value());
-    const auto& lancero = c.unit_catalog.types[0].type.combat;
-    CHECK(lancero.hp == 40);
-    CHECK(lancero.attack_melee == 5);
-    CHECK(lancero.armor_pierce == 1);
-    CHECK(lancero.bonus[1] == 2);
-    CHECK(lancero.range == Fixed::from_ratio(15, 100));
+    const auto& spearman = c.unit_catalog.types[0].type.combat;
+    CHECK(spearman.hp == 40);
+    CHECK(spearman.attack_melee == 5);
+    CHECK(spearman.armor_pierce == 1);
+    CHECK(spearman.bonus[1] == 2);
+    CHECK(spearman.range == Fixed::from_ratio(15, 100));
     CHECK(c.building_catalog.types[0].type.armor_pierce == 8);
     CHECK(c.building_catalog.types[0].type.armor_class == 1);
 }
 
-TEST_CASE("Configuración: jugadores, economía y preparación") {
+TEST_CASE("Configuration: players, economy and setup") {
     const auto cfg = parse_engine(kEngine);
     REQUIRE(cfg.has_value());
     const auto& w = cfg->world;
@@ -1049,64 +1049,64 @@ TEST_CASE("Configuración: jugadores, economía y preparación") {
     CHECK(w.ai.profiles[0].behaviors ==
           std::vector<realms::sim::AiBehavior>{realms::sim::AiBehavior::Defend, realms::sim::AiBehavior::Villagers,
                                             realms::sim::AiBehavior::Attack});
-    SUBCASE("módulo de IA desconocido") {
-        const auto bad = parse_engine(replaced(kEngine, "\"villagers\", \"attack\"", "\"villagers\", \"trampas\""));
+    SUBCASE("unknown AI module") {
+        const auto bad = parse_engine(replaced(kEngine, "\"villagers\", \"attack\"", "\"villagers\", \"traps\""));
         REQUIRE_FALSE(bad.has_value());
-        CHECK(bad.error().find("trampas") != std::string::npos);
+        CHECK(bad.error().find("traps") != std::string::npos);
     }
-    SUBCASE("perfil de jugador inexistente") {
-        const auto bad = parse_engine(replaced(kEngine, "ai_profile = \"basica\"", "ai_profile = \"hard\""));
+    SUBCASE("non-existent player profile") {
+        const auto bad = parse_engine(replaced(kEngine, "ai_profile = \"basic\"", "ai_profile = \"hard\""));
         REQUIRE_FALSE(bad.has_value());
         CHECK(bad.error().find("hard") != std::string::npos);
     }
-    SUBCASE("reparto que no suma 100") {
+    SUBCASE("split that does not add up to 100") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "food = 40, wood = 35, gold = 15", "food = 40, wood = 35, gold = 16")).has_value());
     }
-    SUBCASE("controlador desconocido") {
+    SUBCASE("unknown controller") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "controller = \"ai\"", "controller = \"robot\"")).has_value());
     }
-    SUBCASE("umbrales no crecientes") {
+    SUBCASE("thresholds not increasing") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "[30, 70, 120]", "[30, 30, 120]")).has_value());
     }
     CHECK(w.node_types.size() == 3);
 
-    SUBCASE("inicio fuera del mapa") {
+    SUBCASE("start off the map") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "[50, 20]", "[50, 40]")).has_value());
     }
-    SUBCASE("tiempo de recogida nulo") {
+    SUBCASE("zero gathering time") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "stone = 70", "stone = 0")).has_value());
     }
-    SUBCASE("edificio inicial desconocido") {
-        const auto bad = parse_engine(replaced(kEngine, "start_building = \"fuerte\"", "start_building = \"castillo\""));
+    SUBCASE("unknown starting building") {
+        const auto bad = parse_engine(replaced(kEngine, "start_building = \"fort\"", "start_building = \"castillo\""));
         REQUIRE_FALSE(bad.has_value());
         CHECK(bad.error().find("setup.start_building") != std::string::npos);
     }
 }
 
-TEST_CASE("Edificios: los requisitos nombran otros edificios y no forman ciclos") {
+TEST_CASE("Buildings: requirements name other buildings and do not form cycles") {
     const UnitCatalog u = units();
-    // fuerte exige choza y choza exige fuerte: ninguno se podría colocar nunca.
+    // fort requires hut and hut requires fort: neither could ever be placed.
     std::string text = kBuildings;
     const auto first = text.find("requires = []");
     REQUIRE(first != std::string::npos);
-    text.replace(first, std::string("requires = []").size(), "requires = [\"choza\"]");
+    text.replace(first, std::string("requires = []").size(), "requires = [\"hut\"]");
     const auto ok = parse_building_catalog(text, u);
     REQUIRE_MESSAGE(ok.has_value(), (ok ? std::string() : ok.error()));
     CHECK(ok->types[0].type.required == std::vector<realms::sim::BuildingTypeId>{1});
     const auto second = text.find("requires = []");
     REQUIRE(second != std::string::npos);
-    text.replace(second, std::string("requires = []").size(), "requires = [\"fuerte\"]");
+    text.replace(second, std::string("requires = []").size(), "requires = [\"fort\"]");
     const auto cycle = parse_building_catalog(text, u);
     REQUIRE_FALSE(cycle.has_value());
     CHECK(cycle.error().find("cycle") != std::string::npos);
     CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "requires = []", "requires = [\"tower\"]"), u).has_value());
 }
 
-TEST_CASE("Configuración: un fuego necesita una intensidad de sostén de al menos 1") {
+TEST_CASE("Configuration: a fire needs a sustain intensity of at least 1") {
     CHECK_FALSE(parse_engine(replaced(kEngine, "sustain_intensity = 200", "sustain_intensity = 0")).has_value());
 }
 
-TEST_CASE("Configuración: los ajustes de partida del menú viajan como un fichero de datos más") {
+TEST_CASE("Configuration: the match settings from the menu travel as one more data file") {
     auto base = realms::game::load_game_data(REALMS_DATA_DIR);
     REQUIRE(base.has_value());
     realms::game::MatchSettings s;
@@ -1120,7 +1120,7 @@ TEST_CASE("Configuración: los ajustes de partida del menú viajan como un fiche
     CHECK_FALSE(d->engine.world.vision.enabled);
     REQUIRE_FALSE(d->engine.world.ai_players.empty());
     CHECK(d->engine.ai_profile_names[d->engine.world.ai_players.front().profile] == "easy");
-    // Van en los ficheros (y por tanto en la repetición), una sola vez.
+    // They go in the files (and therefore in the replay), only once.
     CHECK(std::ranges::count(d->files, realms::game::kMatchSettingsFile, &realms::game::DataFile::path) == 1);
     const auto again = realms::game::with_match_settings(*d, s);
     REQUIRE(again.has_value());
@@ -1129,7 +1129,7 @@ TEST_CASE("Configuración: los ajustes de partida del menú viajan como un fiche
     CHECK_FALSE(realms::game::with_match_settings(*base, s).has_value());
 }
 
-TEST_CASE("Mapas (F3): con ríos, de 2 a 4 jugadores, todos los inicios se alcanzan por tierra") {
+TEST_CASE("Maps (F3): with rivers, from 2 to 4 players, every start is reachable by land") {
     const auto base = load_game_data(REALMS_DATA_DIR);
     REQUIRE(base.has_value());
     REQUIRE(base->engine.map_presets.size() >= 3);
@@ -1150,14 +1150,14 @@ TEST_CASE("Mapas (F3): con ríos, de 2 a 4 jugadores, todos los inicios se alcan
                 const realms::sim::World world(data->engine.world);
                 realms::sim::Snapshot snap;
                 world.write_snapshot(snap);
-                // Un edificio inicial por jugador, y todos en la misma región de tierra.
+                // One starting building per player, and all in the same land region.
                 std::vector<std::uint32_t> regions;
                 const auto& grid = world.movement().grid();
                 for (const auto& o : snap.objects) {
                     if (o.kind != realms::sim::ObjectKind::Building) {
                         continue;
                     }
-                    // La región por la que se sale del edificio: la mayor de su contorno.
+                    // The region through which one leaves the building: the largest around it.
                     std::uint32_t best = 0;
                     for (std::int32_t y = o.origin.y - 1; y <= o.origin.y + o.size; ++y) {
                         for (std::int32_t x = o.origin.x - 1; x <= o.origin.x + o.size; ++x) {
@@ -1178,8 +1178,8 @@ TEST_CASE("Mapas (F3): con ríos, de 2 a 4 jugadores, todos los inicios se alcan
     }
     realms::game::MatchSettings bad;
     bad.rival = base->engine.ai_profile_names.front();
-    bad.map = "Atlántida";
+    bad.map = "Atlantis";
     const auto err = realms::game::with_match_settings(*base, bad);
     REQUIRE_FALSE(err.has_value());
-    CHECK(err.error().find("Atlántida") != std::string::npos);
+    CHECK(err.error().find("Atlantis") != std::string::npos);
 }

@@ -1,6 +1,6 @@
-// Pruebas de las formaciones (B5): solo valen con bastantes en ellas; la columna marcha
-// más rápido; la línea da tiro a todos; el cuadro anula la carga y aguanta a la
-// caballería, pero las flechas le hacen más; los puestos se reparten según la forma.
+// Formation tests (B5): they only count with enough in them; the column marches
+// faster; the line gives everyone a shot; the square cancels the charge and holds off
+// cavalry, but arrows do it more harm; the places are spread according to the shape.
 
 #include <cstdint>
 #include <cstdlib>
@@ -31,7 +31,7 @@ WorldParams formation_params() {
     p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.demo.player = 1;
     p.unit_types[kSoldier].combat.hp = 400;
-    p.combat.cavalry_class = kClassInfantry;  // en la prueba, el soldado hace de jinete
+    p.combat.cavalry_class = kClassInfantry;  // in the test, the soldier plays the rider
     auto& f = p.formation;
     f.enabled = true;
     f.min_members = 4;
@@ -66,7 +66,7 @@ void hold(World& w, realms::sim::PlayerId player, std::vector<std::uint32_t> ids
     w.issue(c);
 }
 
-// count unidades del jugador en un bloque junto a (x, y).
+// count units of the player in a block next to (x, y).
 std::vector<std::uint32_t> block(World& w, realms::sim::PlayerId player, realms::sim::UnitTypeId type,
                                  std::int32_t count, std::int32_t x, std::int32_t y) {
     std::vector<std::uint32_t> ids;
@@ -88,7 +88,7 @@ void run(World& w, int ticks) {
 
 }  // namespace
 
-TEST_CASE("Formaciones: solo valen con bastantes en ellas") {
+TEST_CASE("Formations: they only count with enough in them") {
     World w(formation_params());
     const auto three = block(w, 0, kSoldier, 3, 30, 30);
     const auto four = block(w, 0, kSoldier, 4, 60, 30);
@@ -101,7 +101,7 @@ TEST_CASE("Formaciones: solo valen con bastantes en ellas") {
     CHECK(formation(w, four[0]).speed_percent == 50);
 }
 
-TEST_CASE("Formaciones: la columna marcha más rápido y la línea da tiro a los tiradores") {
+TEST_CASE("Formations: the column marches faster and the line gives the ranged units a shot") {
     World w(formation_params());
     const auto col = block(w, 0, kSoldier, 4, 30, 30);
     const auto archers = block(w, 0, kArcher, 4, 60, 30);
@@ -126,8 +126,8 @@ TEST_CASE("Formaciones: la columna marcha más rápido y la línea da tiro a los
     CHECK(advance(true) > advance(false));
 }
 
-TEST_CASE("Formaciones: el cuadro aguanta a la caballería y anula su carga, pero las flechas le hacen más") {
-    // Daño que recibe un soldado del cuadro (o suelto) de un atacante del tipo dado.
+TEST_CASE("Formations: the square holds off cavalry and cancels its charge, but arrows do it more harm") {
+    // Damage a soldier of the square (or on its own) takes from an attacker of the given type.
     const auto taken = [](bool square, realms::sim::UnitTypeId attacker, std::int32_t gap, std::int32_t charge) {
         WorldParams p = formation_params();
         p.unit_types[kSoldier].charge_percent = charge;
@@ -136,7 +136,7 @@ TEST_CASE("Formaciones: el cuadro aguanta a la caballería y anula su carga, per
             p.combat.terrain.charge_run_ticks = 20;
             p.combat.terrain.arrow_cover_percent_by_terrain = {100, 100, 100};
             p.combat.terrain.charge_by_terrain = {0, 1, 1};
-            p.formation.square.cavalry_taken_percent = 100;  // solo la carga
+            p.formation.square.cavalry_taken_percent = 100;  // only the charge
         }
         World w(p);
         const auto ids = block(w, 1, kSoldier, 4, 40, 40);
@@ -158,40 +158,40 @@ TEST_CASE("Formaciones: el cuadro aguanta a la caballería y anula su carga, per
         }
         return h.max_hp - h.hp;
     };
-    // Caballería (cuerpo a cuerpo): la mitad contra el cuadro.
+    // Cavalry (melee): half against the square.
     const auto loose = taken(false, kSoldier, 1, 100);
     const auto braced = taken(true, kSoldier, 1, 100);
     REQUIRE(loose > 1);
     CHECK(braced * 2 <= loose + 1);
-    // Flechas: más contra el cuadro.
+    // Arrows: more against the square.
     CHECK(taken(true, kArcher, 3, 100) > taken(false, kArcher, 3, 100));
-    // Carga: suelto, la recibe; en cuadro, no.
+    // Charge: on its own, it takes it; in a square, it does not.
     const auto charged = taken(false, kSoldier, 6, 300);
     const auto stopped = taken(true, kSoldier, 6, 300);
     CHECK(charged >= loose * 25 / 10);
     CHECK(stopped == loose);
 }
 
-TEST_CASE("Formaciones: los puestos se reparten según la forma") {
+TEST_CASE("Formations: the places are spread according to the shape") {
     World w(formation_params());
     const FVec2 east{Fixed::from_int(1), Fixed{}};
     const auto line = w.formation().slots(FormationKind::Line, 4, {50, 50}, east);
     const auto column = w.formation().slots(FormationKind::Column, 4, {50, 50}, east);
-    // Línea mirando al este: de lado a lado (misma x, distintas y).
+    // Line facing east: side by side (same x, different y).
     std::set<std::int32_t> ys;
     for (const TileCoord t : line) {
         CHECK(t.x == 50);
         ys.insert(t.y);
     }
     CHECK(ys.size() == 4);
-    // Columna: de dos en fondo, hacia atrás (al oeste).
+    // Column: two abreast, backwards (to the west).
     std::set<std::int32_t> xs;
     for (const TileCoord t : column) {
         xs.insert(t.x);
     }
     CHECK(xs.size() == 2);
 
-    // Al moverse en formación, cada una a su puesto.
+    // When moving in formation, each one to its place.
     const auto ids = block(w, 0, kSoldier, 4, 30, 50);
     form(w, 0, ids, FormationKind::Line);
     w.step();

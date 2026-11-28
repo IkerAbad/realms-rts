@@ -1,6 +1,6 @@
-// La estación de campaña (H2): qué estación toca en cada tick y lo que cambia cada una
-// (marcha, cosecha de las granjas, forraje del bosque y consumo de víveres), con el
-// verano al 100 % en todo; y la estación de data/, del escenario y del menú.
+// The campaign season (H2): which season it is at each tick and what each one changes
+// (march, farm harvest, forest forage and consumption of provisions), with
+// summer at 100 % in everything; and the season of data/, of the scenario and of the menu.
 
 #include <cstdint>
 #include <string>
@@ -28,7 +28,7 @@ constexpr std::uint8_t kSummer = 1;
 constexpr std::uint8_t kAutumn = 2;
 constexpr std::uint8_t kWinter = 3;
 
-// Las cifras de data/config/engine.toml.
+// The figures of data/config/engine.toml.
 SeasonParams seasons(std::uint8_t start) {
     SeasonParams s;
     s.seasons[kSpring] = {50, 75, 90, 100};
@@ -74,10 +74,10 @@ const realms::game::GameData& game_data() {
 
 }  // namespace
 
-TEST_CASE("Estación: fija por omisión; con season_ticks, primavera, verano, otoño, invierno y vuelta") {
+TEST_CASE("Season: fixed by default; with season_ticks, spring, summer, autumn, winter and round again") {
     SeasonParams s = seasons(kSummer);
     CHECK(realms::sim::season_at(s, 0) == kSummer);
-    CHECK(realms::sim::season_at(s, 1'000'000) == kSummer);  // season_ticks = 0: no cambia
+    CHECK(realms::sim::season_at(s, 1'000'000) == kSummer);  // season_ticks = 0: it does not change
     s.start = kAutumn;
     s.season_ticks = 100;
     CHECK(realms::sim::season_at(s, 0) == kAutumn);
@@ -89,7 +89,7 @@ TEST_CASE("Estación: fija por omisión; con season_ticks, primavera, verano, ot
     CHECK(realms::sim::season_effects(s, 150).march_percent == 75);
 }
 
-TEST_CASE("Estación: en invierno se marcha al 75 % de lo que se marcha en verano") {
+TEST_CASE("Season: in winter units march at 75 % of their summer pace") {
     const auto marched = [](std::uint8_t season) {
         World world(world_in(season));
         const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
@@ -104,15 +104,15 @@ TEST_CASE("Estación: en invierno se marcha al 75 % de lo que se marcha en veran
     const std::int64_t summer = marched(kSummer);
     const std::int64_t winter = marched(kWinter);
     REQUIRE(summer > 0);
-    // 75 %, con un 2 % de margen por el arranque y la llegada.
+    // 75 %, with a 2 % margin for starting and arriving.
     CHECK(winter * 100 >= summer * 73);
     CHECK(winter * 100 <= summer * 77);
 }
 
-TEST_CASE("Estación: la granja no da nada en invierno, la mitad en primavera y más en otoño") {
+TEST_CASE("Season: the farm gives nothing in winter, half in spring and more in autumn") {
     const auto harvested = [](std::uint8_t season) {
         WorldParams p = world_in(season);
-        p.unit_types[kVillager].carry_capacity = 1000;  // no va a descargar: se mide el ritmo
+        p.unit_types[kVillager].carry_capacity = 1000;  // it is not going to unload: the rate is measured
         World world(p);
         const auto farm = world.spawn_building(0, kFarm, {100, 100}, true);
         REQUIRE(farm.has_value());
@@ -132,7 +132,7 @@ TEST_CASE("Estación: la granja no da nada en invierno, la mitad en primavera y 
     CHECK(harvested(kAutumn) > summer);
 }
 
-TEST_CASE("Estación: los recursos naturales se recogen igual en cualquier estación") {
+TEST_CASE("Season: natural resources are gathered the same in any season") {
     const auto gathered = [](std::uint8_t season) {
         WorldParams p = world_in(season);
         p.unit_types[kVillager].carry_capacity = 1000;
@@ -148,8 +148,8 @@ TEST_CASE("Estación: los recursos naturales se recogen igual en cualquier estac
     CHECK(gathered(kWinter) == gathered(kSummer));
 }
 
-TEST_CASE("Estación: con frío se come más y el bosque da menos forraje") {
-    // Un soldado sin fuente propia, junto al bosque: gasta raciones y forrajea.
+TEST_CASE("Season: in the cold more is eaten and the forest gives less forage") {
+    // A soldier without a source of its own, next to the forest: it uses up rations and forages.
     const auto camp = [](std::uint8_t season, std::int32_t& foraged) {
         WorldParams p = world_in(season);
         p.demo.player = 1;
@@ -176,19 +176,19 @@ TEST_CASE("Estación: con frío se come más y el bosque da menos forraje") {
     std::int32_t winter_forage = 0;
     const std::int32_t summer = camp(kSummer, summer_forage);
     const std::int32_t winter = camp(kWinter, winter_forage);
-    MESSAGE("verano: ", summer, " raciones, ", summer_forage, " del bosque; invierno: ", winter, " raciones, ",
-            winter_forage, " del bosque");
-    // Una ración cada 20 ticks de bosque en verano y cada 80 en invierno (25 %).
+    MESSAGE("summer:", summer, " rations,", summer_forage, " from the forest; winter:", winter, " rations,",
+            winter_forage, " from the forest");
+    // One ration every 20 ticks of forest in summer and every 80 in winter (25 %).
     CHECK(summer_forage >= 36);
     CHECK(winter_forage * 4 >= summer_forage - 4);
     CHECK(winter_forage * 4 <= summer_forage + 4);
-    // 800 ticks: en verano se comen 80 raciones (una cada 10 ticks); en invierno, 100
-    // (una cada 8). Lo que queda es lo que había, menos lo comido, más lo forrajeado.
+    // 800 ticks: in summer 80 rations are eaten (one every 10 ticks); in winter, 100
+    // (one every 8). What remains is what there was, minus what was eaten, plus what was foraged.
     CHECK(summer == 100 - 80 + summer_forage);
     CHECK(winter == 100 - 100 + winter_forage);
 }
 
-TEST_CASE("Estación: data/ trae las cuatro, empieza en verano y la eligen el menú o el escenario") {
+TEST_CASE("Season: data/ brings all four, starts in summer and the menu or the scenario chooses it") {
     const auto& d = game_data();
     REQUIRE(d.engine.season_names == std::vector<std::string>{"spring", "summer", "autumn", "winter"});
     const SeasonParams& s = d.engine.world.season;
@@ -207,7 +207,7 @@ TEST_CASE("Estación: data/ trae las cuatro, empieza en verano y la eligen el me
     CHECK(autumn->engine.world.season.start == kAutumn);
 
     const std::string scenario = R"(
-name = "Invierno"
+name = "Winter"
 players = 2
 width = 32
 height = 32
@@ -227,13 +227,13 @@ at = [26, 26]
     const auto doc = realms::game::parse_scenario_doc(scenario, d);
     REQUIRE_MESSAGE(doc.has_value(), (doc ? std::string() : doc.error()));
     CHECK(doc->season == "winter");
-    // El del escenario manda sobre el del menú, y va y vuelve por el formato.
+    // The scenario's one overrides the menu's, and it goes out and comes back through the format.
     const auto winter = realms::game::with_scenario(d, *doc, settings);
     REQUIRE_MESSAGE(winter.has_value(), (winter ? std::string() : winter.error()));
     CHECK(winter->engine.world.season.start == kWinter);
     CHECK(realms::game::scenario_doc_toml(*doc, d).find("season = \"winter\"") != std::string::npos);
 
-    // Una estación que no existe: error claro, en el escenario y en el menú.
+    // A season that does not exist: a clear error, in the scenario and in the menu.
     std::string bad = scenario;
     bad.replace(bad.find("winter"), 6, "monsoon");
     const auto wrong = realms::game::parse_scenario_doc(bad, d);

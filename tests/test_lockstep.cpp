@@ -1,5 +1,5 @@
-// Partidas en red por lockstep (E1): códec de órdenes, dos sesiones en el mismo proceso
-// por la interfaz de bucle local, desincronización con su tick, rechazos y plazos.
+// Networked matches by lockstep (E1): order codec, two sessions in the same process
+// through the loopback interface, desynchronisation with its tick, rejections and timeouts.
 
 #include <algorithm>
 #include <chrono>
@@ -40,7 +40,7 @@ const GameData& game_data() {
 
 constexpr std::uint16_t kAnyPort = 0;
 
-// Un jugador: su sesión, su mundo y las órdenes de otros que le llegaron.
+// A player: their session, their world and the orders of others that reached them.
 struct Side {
     LockstepSession session;
     World world;
@@ -52,7 +52,7 @@ struct Side {
     Side(const Side&) = delete;
     Side& operator=(const Side&) = delete;
 
-    // Un paso del bucle de juego: órdenes de prueba, red y, si se puede, un tick.
+    // One step of the game loop: test orders, network and, if possible, a tick.
     void advance(const GameData& data, std::optional<Command>& extra) {
         const auto& probe = data.engine.net.probe;
         if (world.tick() % static_cast<realms::sim::Tick>(probe.every_ticks) == 0 && last_probe != world.tick()) {
@@ -75,7 +75,7 @@ struct Side {
             world.issue(std::move(c));
         });
         if (go) {
-            // Desincronización provocada: una orden que solo ve este mundo.
+            // Triggered desynchronisation: an order only this world sees.
             if (extra && extra->tick == world.tick()) {
                 world.issue(*extra);
                 extra.reset();
@@ -99,7 +99,7 @@ std::vector<std::uint32_t> units_of(const World& w, realms::sim::PlayerId p) {
     return ids;
 }
 
-// Juega hasta que todas las sesiones acaben (o fallen). extra solo lo ve el último.
+// Plays until all the sessions finish (or fail). extra is only seen by the last one.
 void play(const GameData& data, const std::vector<Side*>& sides, std::optional<Command> extra = std::nullopt) {
     std::optional<Command> none;
     for (int guard = 0; guard < 1'000'000; ++guard) {
@@ -116,10 +116,10 @@ void play(const GameData& data, const std::vector<Side*>& sides, std::optional<C
             return;
         }
     }
-    FAIL("la partida no terminó");
+    FAIL("the match did not finish");
 }
 
-// Anfitrión y un invitado, ya en partida.
+// Host and a guest, already in a match.
 std::pair<LockstepSession, LockstepSession> connect_pair(const GameData& data, realms::sim::Tick end_tick,
                                                          const realms::game::LockstepConfig& cfg) {
     const std::uint64_t hash = realms::game::data_hash(data.files);
@@ -139,7 +139,7 @@ std::pair<LockstepSession, LockstepSession> connect_pair(const GameData& data, r
 
 }  // namespace
 
-TEST_CASE("Red: una orden sale y vuelve igual del códec") {
+TEST_CASE("Network: an order goes out and comes back the same from the codec") {
     Command c;
     c.tick = 1234;
     c.player = 3;
@@ -160,13 +160,13 @@ TEST_CASE("Red: una orden sale y vuelve igual del códec") {
     CHECK(d.target == c.target);
     CHECK(d.object == c.object);
     CHECK(d.kind == c.kind);
-    // Truncada: falla sin leer fuera del búfer.
+    // Truncated: it fails without reading outside the buffer.
     std::vector<std::uint8_t> cut(w.out().begin(), w.out().end() - 1);
     realms::game::ByteReader rc(cut);
     CHECK_FALSE(realms::game::read_command(rc, d));
 }
 
-TEST_CASE("Red: órdenes de prueba solo para unidades propias y repetibles con la misma semilla") {
+TEST_CASE("Network: test orders only for own units and repeatable with the same seed") {
     const GameData& data = game_data();
     const World w(data.engine.world);
     realms::sim::Snapshot snap;
@@ -191,14 +191,14 @@ TEST_CASE("Red: órdenes de prueba solo para unidades propias y repetibles con l
     }
 }
 
-TEST_CASE("Red: dos jugadores por bucle local acaban con el mismo hash, que es el de la repetición") {
+TEST_CASE("Network: two players over loopback end with the same hash, which is that of the replay") {
     const GameData& data = game_data();
     const auto& cfg = data.engine.net.lockstep;
     constexpr realms::sim::Tick kEnd = 300;
     auto [h, g] = connect_pair(data, kEnd, cfg);
     CHECK(h.local_player() == 0);
     CHECK(g.local_player() == 1);
-    CHECK(g.end_tick() == kEnd);  // la duración la fija el anfitrión
+    CHECK(g.end_tick() == kEnd);  // the host sets the length
     Side host(std::move(h), data);
     Side guest(std::move(g), data);
     play(data, {&host, &guest});
@@ -206,16 +206,16 @@ TEST_CASE("Red: dos jugadores por bucle local acaban con el mismo hash, que es e
     REQUIRE_MESSAGE(guest.session.state() == LockstepState::Finished, guest.session.error());
     CHECK(host.world.tick() == kEnd);
     CHECK(host.world.state_hash() == guest.world.state_hash());
-    // Cada uno ejecutó órdenes que solo conocía el otro: el intercambio funciona.
+    // Each one ran orders only the other knew: the exchange works.
     CHECK(host.remote_orders > 0);
     CHECK(guest.remote_orders > 0);
-    // Hash cada hash_every_turns turnos, comparado con el único otro jugador.
+    // Hash every hash_every_turns turns, compared with the only other player.
     const auto every = static_cast<realms::sim::Tick>(cfg.turn_ticks * cfg.hash_every_turns);
     CHECK(host.session.hashes_compared() >= kEnd / every - 1);
     CHECK(guest.session.hashes_compared() >= kEnd / every - 1);
 }
 
-TEST_CASE("Red: con tres jugadores el anfitrión reenvía y los tres acaban igual") {
+TEST_CASE("Network: with three players the host forwards and the three end the same") {
     const GameData& data = game_data();
     const auto& cfg = data.engine.net.lockstep;
     const std::uint64_t hash = realms::game::data_hash(data.files);
@@ -223,7 +223,7 @@ TEST_CASE("Red: con tres jugadores el anfitrión reenvía y los tres acaban igua
     REQUIRE(h.has_value());
     auto g1 = LockstepSession::join("127.0.0.1", h->port(), cfg, hash);
     REQUIRE(g1.has_value());
-    // El segundo invitado llega cuando el primero ya ha entrado: jugador 1 y jugador 2.
+    // The second guest arrives when the first one has already entered: player 1 and player 2.
     for (int i = 0; i < 1000; ++i) {
         h->poll(1);
         g1->poll(1);
@@ -246,12 +246,12 @@ TEST_CASE("Red: con tres jugadores el anfitrión reenvía y los tres acaban igua
         REQUIRE_MESSAGE(s->session.state() == LockstepState::Finished, s->session.error());
         CHECK(s->world.state_hash() == host.world.state_hash());
     }
-    // Los invitados solo se oyen a través del anfitrión.
+    // The guests only hear each other through the host.
     CHECK(a.remote_orders > 0);
     CHECK(b.remote_orders > 0);
 }
 
-TEST_CASE("Red: una orden que solo ve un mundo se detecta como desincronización en el siguiente hash") {
+TEST_CASE("Network: an order only one world sees is detected as a desynchronisation at the next hash") {
     const GameData& data = game_data();
     const auto& cfg = data.engine.net.lockstep;
     auto [h, g] = connect_pair(data, 400, cfg);
@@ -266,7 +266,7 @@ TEST_CASE("Red: una orden que solo ve un mundo se detecta como desincronización
     play(data, {&host, &guest}, extra);
     CHECK(host.session.state() == LockstepState::Failed);
     CHECK(guest.session.state() == LockstepState::Failed);
-    // Al menos uno lo ve como desincronización (el otro puede ver antes el corte).
+    // At least one sees it as a desynchronisation (the other may see the cut first).
     const auto every = static_cast<realms::sim::Tick>(cfg.turn_ticks * cfg.hash_every_turns);
     const realms::sim::Tick first_hash_after = (extra.tick / every + 1) * every;
     bool seen = false;
@@ -281,7 +281,7 @@ TEST_CASE("Red: una orden que solo ve un mundo se detecta como desincronización
     CHECK(seen);
 }
 
-TEST_CASE("Red: el anfitrión rechaza datos distintos y la partida completa") {
+TEST_CASE("Network: the host rejects different data and a full match") {
     const GameData& data = game_data();
     const auto& cfg = data.engine.net.lockstep;
     const std::uint64_t hash = realms::game::data_hash(data.files);
@@ -295,7 +295,7 @@ TEST_CASE("Red: el anfitrión rechaza datos distintos y la partida completa") {
     }
     CHECK(wrong->state() == LockstepState::Failed);
     CHECK(wrong->error().find("data") != std::string::npos);
-    CHECK(host->state() == LockstepState::Lobby);  // sigue esperando a uno bueno
+    CHECK(host->state() == LockstepState::Lobby);  // keeps waiting for a good one
 
     auto good = LockstepSession::join("127.0.0.1", host->port(), cfg, hash);
     REQUIRE(good.has_value());
@@ -307,12 +307,12 @@ TEST_CASE("Red: el anfitrión rechaza datos distintos y la partida completa") {
     CHECK(host->state() == LockstepState::Running);
 }
 
-TEST_CASE("Red: sin noticias del otro jugador, la partida falla al cumplirse el plazo") {
+TEST_CASE("Network: with no news from the other player, the match fails when the timeout runs out") {
     const GameData& data = game_data();
     auto cfg = data.engine.net.lockstep;
     cfg.stall_timeout_ms = 50;
     auto [h, g] = connect_pair(data, 1000, cfg);
-    Side host(std::move(h), data);  // el invitado g se queda callado
+    Side host(std::move(h), data);  // guest g stays silent
     std::optional<Command> none;
     const auto start = std::chrono::steady_clock::now();
     while (host.session.state() == LockstepState::Running &&
@@ -322,12 +322,12 @@ TEST_CASE("Red: sin noticias del otro jugador, la partida falla al cumplirse el 
     }
     CHECK(host.session.state() == LockstepState::Failed);
     CHECK(host.session.error().find("players 1") != std::string::npos);
-    // Se paró justo donde faltaban las órdenes: los primeros turnos van vacíos.
+    // It stopped right where the orders were missing: the first turns are empty.
     CHECK(host.world.tick() == static_cast<realms::sim::Tick>(cfg.turn_ticks * cfg.input_delay_turns));
     CHECK(g.state() == LockstepState::Running);
 }
 
-TEST_CASE("Red: en la sala, el anfitrión empieza cuando quiere y los ajustes llegan a todos") {
+TEST_CASE("Network: in the lobby, the host starts when they want and the settings reach everyone") {
     const GameData& data = game_data();
     const auto& cfg = data.engine.net.lockstep;
     const std::uint64_t hash = realms::game::data_hash(data.files);
@@ -341,14 +341,14 @@ TEST_CASE("Red: en la sala, el anfitrión empieza cuando quiere y los ajustes ll
     }
     CHECK(host->connected() == 2);
     CHECK(guest->connected() == 2);
-    // Sin start() no empieza, por mucho que se espere.
+    // Without start() it does not begin, however long one waits.
     for (int i = 0; i < 50; ++i) {
         host->poll(1);
         guest->poll(1);
     }
     CHECK(host->state() == LockstepState::Lobby);
     CHECK(guest->state() == LockstepState::Lobby);
-    // Charla en la sala, en los dos sentidos.
+    // Chat in the lobby, in both directions.
     guest->send_chat("hola");
     host->send_chat("buenas");
     host->start("seed = 7\n", 2);
@@ -369,24 +369,24 @@ TEST_CASE("Red: en la sala, el anfitrión empieza cuando quiere y los ajustes ll
         REQUIRE(s->chat().size() == 2);
         CHECK(s->chat()[0].text != s->chat()[1].text);
     }
-    CHECK(host->chat()[0].text == "buenas");  // el propio, al momento
+    CHECK(host->chat()[0].text == "buenas");  // one's own, at once
     CHECK(host->chat()[1].player == 1);
     CHECK(host->chat()[1].text == "hola");
 }
 
-TEST_CASE("Red: la charla se corta al máximo sin partir un carácter") {
+TEST_CASE("Network: the chat is cut at the maximum without splitting a character") {
     const GameData& data = game_data();
     auto cfg = data.engine.net.lockstep;
     cfg.chat_max_chars = 5;
     const std::uint64_t hash = realms::game::data_hash(data.files);
     auto host = LockstepSession::host(kAnyPort, 0, cfg, hash, 0);
     REQUIRE(host.has_value());
-    host->send_chat("abcdñe");  // la ñ ocupa los bytes 4 y 5
+    host->send_chat("abcdöe");  // the ö takes bytes 4 and 5
     REQUIRE(host->chat().size() == 1);
     CHECK(host->chat()[0].text == "abcd");
 }
 
-TEST_CASE("Red: si un invitado se va, la IA toma su bando en el mismo tick en todas partes") {
+TEST_CASE("Network: if a guest leaves, the AI takes over their side at the same tick everywhere") {
     realms::game::MatchSettings ms;
     ms.rival = game_data().engine.ai_profile_names.front();
     ms.seats = {"human", "human", "human"};
@@ -417,7 +417,7 @@ TEST_CASE("Red: si un invitado se va, la IA toma su bando en el mismo tick en to
     auto b = std::make_unique<Side>(std::move(*g2), data);
     const realms::sim::PlayerId gone = b->session.local_player();
     std::optional<Command> none;
-    // Juegan un rato los tres y el jugador 2 se va (se destruye su sesión: cierra).
+    // The three play for a while and player 2 leaves (their session is destroyed: it closes).
     for (int guard = 0; guard < 100'000 && b->world.tick() < 100; ++guard) {
         host.advance(data, none);
         a.advance(data, none);
@@ -440,9 +440,9 @@ TEST_CASE("Red: si un invitado se va, la IA toma su bando en el mismo tick en to
     CHECK(left_at >= 100);
 }
 
-TEST_CASE("Red: los ajustes con puestos crean una partida de cuatro, con IA donde se pide") {
+TEST_CASE("Network: settings with seats create a four-player match, with AI where asked") {
     const GameData& base = game_data();
-    CHECK(base.engine.world.setup.starts.size() == 2);  // sin ajustes, la de siempre
+    CHECK(base.engine.world.setup.starts.size() == 2);  // without settings, the usual one
     CHECK(base.engine.seat_starts.size() == 4);
     realms::game::MatchSettings s;
     s.seed = 5;
@@ -464,11 +464,11 @@ TEST_CASE("Red: los ajustes con puestos crean una partida de cuatro, con IA dond
     }
     s.seats = {"human"};
     CHECK_FALSE(realms::game::with_match_settings(base, s).has_value());
-    s.seats = {"human", "nadie"};
+    s.seats = {"human", "nobody"};
     CHECK_FALSE(realms::game::with_match_settings(base, s).has_value());
 }
 
-TEST_CASE("Red: la orden de relevo pasa un jugador a la IA una sola vez") {
+TEST_CASE("Network: the takeover order passes a player to the AI only once") {
     const GameData& data = game_data();
     World w(data.engine.world);
     const auto before = w.ai().players().size();
@@ -479,17 +479,17 @@ TEST_CASE("Red: la orden de relevo pasa un jugador a la IA una sola vez") {
     w.issue(c);
     w.issue(c);
     Command bad = c;
-    bad.player = 9;  // no existe
+    bad.player = 9;  // does not exist
     w.issue(bad);
     w.step();
     CHECK(w.ai().players().size() == before + 1);
 }
 
-TEST_CASE("Red: unirse no espera; si el anfitrión aún no escucha se reintenta, y si no aparece se avisa") {
+TEST_CASE("Network: joining does not wait; if the host is not listening yet it retries, and if it does not appear it warns") {
     const GameData& data = game_data();
     auto cfg = data.engine.net.lockstep;
     const std::uint64_t hash = realms::game::data_hash(data.files);
-    // Un puerto libre: se abre y se cierra.
+    // A free port: it is opened and closed.
     std::uint16_t port = 0;
     {
         auto probe = realms::net::Listener::listen(0);
@@ -499,9 +499,9 @@ TEST_CASE("Red: unirse no espera; si el anfitrión aún no escucha se reintenta,
     const auto t0 = std::chrono::steady_clock::now();
     auto guest = LockstepSession::join("127.0.0.1", port, cfg, hash);
     REQUIRE(guest.has_value());
-    CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(1));  // no bloquea
+    CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(1));  // does not block
     CHECK(guest->joining());
-    // Varios intentos fallidos (nadie escucha) sin dar la partida por perdida.
+    // Several failed attempts (nobody listening) without giving the match up as lost.
     for (int i = 0; i < 20; ++i) {
         guest->poll(cfg.connect_retry_ms / 4 + 1);
     }
@@ -515,7 +515,7 @@ TEST_CASE("Red: unirse no espera; si el anfitrión aún no escucha se reintenta,
     CHECK(guest->state() == LockstepState::Running);
     CHECK_FALSE(guest->joining());
 
-    // Otro puerto en el que nadie escucha nunca: se agota el plazo.
+    // Another port on which nobody ever listens: the timeout runs out.
     std::uint16_t empty_port = 0;
     {
         auto probe = realms::net::Listener::listen(0);

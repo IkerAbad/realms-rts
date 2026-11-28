@@ -1,25 +1,25 @@
-// Torneo entre perfiles de IA sin ventana: mide si un perfil juega mejor que otro.
+// Tourney between AI profiles without a window: measures whether one profile plays better than another.
 //
-// Cada par de partidas usa la misma semilla (mapa y preparación) con los lados
-// cambiados, para que la ventaja de un inicio no cuente. Gana quien derrota al
-// rival antes del límite de ticks; si nadie lo consigue, gana a los puntos quien
-// tenga más valor vivo (coste de sus unidades y de sus edificios terminados; lo
-// ahorrado no cuenta) y, con el mismo valor, es empate. Todo es
-// determinista: el mismo torneo da el mismo resultado en cualquier máquina.
+// Each pair of matches uses the same seed (map and setup) with the sides
+// swapped, so that the advantage of a start does not count. Whoever defeats the
+// rival before the tick limit wins; if nobody manages it, the one with more
+// living value wins on points (cost of their units and of their finished buildings; what is
+// saved does not count) and, with the same value, it is a draw. Everything is
+// deterministic: the same tourney gives the same result on any machine.
 //
-// Uso: realms_ai_match --data <carpeta> --a <perfil> --b <perfil> [--games N] [--ticks T]
-//                   [--min-win-percent P] [--min-both-sides N] [--trace SEGUNDOS]
-// Con --min-win-percent, termina con código 1 si A gana menos del P % de las partidas.
-// Cada mapa se juega dos veces, una desde cada lado. En muchos mapas gana el mismo
-// lado juegue quien juegue (el mapa decide, no la IA: D4). Por eso también se cuentan
-// los mapas que una IA gana desde los dos lados; con --min-both-sides N, termina con
-// código 1 si A no gana al menos N mapas así o si no gana al menos el doble que B (con
-// 20 mapas, alguno lo gana el más flojo por puro caos: exigir cero era frágil).
-// Con --symmetric, cada mapa generado se juega reflejado por el centro (escenario con
-// las dos mitades iguales): separa lo que decide el mapa de lo que decide la IA.
-// Con --trace, cada tantos segundos de partida imprime el estado de cada jugador
-// (aldeanos, ejército, bagaje, campamentos, hambre, almacén): para entender por qué
-// gana o pierde un perfil.
+// Usage: realms_ai_match --data <folder> --a <profile> --b <profile> [--games N] [--ticks T]
+//                   [--min-win-percent P] [--min-both-sides N] [--trace SECONDS]
+// With --min-win-percent, it exits with code 1 if A wins less than P % of the matches.
+// Each map is played twice, once from each side. On many maps the same
+// side wins whoever plays it (the map decides, not the AI: D4). That is why the
+// maps an AI wins from both sides are also counted; with --min-both-sides N, it exits with
+// code 1 if A does not win at least N such maps or does not win at least twice as many as B (with
+// 20 maps, the weaker one wins some out of pure chaos: demanding zero was fragile).
+// With --symmetric, each generated map is played mirrored through the centre (a scenario with
+// both halves equal): it separates what the map decides from what the AI decides.
+// With --trace, every so many seconds of play it prints the state of each player
+// (villagers, army, baggage, camps, hunger, store): to understand why
+// a profile wins or loses.
 
 #include <charconv>
 #include <algorithm>
@@ -45,8 +45,8 @@ bool parse_arg(std::string_view value, std::int64_t& out) {
 
 int usage() {
     std::fprintf(stderr,
-                 "Uso: realms_ai_match --data <carpeta> --a <perfil> --b <perfil> [--games N] [--ticks T] "
-                 "[--min-win-percent P] [--min-both-sides N] [--symmetric] [--trace SEGUNDOS]\n");
+                 "Usage: realms_ai_match --data <folder> --a <profile> --b <profile> [--games N] [--ticks T]"
+                 "[--min-win-percent P] [--min-both-sides N] [--symmetric] [--trace SECONDS]\n");
     return 2;
 }
 
@@ -61,7 +61,7 @@ std::int64_t cost_sum(const realms::sim::Stock& cost) {
     return sum;
 }
 
-// Valor vivo de un jugador: coste de sus unidades y de sus edificios terminados.
+// Living value of a player: cost of their units and of their finished buildings.
 std::int64_t live_value(const realms::sim::World& world, const realms::sim::WorldParams& params,
                         realms::sim::PlayerId p) {
     realms::sim::Snapshot s;
@@ -78,7 +78,7 @@ std::int64_t live_value(const realms::sim::World& world, const realms::sim::Worl
     return value;
 }
 
-// Una línea por jugador con lo que importa para entender la partida.
+// One line per player with what matters to understand the match.
 void trace(const realms::sim::World& world, const realms::sim::WorldParams& params, char a_or_b0, std::int64_t t) {
     realms::sim::Snapshot s;
     world.write_snapshot(s);
@@ -112,7 +112,7 @@ void trace(const realms::sim::World& world, const realms::sim::WorldParams& para
                 camp_store += cost_sum(o.store);
             }
         }
-        // Lo más cerca que está su ejército de un edificio vital enemigo (presión).
+        // The closest their army is to an enemy vital building (pressure).
         std::int64_t pressure = -1;
         for (const auto& o : s.objects) {
             if (o.kind != realms::sim::ObjectKind::Building || o.owner == p || !params.building_types[o.type].vital) {
@@ -131,8 +131,8 @@ void trace(const realms::sim::World& world, const realms::sim::WorldParams& para
         }
         const auto& st = world.player_state(p).stock;
         const char who = p == 0 ? a_or_b0 : (a_or_b0 == 'A' ? 'B' : 'A');
-        std::printf("  %lld:%02lld %c: aldeanos %lld, ejército %lld (hambre %lld, sin munición %lld), bagaje %lld, "
-                    "campamentos %lld (%lld), edificios %lld, almacén %d/%d/%d/%d/%d, a %lld del centro enemigo\n",
+        std::printf("  %lld:%02lld %c: villagers %lld, army %lld (hungry %lld, no ammunition %lld), baggage %lld,"
+                    "camps %lld (%lld), buildings %lld, store %d/%d/%d/%d/%d, %lld from the enemy centre\n",
                     static_cast<long long>(t / realms::sim::kTicksPerSecond / kSecondsPerMinute),
                     static_cast<long long>(t / realms::sim::kTicksPerSecond % kSecondsPerMinute), who,
                     static_cast<long long>(villagers), static_cast<long long>(army), static_cast<long long>(hungry),
@@ -149,12 +149,12 @@ int main(int argc, char** argv) {
     std::string name_a;
     std::string name_b;
     std::int64_t games = 20;
-    std::int64_t ticks = 36'000;  // 30 minutos
+    std::int64_t ticks = 36'000;  // 30 minutes
     std::int64_t min_win = -1;
     bool symmetric = false;
     std::int64_t min_both = -1;
     std::int64_t trace_seconds = 0;
-    // --symmetric no lleva valor; el resto va por parejas.
+    // --symmetric takes no value; the rest go in pairs.
     std::vector<std::string_view> args;
     for (int i = 1; i < argc; ++i) {
         if (std::string_view(argv[i]) == "--symmetric") {
@@ -213,21 +213,21 @@ int main(int argc, char** argv) {
     const auto a = find(name_a);
     const auto b = find(name_b);
     if (!a || !b) {
-        std::fprintf(stderr, "Perfil desconocido: '%s'\n", (!a ? name_a : name_b).c_str());
+        std::fprintf(stderr, "Unknown profile: '%s'\n", (!a ? name_a : name_b).c_str());
         return 2;
     }
     if (data->engine.world.setup.starts.size() != 2) {
-        std::fprintf(stderr, "El torneo necesita exactamente dos jugadores en engine.toml\n");
+        std::fprintf(stderr, "The tourney needs exactly two players in engine.toml\n");
         return 2;
     }
 
     std::int64_t wins_a = 0;
     std::int64_t wins_b = 0;
     std::int64_t draws = 0;
-    std::int64_t decisive = 0;  // victorias por derrota del rival (no a los puntos)
-    std::int64_t routed_wins = 0;  // victorias en las que el vencido sufrió desbandadas
-    // Por mapa: quién ganó la partida en la que A era el jugador 0 (+1 A, -1 B, 0 empate).
-    std::int64_t both_a = 0;  // mapas que A gana desde los dos lados
+    std::int64_t decisive = 0;  // wins by defeating the rival (not on points)
+    std::int64_t routed_wins = 0;  // wins in which the loser suffered routs
+    // Per map: who won the match in which A was player 0 (+1 A, -1 B, 0 draw).
+    std::int64_t both_a = 0;  // maps A wins from both sides
     std::int64_t both_b = 0;
     int first_of_pair = 0;
     for (std::int64_t g = 0; g < games; ++g) {
@@ -239,7 +239,7 @@ int main(int argc, char** argv) {
         if (symmetric) {
             const realms::sim::World generated(params);
             params.scenario =
-                realms::game::mirrored_scenario(realms::game::scenario_from_world(generated, "espejo", 2), *data)
+                realms::game::mirrored_scenario(realms::game::scenario_from_world(generated, "mirror", 2), *data)
                     .params;
         }
         params.ai_players = {{0, a_first ? *a : *b}, {1, a_first ? *b : *a}};
@@ -255,7 +255,7 @@ int main(int argc, char** argv) {
         const bool p1_lost = world.player_state(1).defeated;
         const std::int64_t v0 = live_value(world, params, 0);
         const std::int64_t v1 = live_value(world, params, 1);
-        // Ganador: 0, 1 o -1 (empate).
+        // Winner: 0, 1 or -1 (draw).
         int winner = -1;
         const bool by_points = p0_lost == p1_lost;
         if (!by_points) {
@@ -269,13 +269,13 @@ int main(int argc, char** argv) {
         if (winner >= 0 && (winner == 0 ? routs1 : routs0) > 0) {
             ++routed_wins;
         }
-        const char* result = "empate";
+        const char* result = "draw";
         if (winner < 0) {
             ++draws;
         } else {
             const bool a_won = (winner == 0) == a_first;
             (a_won ? wins_a : wins_b) += 1;
-            result = a_won ? "gana A" : "gana B";
+            result = a_won ? "A wins" : "B wins";
         }
         const int outcome = winner < 0 ? 0 : (((winner == 0) == a_first) ? 1 : -1);
         if (a_first) {
@@ -284,10 +284,10 @@ int main(int argc, char** argv) {
             (outcome > 0 ? both_a : both_b) += 1;
         }
         std::printf(
-            "partida %2lld (semilla +%llu, A es el jugador %d): %s %s en %lld:%02lld (valor %lld contra %lld; "
-            "desbandadas %lld contra %lld)\n",
+            "match %2lld (seed +%llu, A is player %d): %s %s at %lld:%02lld (value %lld against %lld;"
+            "routs %lld against %lld)\n",
             static_cast<long long>(g), static_cast<unsigned long long>(pair), a_first ? 0 : 1, result,
-            by_points ? "a los puntos" : "por derrota",
+            by_points ? "on points" : "by defeat",
             static_cast<long long>(t / realms::sim::kTicksPerSecond / kSecondsPerMinute),
             static_cast<long long>(t / realms::sim::kTicksPerSecond % kSecondsPerMinute),
             static_cast<long long>(a_first ? v0 : v1), static_cast<long long>(a_first ? v1 : v0),
@@ -295,12 +295,12 @@ int main(int argc, char** argv) {
         std::fflush(stdout);
     }
     const std::int64_t win_pct = wins_a * kPercent / games;
-    std::printf("A = %s, B = %s: A gana %lld, B gana %lld, empates %lld de %lld (A: %lld %%); %lld por derrota; "
-                "%lld con desbandada del vencido\n",
+    std::printf("A = %s, B = %s: A wins %lld, B wins %lld, draws %lld of %lld (A: %lld %%); %lld by defeat;"
+                "%lld with the loser routed\n",
                 name_a.c_str(), name_b.c_str(), static_cast<long long>(wins_a), static_cast<long long>(wins_b),
                 static_cast<long long>(draws), static_cast<long long>(games), static_cast<long long>(win_pct),
                 static_cast<long long>(decisive), static_cast<long long>(routed_wins));
-    std::printf("Mapas ganados desde los dos lados: A %lld, B %lld (el resto los decide el mapa)\n",
+    std::printf("Maps won from both sides: A %lld, B %lld (the map decides the rest)\n",
                 static_cast<long long>(both_a), static_cast<long long>(both_b));
     if (min_both >= 0 && (both_a < min_both || both_a < 2 * both_b)) {
         return 1;

@@ -1,11 +1,11 @@
-// Inicios de partida (mejora tras D4): qué rodea a cada inicio en cada mapa, para saber
-// por qué en muchos mapas gana el mismo lado juegue quien juegue. Mismas semillas que
-// realms_ai_match (la del mapa + n), así que se puede cruzar con sus resultados.
+// Match starts (improvement after D4): what surrounds each start on each map, to find out
+// why on many maps the same side wins whoever plays it. Same seeds as
+// realms_ai_match (the map's + n), so it can be cross-checked with its results.
 //
-// Uso: realms_start_report --data <carpeta> [--maps N] [--radius R]
-// Una línea por mapa y jugador: comida, madera, oro, piedra y hierro a R casillas o
-// menos (cantidad), casillas transitables, de colina y de bosque a R, altura media del
-// entorno y de su edificio inicial.
+// Usage: realms_start_report --data <folder> [--maps N] [--radius R]
+// One line per map and player: food, wood, gold, stone and iron within R tiles
+// (amount), passable tiles, hill tiles and forest tiles within R, average height of the
+// surroundings and of their starting building.
 
 #include <array>
 #include <charconv>
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
         } else if (a == "--radius") {
             radius = number(argv[i + 1]);
         } else {
-            std::fprintf(stderr, "Uso: realms_start_report --data <carpeta> [--maps N] [--radius R]\n");
+            std::fprintf(stderr, "Usage: realms_start_report --data <folder> [--maps N] [--radius R]\n");
             return 2;
         }
     }
@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     const auto hills = data->terrain.find("hills");
     const auto forest = data->terrain.find("forest");
     const auto r = static_cast<std::int32_t>(radius);
-    std::printf("mapa jugador comida madera oro piedra hierro transitables colinas bosque altura_media altura_inicio\n");
+    std::printf("map player food wood gold stone iron passable hills forest average_height start_height\n");
     for (std::int64_t m = 0; m < maps; ++m) {
         realms::sim::WorldParams params = data->engine.world;
         params.map.seed += static_cast<std::uint64_t>(m);

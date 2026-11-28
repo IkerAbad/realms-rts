@@ -1,4 +1,4 @@
-// Minimapa: respeta la niebla del jugador que mira.
+// Minimap: it respects the fog of the watching player.
 
 #include <vector>
 
@@ -25,9 +25,9 @@ SnapshotEntity unit(realms::sim::PlayerId owner, std::uint8_t seen_by) {
 
 }  // namespace
 
-TEST_CASE("Minimapa: lo propio siempre; del enemigo, solo lo visto o recordado") {
+TEST_CASE("Minimap: one's own always; of the enemy, only what is seen or remembered") {
     Snapshot s;
-    s.entities = {unit(0, 0b01), unit(1, 0b10), unit(1, 0b11)};  // la 2.ª, el jugador 0 no la ve
+    s.entities = {unit(0, 0b01), unit(1, 0b10), unit(1, 0b11)};  // player 0 does not see the 2nd one
     SnapshotObject hidden;
     hidden.id = 7;
     hidden.kind = realms::sim::ObjectKind::Building;
@@ -35,9 +35,9 @@ TEST_CASE("Minimapa: lo propio siempre; del enemigo, solo lo visto o recordado")
     hidden.seen_by = 0b10;
     hidden.origin = {40, 40};
     s.objects = {hidden};
-    CHECK(minimap_dots(s, realms::sim::PlayerId{0}, kPlayers, kNodes).size() == 2);   // la suya y la enemiga vista
-    CHECK(minimap_dots(s, std::nullopt, kPlayers, kNodes).size() == 4);  // repetición: todo
-    // Recordado: aparece aunque no se vea.
+    CHECK(minimap_dots(s, realms::sim::PlayerId{0}, kPlayers, kNodes).size() == 2);   // their own and the enemy one seen
+    CHECK(minimap_dots(s, std::nullopt, kPlayers, kNodes).size() == 4);  // replay: everything
+    // Remembered: it appears even if not seen.
     realms::sim::RememberedBuilding m;
     m.entity = static_cast<entt::entity>(7);
     m.owner = 1;

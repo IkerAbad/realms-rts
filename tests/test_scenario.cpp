@@ -1,4 +1,4 @@
-// Escenarios hechos a mano (F3): formato, ida y vuelta, partida jugable y ediciones.
+// Hand-made scenarios (F3): format, round trip, a playable match and edits.
 
 #include <algorithm>
 #include <array>
@@ -25,10 +25,10 @@ const realms::game::GameData& game_data() {
     return data;
 }
 
-// El mundo generado de siempre, como escenario de dos jugadores.
+// The usual generated world, as a two-player scenario.
 ScenarioDoc generated_doc() {
     const realms::sim::World world(game_data().engine.world);
-    return realms::game::scenario_from_world(world, "Prueba", 2);
+    return realms::game::scenario_from_world(world, "Test", 2);
 }
 
 std::size_t count(const realms::sim::ScenarioParams& s, ScenarioPlacement::Kind k) {
@@ -37,7 +37,7 @@ std::size_t count(const realms::sim::ScenarioParams& s, ScenarioPlacement::Kind 
 
 }  // namespace
 
-TEST_CASE("Escenario: un mundo capturado sale y vuelve igual del fichero") {
+TEST_CASE("Scenario: a captured world goes out to the file and comes back the same") {
     const auto& d = game_data();
     const ScenarioDoc doc = generated_doc();
     CHECK(doc.params.width == d.engine.world.map.width);
@@ -47,22 +47,22 @@ TEST_CASE("Escenario: un mundo capturado sale y vuelve igual del fichero") {
     const std::string text = realms::game::scenario_doc_toml(doc, d);
     const auto back = realms::game::parse_scenario_doc(text, d);
     REQUIRE_MESSAGE(back.has_value(), (back ? std::string() : back.error()));
-    CHECK(back->name.base() == "Prueba");
+    CHECK(back->name.base() == "Test");
     CHECK(back->params.players == 2);
     CHECK(back->params.terrain == doc.params.terrain);
     CHECK(back->params.elevation == doc.params.elevation);
     REQUIRE(back->params.placements.size() == doc.params.placements.size());
 }
 
-TEST_CASE("Escenario: se juega, con el mismo mapa y los mismos objetos, y su repetición se verifica") {
+TEST_CASE("Scenario: it is played, with the same map and the same objects, and its replay is verified") {
     const auto& d = game_data();
     const ScenarioDoc doc = generated_doc();
     realms::game::MatchSettings settings;
     settings.rival = d.engine.ai_profile_names.front();
-    settings.seed = 99;  // con escenario, la semilla no cambia el mapa
+    settings.seed = 99;  // with a scenario, the seed does not change the map
     const auto data = realms::game::with_scenario(d, doc, settings);
     REQUIRE_MESSAGE(data.has_value(), (data ? std::string() : data.error()));
-    CHECK(data->scenario_name.base() == "Prueba");
+    CHECK(data->scenario_name.base() == "Test");
     realms::sim::World world(data->engine.world);
     const realms::sim::World original(d.engine.world);
     for (std::int32_t y = 0; y < world.map().height(); y += 7) {
@@ -76,7 +76,7 @@ TEST_CASE("Escenario: se juega, con el mismo mapa y los mismos objetos, y su rep
     original.write_snapshot(b);
     CHECK(a.objects.size() == b.objects.size());
     CHECK(a.entities.size() == b.entities.size());
-    // Se juega (la IA del jugador 1 decide) y la repetición, con el escenario dentro, se verifica.
+    // It is played (the AI of player 1 decides) and the replay, with the scenario inside, is verified.
     realms::game::ReplayRecorder rec(data->files, data->engine.replay.checkpoint_interval_ticks);
     for (int t = 0; t < 400; ++t) {
         world.step();
@@ -88,13 +88,13 @@ TEST_CASE("Escenario: se juega, con el mismo mapa y los mismos objetos, y su rep
     CHECK(realms::game::verify_replay(replay, replayed->engine.world).ok);
 }
 
-TEST_CASE("Escenario: pintar, subir, bajar y borrar") {
+TEST_CASE("Scenario: paint, raise, lower and erase") {
     const auto& d = game_data();
     ScenarioDoc doc = generated_doc();
     realms::sim::ScenarioParams& s = doc.params;
     const realms::sim::TileCoord c{100, 100};
     realms::game::paint_terrain(s, c, 2, 4);
-    // Un rombo de radio 2: 13 casillas.
+    // A diamond of radius 2: 13 tiles.
     std::int32_t painted = 0;
     for (std::int32_t y = 96; y <= 104; ++y) {
         for (std::int32_t x = 96; x <= 104; ++x) {
@@ -109,7 +109,7 @@ TEST_CASE("Escenario: pintar, subir, bajar y borrar") {
     CHECK(s.elevation[static_cast<std::size_t>(c.y * s.width + c.x)] == max_level);
     realms::game::raise(s, c, 0, -100, max_level);
     CHECK(s.elevation[static_cast<std::size_t>(c.y * s.width + c.x)] == 0);
-    // Borrar: primero la unidad que hay en la casilla, luego el edificio.
+    // Erase: first the unit on the tile, then the building.
     const auto building = std::ranges::find(s.placements, ScenarioPlacement::Kind::Building, &ScenarioPlacement::kind);
     REQUIRE(building != s.placements.end());
     const realms::sim::TileCoord on = building->at;
@@ -117,16 +117,16 @@ TEST_CASE("Escenario: pintar, subir, bajar y borrar") {
     const auto before = s.placements.size();
     CHECK(realms::game::erase_at(s, on, d));
     CHECK(s.placements.size() == before - 1);
-    CHECK(count(s, ScenarioPlacement::Kind::Building) == 2);  // la unidad se fue antes
+    CHECK(count(s, ScenarioPlacement::Kind::Building) == 2);  // the unit was gone before
     CHECK(realms::game::erase_at(s, on, d));
     CHECK(count(s, ScenarioPlacement::Kind::Building) == 1);
-    // En una casilla sin nada (agua del borde, sin objetos), no se borra nada.
+    // On a tile with nothing (water at the edge, no objects), nothing is erased.
     realms::sim::ScenarioParams empty = s;
     empty.placements.clear();
     CHECK_FALSE(realms::game::erase_at(empty, {0, 0}, d));
 }
 
-TEST_CASE("Escenario: errores claros en el fichero") {
+TEST_CASE("Scenario: clear errors in the file") {
     const auto& d = game_data();
     const std::string good = realms::game::scenario_doc_toml(generated_doc(), d);
     const auto broken = [&](std::string_view from, std::string_view to) {
@@ -139,15 +139,15 @@ TEST_CASE("Escenario: errores claros en el fichero") {
     CHECK(broken("players = 2", "players = 9").error().find("players") != std::string::npos);
     CHECK(broken("type = \"town_centre\"", "type = \"castillo\"").error().find("castillo") != std::string::npos);
     CHECK(broken("width = 256", "width = 255").error().find("tiles") != std::string::npos);
-    // Una letra que no es un terreno.
+    // A letter that is not a terrain.
     std::string bad_letter = good;
-    bad_letter[bad_letter.find("terrain = [\n  \"") + 15] = 'z';  // la primera casilla
+    bad_letter[bad_letter.find("terrain = [\n  \"") + 15] = 'z';  // the first tile
     const auto letter = realms::game::parse_scenario_doc(bad_letter, d);
     REQUIRE_FALSE(letter.has_value());
     CHECK(letter.error().find("terrain") != std::string::npos);
 }
 
-TEST_CASE("Escenario: el mapa reflejado es igual visto desde los dos jugadores") {
+TEST_CASE("Scenario: the mirrored map is the same seen from both players") {
     const auto& d = game_data();
     const ScenarioDoc doc = realms::game::mirrored_scenario(generated_doc(), d);
     const auto& s = doc.params;
@@ -183,11 +183,11 @@ TEST_CASE("Escenario: el mapa reflejado es igual visto desde los dos jugadores")
     CHECK(units[0] == units[1]);
     CHECK(buildings[0] == 1);
     CHECK(buildings[1] == 1);
-    CHECK(nodes % 2 == 0);  // cada recurso y su reflejo
+    CHECK(nodes % 2 == 0);  // each resource and its mirror
     CHECK(world.player_state(0).stock == world.player_state(1).stock);
 }
 
-TEST_CASE("Mapa Espejo: los dos jugadores empiezan igual y la repetición se reproduce") {
+TEST_CASE("Mirror map: both players start the same and the replay plays back") {
     realms::game::MatchSettings settings;
     settings.seed = 5;
     settings.rival = game_data().engine.ai_profile_names.front();
@@ -214,7 +214,7 @@ TEST_CASE("Mapa Espejo: los dos jugadores empiezan igual y la repetición se rep
     CHECK(realms::game::verify_replay(replay, replayed->engine.world).ok);
 }
 
-TEST_CASE("Vados: se pasa por encima pero no se construye") {
+TEST_CASE("Fords: units cross over them but nothing is built on them") {
     const auto& d = game_data();
     const auto doc = realms::game::parse_scenario_doc(R"(
 players = 2
@@ -238,7 +238,7 @@ terrain = "ford"
     REQUIRE(casa != d.buildings.types.end());
     const auto type = static_cast<realms::sim::BuildingTypeId>(casa - d.buildings.types.begin());
     CHECK(world.can_place(type, {3, 5}));
-    CHECK_FALSE(world.can_place(type, {9, 5}));   // pisa el vado
-    CHECK_FALSE(world.can_place(type, {11, 5}));  // también
+    CHECK_FALSE(world.can_place(type, {9, 5}));   // it stands on the ford
+    CHECK_FALSE(world.can_place(type, {11, 5}));  // too
     CHECK(world.movement().grid().passable({10, 5}));
 }

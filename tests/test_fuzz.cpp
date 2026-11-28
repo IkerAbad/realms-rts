@@ -1,7 +1,7 @@
-// Pruebas aleatorias de órdenes (G2): partidas reales con órdenes al azar, válidas y
-// mal formadas, sin romperse, sin salirse de las invariantes y sin dejar de ser
-// deterministas (dos mundos a la par y la repetición grabada). Aquí, partidas cortas;
-// realms_fuzz las hace largas en la CI.
+// Random order tests (G2): real matches with random orders, valid and
+// malformed, without breaking, without leaving the invariants and without ceasing to be
+// deterministic (two worlds side by side and the recorded replay). Here, short matches;
+// realms_fuzz makes them long in the CI.
 
 #include <algorithm>
 #include <filesystem>
@@ -38,7 +38,7 @@ void run(const realms::game::GameData& data, std::uint64_t seed, std::int32_t ti
 
 }  // namespace
 
-TEST_CASE("Órdenes al azar: partida normal con niebla y cuatro jugadores") {
+TEST_CASE("Random orders: a normal match with fog and four players") {
     realms::game::MatchSettings s;
     s.seed = 7;
     s.fog = true;
@@ -51,7 +51,7 @@ TEST_CASE("Órdenes al azar: partida normal con niebla y cuatro jugadores") {
     }
 }
 
-TEST_CASE("Órdenes al azar: un capítulo con murallas, torres y campamentos") {
+TEST_CASE("Random orders: a chapter with walls, towers and camps") {
     std::vector<std::string> errors;
     const auto campaigns = realms::game::load_campaigns(REALMS_DATA_DIR, errors);
     const auto navas = std::ranges::find(campaigns, std::string("navas"), &realms::game::Campaign::id);
@@ -70,7 +70,7 @@ TEST_CASE("Órdenes al azar: un capítulo con murallas, torres y campamentos") {
     run(*data, 3, 300);
 }
 
-TEST_CASE("Órdenes al azar: las invariantes detectan lo que está mal") {
+TEST_CASE("Random orders: the invariants detect what is wrong") {
     const auto& d = game_data();
     realms::sim::World world(d.engine.world);
     CHECK_FALSE(realms::game::check_invariants(world));
@@ -82,9 +82,9 @@ TEST_CASE("Órdenes al azar: las invariantes detectan lo que está mal") {
     CHECK(bad->find("negative") != std::string::npos);
 }
 
-// Encontrado por realms_fuzz: una orden con una unidad repetida (puede llegar por la red)
-// guarnecía dos veces la misma unidad y la simulación abortaba.
-TEST_CASE("Órdenes al azar: una unidad repetida en una orden cuenta una sola vez") {
+// Found by realms_fuzz: an order with a repeated unit (it can arrive over the network)
+// garrisoned the same unit twice and the simulation aborted.
+TEST_CASE("Random orders: a unit repeated in an order counts only once") {
     const auto doc = realms::game::parse_scenario_doc(R"(
 players = 2
 width = 24
@@ -114,7 +114,7 @@ count = 2
     const auto tower =
         std::ranges::find(s.objects, realms::sim::ObjectKind::Building, &realms::sim::SnapshotObject::kind);
     REQUIRE(tower != s.objects.end());
-    const std::uint32_t tower_id = tower->id;  // el snapshot se reescribe abajo
+    const std::uint32_t tower_id = tower->id;  // the snapshot is rewritten below
     realms::sim::Command c;
     c.type = realms::sim::CommandType::Garrison;
     c.player = 0;
