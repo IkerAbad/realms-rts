@@ -9,7 +9,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -848,4 +848,4 @@ void World::write_snapshot(Snapshot& out) const {
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

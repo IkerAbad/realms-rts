@@ -6,7 +6,7 @@
 
 #include "sim/rng.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -216,4 +216,4 @@ TileMap generate_map(const MapGenParams& params) {
     return map;
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

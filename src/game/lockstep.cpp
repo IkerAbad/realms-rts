@@ -6,7 +6,7 @@
 
 #include "game/wire.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 
@@ -743,4 +743,4 @@ void LockstepSession::check_done() {
     state_ = LockstepState::Finished;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

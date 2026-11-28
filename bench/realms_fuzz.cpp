@@ -2,7 +2,7 @@
 // partidas de 2 y 4 jugadores (con y sin niebla) y en cada capítulo de campaña. Ante el
 // primer fallo dice cuál y sale con 1.
 //
-// Uso: reinos_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] [--only texto]
+// Uso: realms_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] [--only texto]
 
 #include <charconv>
 #include <expected>
@@ -53,26 +53,26 @@ int main(int argc, char** argv) {
             orders = number(argv[i + 1]);
         } else {
             std::fprintf(stderr,
-                         "Uso: reinos_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] "
+                         "Uso: realms_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] "
                          "[--only texto]\n");
             return 2;
         }
     }
-    const auto base = reinos::game::load_game_data(data_dir);
+    const auto base = realms::game::load_game_data(data_dir);
     if (!base) {
         std::fprintf(stderr, "%s\n", base.error().c_str());
         return 2;
     }
     // Las partidas: 2 y 4 jugadores, con niebla o sin ella; y cada capítulo.
-    std::vector<std::pair<std::string, reinos::game::GameData>> games;
+    std::vector<std::pair<std::string, realms::game::GameData>> games;
     for (const bool fog : {false, true}) {
         for (const std::size_t seats : {2U, 4U}) {
-            reinos::game::MatchSettings s;
+            realms::game::MatchSettings s;
             s.fog = fog;
             s.rival = base->engine.ai_profile_names.back();
             s.seats.assign(seats, "ia");
             s.seats[0] = "humano";
-            auto d = reinos::game::with_match_settings(*base, s);
+            auto d = realms::game::with_match_settings(*base, s);
             if (!d) {
                 std::fprintf(stderr, "%s\n", d.error().c_str());
                 return 2;
@@ -81,15 +81,15 @@ int main(int argc, char** argv) {
         }
     }
     std::vector<std::string> errors;
-    for (const auto& c : reinos::game::load_campaigns(data_dir, errors)) {
+    for (const auto& c : realms::game::load_campaigns(data_dir, errors)) {
         for (const auto& ch : c.chapters) {
             std::ifstream in(c.dir / ch.scenario, std::ios::binary);
             const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-            auto doc = reinos::game::parse_scenario_doc(text, *base, ch.scenario);
-            reinos::game::MatchSettings s;
+            auto doc = realms::game::parse_scenario_doc(text, *base, ch.scenario);
+            realms::game::MatchSettings s;
             s.rival = ch.rival;
             s.fog = ch.fog;
-            auto d = doc ? reinos::game::with_scenario(*base, *doc, s) : std::unexpected(doc.error());
+            auto d = doc ? realms::game::with_scenario(*base, *doc, s) : std::unexpected(doc.error());
             if (!d) {
                 std::fprintf(stderr, "%s\n", d.error().c_str());
                 return 2;
@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
             games.emplace_back(std::format("capítulo {}", ch.id), std::move(*d));
         }
     }
-    reinos::game::FuzzParams params;
+    realms::game::FuzzParams params;
     params.orders_per_tick = static_cast<std::int32_t>(orders);
     constexpr std::int32_t kCheckEvery = 20;
     std::int64_t total = 0;
@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
             continue;
         }
         for (std::int64_t seed = first_seed; seed < first_seed + seeds; ++seed) {
-            const auto r = reinos::game::run_fuzz(data, static_cast<std::uint64_t>(seed),
+            const auto r = realms::game::run_fuzz(data, static_cast<std::uint64_t>(seed),
                                                   static_cast<std::int32_t>(ticks), params, kCheckEvery);
             total += r.orders;
             if (r.failure) {

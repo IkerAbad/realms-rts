@@ -9,7 +9,7 @@
 #include "sim/formation.hpp"
 #include "sim/state_hash.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -892,4 +892,4 @@ void MovementSystem::hash_into(StateHasher& h) const {
     }
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

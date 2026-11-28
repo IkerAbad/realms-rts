@@ -32,12 +32,12 @@
 #include "sim/units.hpp"
 #include "sim/world.hpp"
 
-namespace reinos::game {
+namespace realms::game {
 
 inline constexpr std::uint32_t kReplayFormatVersion = 1;
 
 // Extensiones: .rep para las repeticiones y .sav para las partidas guardadas con F5,
-// las dos con este formato. Las de antes del cambio de nombre a Reinos (.rtsrep y
+// las dos con este formato. Las de antes del cambio de nombre a Realms (.rtsrep y
 // .rtssav) se siguen reconociendo: el contenido no cambió y la firma sigue siendo
 // "RTSREP".
 inline constexpr std::string_view kReplayExtension = ".rep";
@@ -142,4 +142,4 @@ struct VerifyResult {
 // se llega exactamente al mismo estado: se comprueba con el hash del final.
 std::expected<void, std::string> resume_saved_game(const Replay& save, sim::World& world, ReplayRecorder& recorder);
 
-}  // namespace reinos::game
+}  // namespace realms::game

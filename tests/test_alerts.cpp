@@ -5,11 +5,11 @@
 
 #include "game/alerts.hpp"
 
-using reinos::game::Alert;
-using reinos::game::AlertKind;
-using reinos::game::AlertParams;
-using reinos::game::AlertTracker;
-using reinos::sim::Snapshot;
+using realms::game::Alert;
+using realms::game::AlertKind;
+using realms::game::AlertParams;
+using realms::game::AlertTracker;
+using realms::sim::Snapshot;
 
 namespace {
 
@@ -22,12 +22,12 @@ AlertParams params() {
     return p;
 }
 
-reinos::sim::SnapshotEntity unit(std::uint32_t id, std::int32_t hp, reinos::sim::PlayerId owner = 0) {
-    reinos::sim::SnapshotEntity e;
+realms::sim::SnapshotEntity unit(std::uint32_t id, std::int32_t hp, realms::sim::PlayerId owner = 0) {
+    realms::sim::SnapshotEntity e;
     e.id = id;
     e.hp = hp;
     e.owner = owner;
-    e.pos = {reinos::sim::Fixed::from_int(10), reinos::sim::Fixed::from_int(10)};
+    e.pos = {realms::sim::Fixed::from_int(10), realms::sim::Fixed::from_int(10)};
     return e;
 }
 
@@ -64,9 +64,9 @@ TEST_CASE("Avisos: edificio en llamas, hambre, sin comida y unidad lista; nada e
     Snapshot empty;
     Snapshot a;
     a.tick = 1;
-    reinos::sim::SnapshotObject house;
+    realms::sim::SnapshotObject house;
     house.id = 9;
-    house.kind = reinos::sim::ObjectKind::Building;
+    house.kind = realms::sim::ObjectKind::Building;
     house.owner = 0;
     house.hp = 500;
     house.complete = true;

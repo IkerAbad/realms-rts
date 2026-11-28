@@ -13,14 +13,14 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using reinos::sim::Command;
-using reinos::sim::CommandType;
-using reinos::sim::DiseaseParams;
-using reinos::sim::Health;
-using reinos::sim::Sickness;
-using reinos::sim::World;
-using reinos::sim::WorldParams;
-using namespace reinos::test;
+using realms::sim::Command;
+using realms::sim::CommandType;
+using realms::sim::DiseaseParams;
+using realms::sim::Health;
+using realms::sim::Sickness;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using namespace realms::test;
 
 namespace {
 
@@ -48,7 +48,7 @@ DiseaseParams disease() {
 
 WorldParams world_params(bool enabled = true) {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{reinos::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.disease = disease();
     p.disease.enabled = enabled;
     p.combat.sick_attack_percent = 70;
@@ -63,8 +63,8 @@ entt::entity ent(std::uint32_t id) {
     return static_cast<entt::entity>(id);
 }
 
-Command order(CommandType type, std::vector<std::uint32_t> units, reinos::sim::TileCoord target = {},
-              std::uint32_t object = reinos::sim::kNoObject) {
+Command order(CommandType type, std::vector<std::uint32_t> units, realms::sim::TileCoord target = {},
+              std::uint32_t object = realms::sim::kNoObject) {
     Command c;
     c.type = type;
     c.player = 0;
@@ -75,7 +75,7 @@ Command order(CommandType type, std::vector<std::uint32_t> units, reinos::sim::T
 }
 
 // n soldados en filas de 6 desde (x0, y0), a los que se ordena juntarse en `camp`.
-std::vector<std::uint32_t> camp(World& w, std::int32_t n, reinos::sim::TileCoord camp_at) {
+std::vector<std::uint32_t> camp(World& w, std::int32_t n, realms::sim::TileCoord camp_at) {
     std::vector<std::uint32_t> ids;
     for (std::int32_t i = 0; i < n; ++i) {
         ids.push_back(w.spawn_unit(0, kSoldier, {camp_at.x - 10 + i % 6, camp_at.y - 10 + i / 6}));
@@ -126,8 +126,8 @@ TEST_CASE("Enfermedad: ni una oleada de 12 parada ni 30 en marcha se exponen") {
         const auto army = camp(world, 30, {100, 100});
         std::int32_t fell = 0;
         for (int leg = 0; leg < 15; ++leg) {
-            world.issue(order(CommandType::Move, army, leg % 2 == 0 ? reinos::sim::TileCoord{130, 100}
-                                                                    : reinos::sim::TileCoord{100, 100}));
+            world.issue(order(CommandType::Move, army, leg % 2 == 0 ? realms::sim::TileCoord{130, 100}
+                                                                    : realms::sim::TileCoord{100, 100}));
             fell += fell_sick(world, 400);
         }
         CHECK(fell == 0);
@@ -189,7 +189,7 @@ TEST_CASE("Enfermedad: enferma pega al 70 %, marcha al 75 % y pierde vida; luego
         for (int t = 0; t < 100; ++t) {
             world.step();
         }
-        return world.registry().get<reinos::sim::Position>(ent(id)).x.raw() - reinos::sim::Fixed::from_int(100).raw();
+        return world.registry().get<realms::sim::Position>(ent(id)).x.raw() - realms::sim::Fixed::from_int(100).raw();
     };
     const std::int64_t fast = marched(false);
     const std::int64_t slow = marched(true);
@@ -203,18 +203,18 @@ TEST_CASE("Enfermedad: enferma pega al 70 %, marcha al 75 % y pierde vida; luego
     make_sick(world, sick);
     const auto& reg = world.registry();
     const std::int32_t healthy =
-        world.combat().attack_percent(reg, ent(well), reg.get<reinos::sim::Combatant>(ent(well)), false);
-    CHECK(world.combat().attack_percent(reg, ent(sick), reg.get<reinos::sim::Combatant>(ent(sick)), false) ==
+        world.combat().attack_percent(reg, ent(well), reg.get<realms::sim::Combatant>(ent(well)), false);
+    CHECK(world.combat().attack_percent(reg, ent(sick), reg.get<realms::sim::Combatant>(ent(sick)), false) ==
           healthy * 70 / 100);
 
     const std::int32_t hp0 = reg.get<Health>(ent(sick)).hp;
     for (int t = 0; t < 100; ++t) {
         world.step();
     }
-    reinos::sim::Snapshot s;
+    realms::sim::Snapshot s;
     world.write_snapshot(s);
     const auto flag = [&](std::uint32_t id) {
-        return std::ranges::find(s.entities, id, &reinos::sim::SnapshotEntity::id)->sick;
+        return std::ranges::find(s.entities, id, &realms::sim::SnapshotEntity::id)->sick;
     };
     CHECK(flag(sick));
     CHECK_FALSE(flag(well));
@@ -241,7 +241,7 @@ TEST_CASE("Enfermedad: ingresada en un puesto médico no pierde vida y sana el d
     p.building_types[kHouse].heal_to_percent = 100;
     p.medicine.bed_heal_milli_per_tick = 1;  // apenas cura heridas: sigue ingresada
     p.medicine.patient_ration_ticks = 100;
-    p.medicine.care_reach = reinos::sim::Fixed::from_ratio(4, 5);
+    p.medicine.care_reach = realms::sim::Fixed::from_ratio(4, 5);
     p.supply.ration_cost = stock(1, 0, 0, 0);
     World world(p);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -252,7 +252,7 @@ TEST_CASE("Enfermedad: ingresada en un puesto médico no pierde vida y sana el d
     for (int t = 0; t < 200; ++t) {
         world.step();
     }
-    const reinos::sim::Patient* pt = world.registry().try_get<reinos::sim::Patient>(ent(soldier));
+    const realms::sim::Patient* pt = world.registry().try_get<realms::sim::Patient>(ent(soldier));
     REQUIRE((pt != nullptr && pt->admitted));
     make_sick(world, soldier);
     const std::int32_t hp0 = world.registry().get<Health>(ent(soldier)).hp;

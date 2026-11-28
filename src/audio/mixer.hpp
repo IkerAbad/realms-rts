@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace reinos::audio {
+namespace realms::audio {
 
 class Mixer {
 public:
@@ -74,4 +74,4 @@ private:
     float music_gain_ = 1.0f;
 };
 
-}  // namespace reinos::audio
+}  // namespace realms::audio

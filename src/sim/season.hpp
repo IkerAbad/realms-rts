@@ -21,7 +21,7 @@
 
 #include "sim/tick.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 inline constexpr std::size_t kSeasonCount = 4;  // primavera, verano, otoño, invierno, en ese orden
 inline constexpr std::uint8_t kSummer = 1;
@@ -49,4 +49,4 @@ struct SeasonParams {
     return p.seasons[season_at(p, tick)];
 }
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

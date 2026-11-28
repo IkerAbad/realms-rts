@@ -27,7 +27,7 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher;
 
@@ -87,4 +87,4 @@ private:
     MedicineTickStats stats_;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

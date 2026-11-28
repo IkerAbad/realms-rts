@@ -6,7 +6,7 @@
 //
 //   partida.rep  la repetición hasta ese momento (se reproduce con --replay o
 //                   --verify-replay: el fallo se puede repetir en otra máquina)
-//   reinos.log         el registro
+//   realms.log         el registro
 //   informe.txt     qué pasó, en qué tick y con qué versión
 //
 // Ante una señal no todo es seguro de hacer; es un último intento, y después el
@@ -17,11 +17,11 @@
 #include <string>
 #include <string_view>
 
-namespace reinos::sim {
+namespace realms::sim {
 class World;
 }
 
-namespace reinos::game {
+namespace realms::game {
 
 class ReplayRecorder;
 
@@ -49,4 +49,4 @@ void install_crash_handlers(const std::filesystem::path& report_root, const std:
 // desincronización). Devuelve la carpeta, o nada si no se pudo.
 std::optional<std::filesystem::path> write_crash_report(std::string_view reason);
 
-}  // namespace reinos::game
+}  // namespace realms::game

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <unordered_map>
 
-namespace reinos::game {
+namespace realms::game {
 
 namespace {
 constexpr float kPercentF = 100.0f;
@@ -216,4 +216,4 @@ std::int32_t SoundDirector::music(double now_ms) const noexcept {
     return now_ms - last_combat_ms_ < spec_->config.battle_hold_ms ? spec_->battle_music : spec_->peace_music;
 }
 
-}  // namespace reinos::game
+}  // namespace realms::game

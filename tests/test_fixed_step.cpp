@@ -2,8 +2,8 @@
 
 #include "game/fixed_step.hpp"
 
-using reinos::game::FixedStepClock;
-using reinos::game::FixedStepConfig;
+using realms::game::FixedStepClock;
+using realms::game::FixedStepConfig;
 
 namespace {
 constexpr std::int64_t kMs = 1'000'000;

@@ -11,7 +11,7 @@
 #include "render/projection.hpp"
 #include "render/view_params.hpp"
 
-namespace reinos::render {
+namespace realms::render {
 
 // Disposición idéntica a la entrada del vertex shader (sprite.vert.hlsl).
 struct SpriteInstance {
@@ -43,4 +43,4 @@ private:
     std::vector<SpriteInstance> instances_;
 };
 
-}  // namespace reinos::render
+}  // namespace realms::render

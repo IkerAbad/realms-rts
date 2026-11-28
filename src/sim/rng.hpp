@@ -12,7 +12,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class SplitMix64 {
 public:
@@ -91,4 +91,4 @@ private:
     State s_{};
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim

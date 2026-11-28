@@ -18,7 +18,7 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace reinos::sim {
+namespace realms::sim {
 
 class StateHasher;
 
@@ -88,4 +88,4 @@ private:
     std::optional<PlayerId> winner_;
 };
 
-}  // namespace reinos::sim
+}  // namespace realms::sim
