@@ -41,8 +41,8 @@ inline constexpr std::uint32_t kReplayFormatVersion = 2;
 
 // Extensions: .rep for replays and .sav for games saved with F5,
 // both with this format. Those from before the rename (.rtsrep and
-// .rtssav) are still recognised: the content did not change and the signature is still
-// "RTSREP".
+// .rtssav) are still recognised: the signature is still "RTSREP", so an old file gets the
+// clear version message instead of "not a replay".
 inline constexpr std::string_view kReplayExtension = ".rep";
 inline constexpr std::string_view kSaveExtension = ".sav";
 inline constexpr std::array<std::string_view, 2> kReplayExtensions{kReplayExtension, ".rtsrep"};

@@ -163,7 +163,7 @@ TEST_CASE("Languages: without a translation the source text shows, and the langu
     CHECK(std::string(realms::game::N("man_at_arms")) == "Man-at-arms");  // the previous one stays
 }
 
-TEST_CASE("Opciones: las de data/ están completas y las del jugador solo cambian lo suyo") {
+TEST_CASE("Options: those of data/ are complete and the player's only change their own part") {
     std::ifstream in(std::filesystem::path(REALMS_DATA_DIR) / realms::game::kOptionsFile, std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     const auto defaults = realms::game::parse_options(text, nullptr);
@@ -171,7 +171,7 @@ TEST_CASE("Opciones: las de data/ están completas y las del jugador solo cambia
     CHECK(defaults->language == realms::game::kDefaultLanguage);
     CHECK_FALSE(defaults->resolutions.empty());
     CHECK(defaults->key(realms::game::KeyAction::Menu) == "F10");
-    // Lo del jugador encima: solo lo que trae.
+    // The player's on top: only what it brings.
     const auto mine = realms::game::parse_options("language = \"en\"\n[volume]\nmusic = 0\n[keys]\nmenu = \"Escape\"\n",
                                                &*defaults);
     REQUIRE(mine.has_value());
@@ -180,16 +180,16 @@ TEST_CASE("Opciones: las de data/ están completas y las del jugador solo cambia
     CHECK(mine->effects_percent == defaults->effects_percent);
     CHECK(mine->key(realms::game::KeyAction::Menu) == "Escape");
     CHECK(mine->key(realms::game::KeyAction::Help) == "F2");
-    // Ida y vuelta por lo que se guarda.
+    // Round trip through what is saved.
     const auto back = realms::game::parse_options(realms::game::options_toml(*mine), &*defaults);
     REQUIRE(back.has_value());
     CHECK(back->keys == mine->keys);
     CHECK(back->music_percent == 0);
     CHECK(back->width == mine->width);
-    // Errores: incompleto sin base, fuera de rango.
+    // Errors: incomplete without a base, out of range.
     CHECK_FALSE(realms::game::parse_options("language = \"es\"\n", nullptr).has_value());
     CHECK_FALSE(realms::game::parse_options("[volume]\nmaster = 150\n", &*defaults).has_value());
     CHECK_FALSE(realms::game::parse_options("width = 10\n", &*defaults).has_value());
-    // El idioma por omisión existe.
+    // The default language exists.
     CHECK(realms::game::set_language(REALMS_DATA_DIR, defaults->language).has_value());
 }

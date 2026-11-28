@@ -1,8 +1,8 @@
-// Hoja de arte (F1): pinta todo el arte de data/art.toml en una sola imagen para verlo
-// de un vistazo, sin abrir el juego. Escribe un PAM (Netpbm, RGBA sin comprimir) que
-// cualquier visor o `convert hoja.pam hoja.png` abre.
+// Art sheet (F1): paints all the art in data/art.toml into a single image to see it
+// at a glance, without opening the game. It writes a PAM (Netpbm, uncompressed RGBA) that
+// any viewer or `convert sheet.pam sheet.png` opens.
 //
-//   realms_art_sheet --data data --out hoja.pam
+//   realms_art_sheet --data data --out sheet.pam
 
 #include <algorithm>
 #include <cstdint>
@@ -21,7 +21,7 @@ using realms::render::Image;
 
 constexpr std::int32_t kGap = 6;
 constexpr std::int32_t kSheetWidth = 1400;
-// Fondo verde hierba (como la pradera) y color de jugador de muestra (el azul del 0).
+// Grass-green background (like the grassland) and a sample player colour (player 0's blue).
 constexpr std::array<std::uint8_t, 3> kBackground{86, 128, 66};
 constexpr std::array<std::uint8_t, 3> kTeam{70, 130, 235};
 
@@ -29,7 +29,7 @@ class Sheet {
 public:
     Sheet() : rgba_(static_cast<std::size_t>(kSheetWidth) * 4, 0) {}
 
-    // Pinta img (y su capa del jugador teñida) en la posición actual; avanza.
+    // Paints img (and its tinted player layer) at the current position; moves on.
     void put(const Image& img, const Image* team = nullptr, std::array<std::uint8_t, 3> tint = {255, 255, 255}) {
         if (img.empty()) {
             return;
@@ -146,9 +146,9 @@ int main(int argc, char** argv) {
     sheet.put(realms::render::paint_smoke(art.effects), nullptr, art.effects.smoke);
     sheet.put(realms::render::paint_ground_ring(view.tile_width_px / 2));
     if (!sheet.write(out)) {
-        std::fprintf(stderr, "no se pudo escribir %s\n", out.c_str());
+        std::fprintf(stderr, "could not write %s\n", out.c_str());
         return 1;
     }
-    std::printf("hoja de arte en %s\n", out.c_str());
+    std::printf("art sheet in %s\n", out.c_str());
     return 0;
 }

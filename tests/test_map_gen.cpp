@@ -25,7 +25,7 @@ std::uint64_t map_hash(const TileMap& map) {
 
 }  // namespace
 
-TEST_CASE("Generación de mapa: misma semilla, mismo mapa; otra semilla, otro") {
+TEST_CASE("Map generation: same seed, same map; another seed, another map") {
     const TileMap a = generate_map(test_map_params());
     const TileMap b = generate_map(test_map_params());
     auto params = test_map_params();
@@ -35,7 +35,7 @@ TEST_CASE("Generación de mapa: misma semilla, mismo mapa; otra semilla, otro") 
     CHECK(map_hash(a) != map_hash(c));
 }
 
-TEST_CASE("Generación de mapa: dimensiones y rangos de las capas") {
+TEST_CASE("Map generation: dimensions and ranges of the layers") {
     const auto params = test_map_params();
     const TileMap map = generate_map(params);
     CHECK(map.width() == params.width);
@@ -49,17 +49,17 @@ TEST_CASE("Generación de mapa: dimensiones y rangos de las capas") {
     }
 }
 
-TEST_CASE("Generación de mapa: aparecen todas las bandas y el terreno sigue a la altura") {
+TEST_CASE("Map generation: all bands appear and the terrain follows the height") {
     const TileMap map = generate_map(test_map_params());
     std::array<int, 3> counts{};
     for (const auto id : map.terrain_layer()) {
         ++counts[id];
     }
-    // Con 65 536 casillas y bandas anchas, las tres aparecen en cantidad apreciable.
+    // With 65 536 tiles and wide bands, all three appear in noticeable amounts.
     for (const int n : counts) {
         CHECK(n > 1'000);
     }
-    // Ambos derivan de la misma elevación: a más nivel, banda igual o superior.
+    // Both derive from the same elevation: at a higher level, the same or a higher band.
     std::array<int, 8> max_band_at_level{};
     std::array<int, 8> min_band_at_level{3, 3, 3, 3, 3, 3, 3, 3};
     for (std::int32_t y = 0; y < map.height(); ++y) {
@@ -77,9 +77,9 @@ TEST_CASE("Generación de mapa: aparecen todas las bandas y el terreno sigue a l
     }
 }
 
-TEST_CASE("Generación de mapa: el ruido es continuo (sin saltos bruscos entre vecinas)") {
+TEST_CASE("Map generation: the noise is continuous (no sharp jumps between neighbours)") {
     const TileMap map = generate_map(test_map_params());
-    // Con retícula de 32 casillas y 8 niveles, dos vecinas nunca difieren en más de 1 nivel.
+    // With a 32-tile lattice and 8 levels, two neighbours never differ by more than 1 level.
     int max_step = 0;
     for (std::int32_t y = 0; y < map.height(); ++y) {
         for (std::int32_t x = 1; x < map.width(); ++x) {
@@ -90,7 +90,7 @@ TEST_CASE("Generación de mapa: el ruido es continuo (sin saltos bruscos entre v
     CHECK(max_step <= 1);
 }
 
-TEST_CASE("TileMap: la revisión crece con cada escritura") {
+TEST_CASE("TileMap: the revision grows with each write") {
     TileMap map(4, 4);
     const auto r0 = map.revision();
     map.set_terrain(TileCoord{1, 2}, 3);
@@ -101,7 +101,7 @@ TEST_CASE("TileMap: la revisión crece con cada escritura") {
     CHECK_FALSE(map.contains({0, -1}));
 }
 
-// --- Ríos con vados (F3) ----------------------------------------------------------
+// --- Rivers with fords (F3) ----------------------------------------------------------
 
 namespace {
 
@@ -114,7 +114,7 @@ realms::sim::MapGenParams river_params(std::int32_t rivers) {
     p.rivers.meander_percent = 35;
     p.rivers.clearance_tiles = 30;
     p.rivers.bed_level = 0;
-    // Terrenos de prueba: el último es el agua del río; se añade un vado.
+    // Test terrains: the last one is the river's water; a ford is added.
     p.rivers.water = 0;
     p.rivers.ford = 9;
     p.passable.assign(10, 1);
@@ -125,7 +125,7 @@ realms::sim::MapGenParams river_params(std::int32_t rivers) {
 
 }  // namespace
 
-TEST_CASE("Ríos: sin ríos, el mapa es exactamente el de siempre") {
+TEST_CASE("Rivers: without rivers, the map is exactly the usual one") {
     const auto base = realms::sim::generate_map(realms::test::test_map_params());
     auto p = river_params(0);
     const auto same = realms::sim::generate_map(p);
@@ -137,7 +137,7 @@ TEST_CASE("Ríos: sin ríos, el mapa es exactamente el de siempre") {
     }
 }
 
-TEST_CASE("Ríos: cruzan el mapa de borde a borde, lejos de los inicios, con vados y siempre igual") {
+TEST_CASE("Rivers: they cross the map from edge to edge, far from the starts, with fords and always the same") {
     const auto p = river_params(2);
     const auto a = realms::sim::generate_map(p);
     const auto b = realms::sim::generate_map(p);
@@ -149,7 +149,7 @@ TEST_CASE("Ríos: cruzan el mapa de borde a borde, lejos de los inicios, con vad
         }
     }
     CHECK(fords > 0);
-    // El primero va de arriba abajo: cada fila tiene cauce (agua o vado) en el tercio central.
+    // The first one runs from top to bottom: every row has riverbed (water or ford) in the central third.
     for (std::int32_t y = 0; y < a.height(); ++y) {
         bool water = false;
         for (std::int32_t x = a.width() / 4; x < a.width() * 3 / 4 && !water; ++x) {
@@ -157,7 +157,7 @@ TEST_CASE("Ríos: cruzan el mapa de borde a borde, lejos de los inicios, con vad
         }
         CHECK(water);
     }
-    // Nada del cauce cerca de los inicios.
+    // Nothing of the riverbed near the starts.
     for (const auto& k : p.keep_dry) {
         for (std::int32_t y = k.y - 10; y <= k.y + 10; ++y) {
             for (std::int32_t x = k.x - 10; x <= k.x + 10; ++x) {

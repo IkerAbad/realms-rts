@@ -25,9 +25,9 @@ const std::vector<ScreenEntity> kEntities{
 
 }  // namespace
 
-TEST_CASE("Selección: el rectángulo selecciona lo que contiene, en cualquier dirección de arrastre") {
+TEST_CASE("Selection: the rectangle selects what it contains, in any drag direction") {
     Selection sel(kSel);
-    sel.begin_drag({200.0f, 200.0f});  // de abajo-derecha a arriba-izquierda
+    sel.begin_drag({200.0f, 200.0f});  // from bottom-right to top-left
     sel.update_drag({90.0f, 90.0f});
     CHECK(sel.has_visible_rect());
     sel.end_drag({90.0f, 90.0f}, false, kEntities);
@@ -35,7 +35,7 @@ TEST_CASE("Selección: el rectángulo selecciona lo que contiene, en cualquier d
     CHECK_FALSE(sel.dragging());
 }
 
-TEST_CASE("Selección: las unidades que desaparecen (muertas) salen de la selección") {
+TEST_CASE("Selection: units that disappear (dead) leave the selection") {
     Selection sel(kSel);
     sel.begin_drag({200.0f, 200.0f});
     sel.update_drag({90.0f, 90.0f});
@@ -45,7 +45,7 @@ TEST_CASE("Selección: las unidades que desaparecen (muertas) salen de la selecc
     CHECK(sel.selected() == std::vector<std::uint32_t>{1, 4});
 }
 
-TEST_CASE("Selección: un arrastre menor que el umbral es un clic sobre la más cercana") {
+TEST_CASE("Selection: a drag smaller than the threshold is a click on the nearest one") {
     Selection sel(kSel);
     sel.begin_drag({103.0f, 101.0f});
     sel.update_drag({105.0f, 102.0f});
@@ -54,7 +54,7 @@ TEST_CASE("Selección: un arrastre menor que el umbral es un clic sobre la más 
     CHECK(sel.selected() == std::vector<std::uint32_t>{4});
 }
 
-TEST_CASE("Selección: clic en vacío sin Mayús vacía la selección") {
+TEST_CASE("Selection: a click on empty ground without Shift empties the selection") {
     Selection sel(kSel);
     sel.begin_drag({0.0f, 0.0f});
     sel.end_drag({500.0f, 500.0f}, false, kEntities);
@@ -64,7 +64,7 @@ TEST_CASE("Selección: clic en vacío sin Mayús vacía la selección") {
     CHECK(sel.selected().empty());
 }
 
-TEST_CASE("Selección: con Mayús se suma sin duplicar") {
+TEST_CASE("Selection: with Shift it adds without duplicating") {
     Selection sel(kSel);
     sel.begin_drag({400.0f, 400.0f});
     sel.end_drag({400.0f, 400.0f}, false, kEntities);
@@ -78,7 +78,7 @@ TEST_CASE("Selección: con Mayús se suma sin duplicar") {
     CHECK_FALSE(sel.is_selected(3));
 }
 
-TEST_CASE("Cámara: teclado, borde y tope de velocidad") {
+TEST_CASE("Camera: keyboard, edge and speed cap") {
     constexpr CameraConfig cfg{1000, 500, 8};
     const Vec2 screen{800.0f, 600.0f};
 
@@ -90,24 +90,24 @@ TEST_CASE("Cámara: teclado, borde y tope de velocidad") {
     CHECK(static_cast<double>(d.y) == doctest::Approx(-500.0));
 
     CameraInput edge;
-    edge.mouse = {2.0f, 300.0f};  // pegado al borde izquierdo
+    edge.mouse = {2.0f, 300.0f};  // against the left edge
     edge.mouse_in_window = true;
     d = realms::game::camera_scroll(cfg, edge, screen, 1.0f);
     CHECK(static_cast<double>(d.x) == doctest::Approx(-500.0));
     CHECK(static_cast<double>(d.y) == doctest::Approx(0.0));
 
-    edge.mouse_in_window = false;  // ratón fuera de la ventana: el borde no cuenta
+    edge.mouse_in_window = false;  // mouse outside the window: the edge does not count
     d = realms::game::camera_scroll(cfg, edge, screen, 1.0f);
     CHECK(static_cast<double>(d.x) == doctest::Approx(0.0));
 
-    CameraInput both = edge;  // teclado y borde en el mismo sentido: tope en la mayor
+    CameraInput both = edge;  // keyboard and edge in the same direction: capped at the larger
     both.mouse_in_window = true;
     both.left = true;
     d = realms::game::camera_scroll(cfg, both, screen, 1.0f);
     CHECK(static_cast<double>(d.x) == doctest::Approx(-1000.0));
 }
 
-TEST_CASE("Selección: set reemplaza la selección, ordenada y sin repetidos (grupos de control)") {
+TEST_CASE("Selection: set replaces the selection, sorted and without repeats (control groups)") {
     Selection s(kSel);
     s.set({7, 3, 7, 5});
     CHECK(s.selected() == std::vector<std::uint32_t>{3, 5, 7});

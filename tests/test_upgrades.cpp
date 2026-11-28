@@ -1,7 +1,7 @@
-// Pruebas de la herrería (C1): investigar cuesta y tarda; exige la mejora anterior; no
-// se repite ni se investiga dos veces a la vez; anularla devuelve el coste; lo
-// investigado vale para las unidades que ya había y para las nuevas, en ataque y en
-// armadura, y solo para las clases que nombra.
+// Blacksmith tests (C1): researching costs and takes time; it requires the previous upgrade; it
+// is not repeated nor researched twice at once; cancelling it returns the cost; what is
+// researched counts for the units that were already there and for the new ones, in attack and in
+// armour, and only for the classes it names.
 
 #include <cstdint>
 #include <vector>
@@ -20,9 +20,9 @@ using namespace realms::test;
 
 namespace {
 
-constexpr realms::sim::UpgradeId kSharp = 0;   // +1 cuerpo a cuerpo a la infantería
-constexpr realms::sim::UpgradeId kSteel = 1;   // +1 más, exige la anterior
-constexpr realms::sim::UpgradeId kArmor = 2;   // +1/+1 de armadura a la infantería
+constexpr realms::sim::UpgradeId kSharp = 0;   // +1 melee to the infantry
+constexpr realms::sim::UpgradeId kSteel = 1;   // +1 more, requires the previous one
+constexpr realms::sim::UpgradeId kArmor = 2;   // +1/+1 armour to the infantry
 constexpr std::int32_t kTicks = 50;
 
 WorldParams forge_params() {
@@ -30,7 +30,7 @@ WorldParams forge_params() {
     p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.demo.player = 1;
     UpgradeType u;
-    u.at = kBarracks;  // en la prueba, el cuartel hace de herrería
+    u.at = kBarracks;  // in the test, the barracks play the blacksmith
     u.cost = stock(0, 0, 0, 50);
     u.research_ticks = kTicks;
     u.classes = 1U << kClassInfantry;
@@ -67,30 +67,30 @@ void run(World& w, int ticks) {
 
 }  // namespace
 
-TEST_CASE("Herrería: investigar cuesta, tarda y exige la mejora anterior") {
+TEST_CASE("Blacksmith: researching costs, takes time and requires the previous upgrade") {
     World w(forge_params());
     const auto forge = *w.spawn_building(0, kBarracks, {40, 40}, true);
     w.set_stock(0, stock(0, 0, 0, 200));
-    w.issue(research(forge, kSteel));  // sin la anterior: no
+    w.issue(research(forge, kSteel));  // without the previous one: no
     w.step();
     CHECK(gold(w) == 200);
     w.issue(research(forge, kSharp));
     w.step();
     CHECK(gold(w) == 150);
-    w.issue(research(forge, kArmor));  // ocupada: una a la vez
+    w.issue(research(forge, kArmor));  // busy: one at a time
     w.step();
     CHECK(gold(w) == 150);
     run(w, kTicks);
     CHECK(w.economy().researched(0, kSharp));
-    w.issue(research(forge, kSharp));  // ya hecha
+    w.issue(research(forge, kSharp));  // already done
     w.step();
     CHECK(gold(w) == 150);
-    w.issue(research(forge, kSteel));  // ahora sí
+    w.issue(research(forge, kSteel));  // now yes
     w.step();
     CHECK(gold(w) == 100);
 }
 
-TEST_CASE("Herrería: anular la investigación devuelve el coste") {
+TEST_CASE("Blacksmith: cancelling the research returns the cost") {
     World w(forge_params());
     const auto forge = *w.spawn_building(0, kBarracks, {40, 40}, true);
     w.set_stock(0, stock(0, 0, 0, 100));
@@ -107,7 +107,7 @@ TEST_CASE("Herrería: anular la investigación devuelve el coste") {
     CHECK_FALSE(w.economy().researched(0, kArmor));
 }
 
-TEST_CASE("Herrería: lo investigado vale para las unidades que ya había y para las nuevas") {
+TEST_CASE("Blacksmith: what is researched counts for the units already there and for the new ones") {
     World w(forge_params());
     const auto forge = *w.spawn_building(0, kBarracks, {40, 40}, true);
     w.set_stock(0, stock(0, 0, 0, 200));
@@ -126,14 +126,14 @@ TEST_CASE("Herrería: lo investigado vale para las unidades que ya había y para
     run(w, kTicks + 2);
     REQUIRE(w.economy().researched(0, kSharp));
     REQUIRE(w.economy().researched(0, kArmor));
-    // Ataque: +1 al soldado (tipo y dueño: el que ya había y el que venga).
+    // Attack: +1 to the soldier (type and owner: the one already there and the one to come).
     CHECK(cb.damage(kSoldier, 0, 100, w.registry(), e_enemy) == before + 1);
-    // El arquero (otra clase) no gana nada.
+    // The archer (another class) gains nothing.
     CHECK(cb.damage(kArcher, 0, 100, w.registry(), e_enemy) == archer_before);
-    // Armadura: el soldado que ya había recibe 1 menos; y uno nuevo, también.
+    // Armour: the soldier already there takes 1 less; and a new one, too.
     CHECK(cb.damage(kSoldier, 1, 100, w.registry(), e_old) == taken_before - 1);
     const auto fresh = w.spawn_unit(0, kSoldier, {32, 30});
     CHECK(cb.damage(kSoldier, 1, 100, w.registry(), static_cast<entt::entity>(fresh)) == taken_before - 1);
-    // Las del rival no cambian.
+    // The rival's do not change.
     CHECK(cb.damage(kSoldier, 1, 100, w.registry(), e_enemy) == before);
 }

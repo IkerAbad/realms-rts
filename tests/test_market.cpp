@@ -1,6 +1,6 @@
-// Pruebas del mercado (C3): comprar encarece y vender abarata, para todos; vender deja
-// comisión; sin con qué pagar no hay trato; los precios vuelven a su base; las
-// caravanas entre dos mercados propios dan oro en cada llegada según la distancia.
+// Market tests (C3): buying makes dearer and selling cheaper, for everyone; selling leaves
+// a commission; without the means to pay there is no deal; prices return to their base; the
+// caravans between two own markets give gold on each arrival according to the distance.
 
 #include <cstdint>
 #include <vector>
@@ -49,7 +49,7 @@ struct MarketSetup {
         mk.max_price = 400;
         mk.sell_fee_percent = 30;
         mk.recover_interval_ticks = 10;
-        mk.caravan_gold_milli_per_tile = 1000;  // 1 de oro por casilla
+        mk.caravan_gold_milli_per_tile = 1000;  // 1 gold per tile
         mk.caravan_reach = realms::sim::Fixed::from_ratio(4, 5);
     }
 };
@@ -65,26 +65,26 @@ Command trade(std::uint32_t market, std::size_t r, bool sell, realms::sim::Playe
 
 }  // namespace
 
-TEST_CASE("Mercado: comprar encarece y vender abarata, con comisión, y para todos") {
+TEST_CASE("Market: buying makes dearer and selling cheaper, with a commission, and for everyone") {
     MarketSetup s;
     World w(s.params);
     const auto m0 = *w.spawn_building(0, s.market, {40, 40}, true);
     const auto m1 = *w.spawn_building(1, s.market, {80, 40}, true);
     w.set_stock(0, stock(0, 0, 0, 200));
     w.set_stock(1, stock(300, 0, 0, 0));
-    w.step();  // tick 0: el de la vuelta a la base; que no se mezcle
+    w.step();  // tick 0: that of the return to the base; so it does not mix in
     w.issue(trade(m0, kFood, false));
     w.step();
     CHECK(w.player_state(0).stock[kFood] == 100);
     CHECK(w.player_state(0).stock[kGold] == 150);
     CHECK(w.market().prices()[kFood] == 53);
-    // El rival vende comida: el precio baja también para el jugador 0.
+    // The rival sells food: the price falls for player 0 too.
     w.issue(trade(m1, kFood, true, 1));
     w.step();
     CHECK(w.player_state(1).stock[kFood] == 200);
     CHECK(w.player_state(1).stock[kGold] == 53 * 70 / 100);
     CHECK(w.market().prices()[kFood] == 50);
-    // Sin oro no se compra; sin el lote no se vende; el oro no se comercia.
+    // Without gold nothing is bought; without the lot nothing is sold; gold is not traded.
     w.set_stock(0, stock(50, 0, 0, 10));
     w.issue(trade(m0, kFood, false));
     w.issue(trade(m0, kFood, true));
@@ -94,7 +94,7 @@ TEST_CASE("Mercado: comprar encarece y vender abarata, con comisión, y para tod
     CHECK(w.player_state(0).stock[kGold] == 10);
 }
 
-TEST_CASE("Mercado: los precios vuelven poco a poco a su base") {
+TEST_CASE("Market: prices gradually return to their base") {
     MarketSetup s;
     World w(s.params);
     const auto m0 = *w.spawn_building(0, s.market, {40, 40}, true);
@@ -111,7 +111,7 @@ TEST_CASE("Mercado: los precios vuelven poco a poco a su base") {
     CHECK(w.market().prices()[kFood] == 50);
 }
 
-TEST_CASE("Mercado: la caravana entre dos mercados propios da oro en cada llegada, según la distancia") {
+TEST_CASE("Market: the caravan between two own markets gives gold on each arrival, according to the distance") {
     MarketSetup s;
     World w(s.params);
     const auto near = *w.spawn_building(0, s.market, {40, 40}, true);
@@ -130,15 +130,15 @@ TEST_CASE("Mercado: la caravana entre dos mercados propios da oro en cada llegad
         w.step();
         first = w.player_state(0).stock[kGold];
     }
-    CHECK(first == 30);  // 30 casillas entre los centros, a 1 de oro cada una
+    CHECK(first == 30);  // 30 tiles between the centres, at 1 gold each
     for (int t = 0; t < 4000 && w.player_state(0).stock[kGold] == first; ++t) {
         w.step();
     }
-    CHECK(w.player_state(0).stock[kGold] == 60);  // y otra vez al volver
+    CHECK(w.player_state(0).stock[kGold] == 60);  // and again on the way back
     CHECK(w.market().caravan_gold(0) == 60);
 }
 
-TEST_CASE("Mercado: desactivado, no hay tratos") {
+TEST_CASE("Market: disabled, there are no deals") {
     MarketSetup s;
     s.params.market.enabled = false;
     World w(s.params);

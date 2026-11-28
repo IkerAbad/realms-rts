@@ -1,10 +1,10 @@
-// Prueba de regresión de la simulación: semilla fija, número de ticks fijo, hash
-// del estado final fijado en el código. Si el hash cambia sin que se haya tocado
-// el diseño, es un fallo de determinismo. Si el cambio de diseño es intencionado,
-// se actualiza kExpectedHash en el mismo commit y se explica en el mensaje.
+// Regression test of the simulation: fixed seed, fixed number of ticks, hash
+// of the final state fixed in the code. If the hash changes without the design having
+// been touched, it is a determinism bug. If the design change is intentional,
+// kExpectedHash is updated in the same commit and explained in the message.
 //
-// La CI ejecuta esta prueba con MSVC, clang-cl, Clang y GCC: el mismo hash en los
-// cuatro demuestra que la simulación es idéntica bit a bit entre compiladores.
+// The CI runs this test with MSVC, clang-cl, Clang and GCC: the same hash on all
+// four shows that the simulation is bit-for-bit identical across compilers.
 
 #include <algorithm>
 #include <cstdint>
@@ -22,7 +22,7 @@ using realms::test::test_world_params;
 
 namespace {
 
-// 1 minuto de juego a 20 Hz con órdenes que ejercitan campos de flujo, HPA* y evitación.
+// 1 minute of play at 20 Hz with orders that exercise flow fields, HPA* and avoidance.
 constexpr int kTicks = 1'200;
 
 void run_script(World& world) {
@@ -41,21 +41,21 @@ void run_script(World& world) {
 
 }  // namespace
 
-TEST_CASE("Regresión: hash de estado tras 1 200 ticks con 500 unidades en movimiento") {
-    // 500 y no 1000 para que la prueba quepa en ~20 s en Debug; el banco realms_bench
-    // cubre 1000 y 2000 unidades en Release.
+TEST_CASE("Regression: state hash after 1 200 ticks with 500 units moving") {
+    // 500 and not 1000 so that the test fits in ~20 s in Debug; the realms_bench bench
+    // covers 1000 and 2000 units in Release.
     World world(test_world_params(500, 64));
     run_script(world);
     constexpr std::uint64_t kExpectedHash = 0x9fe76ed64dc482c0ULL;
-    INFO(std::format("hash obtenido: 0x{:016x}", world.state_hash()));
+    INFO(std::format("hash obtained: 0x{:016x}", world.state_hash()));
     CHECK(world.state_hash() == kExpectedHash);
 }
 
 namespace {
 
-// Partida de dos jugadores con preparación completa (bosques, recursos, aldeanos) y un
-// guion económico: recogida de cuatro recursos, entrenamiento con pausa por población,
-// construcción de una casa y de un almacén, talas que cambian el pathfinding.
+// Two-player match with full setup (forests, resources, villagers) and an
+// economic script: gathering of four resources, training with a pause for population,
+// construction of a house and a store, felling that changes the pathfinding.
 realms::sim::WorldParams economy_params() {
     using namespace realms::test;
     realms::sim::WorldParams p = test_world_params(0, 16);
@@ -75,8 +75,8 @@ realms::sim::WorldParams economy_params() {
     return p;
 }
 
-// Objeto del tipo pedido más cercano (en índice de snapshot) al primer edificio del
-// jugador; en enteros.
+// Object of the requested type nearest (by snapshot index) to the player's first
+// building; in integers.
 std::uint32_t nearest_object(const realms::sim::Snapshot& snap, realms::sim::PlayerId player,
                              realms::sim::ObjectKind kind, std::uint8_t type) {
     realms::sim::TileCoord home{};
@@ -136,12 +136,12 @@ void run_economy_script(World& world, std::int32_t ticks) {
         world.issue(order(1, realms::sim::CommandType::Gather, {units[0], units[1], units[2]}, tree));
         world.issue(order(1, realms::sim::CommandType::Gather, {units[3]}, gold));
         world.issue(order(1, realms::sim::CommandType::Gather, {units[4]}, berries));
-        for (std::int32_t i = 0; i < 3; ++i) {  // la tercera espera a la casa
+        for (std::int32_t i = 0; i < 3; ++i) {  // the third one waits for the house
             auto train = order(1, realms::sim::CommandType::Train, {}, center);
             train.kind = kVillager;
             world.issue(train);
         }
-        // Casa de 2x2 dejando una fila libre por encima del centro urbano (dentro del claro).
+        // 2x2 house leaving a free row above the town centre (inside the clearing).
         auto house = order(300, realms::sim::CommandType::Place, {units[4]}, realms::sim::kNoObject);
         house.kind = kHouse;
         house.target = {center_origin.x, center_origin.y - 3};
@@ -154,26 +154,26 @@ void run_economy_script(World& world, std::int32_t ticks) {
 
 }  // namespace
 
-TEST_CASE("Regresión: hash de estado de una partida económica de 1 500 ticks") {
+TEST_CASE("Regression: state hash of a 1 500-tick economic match") {
     World world(economy_params());
     run_economy_script(world, 1'500);
     realms::sim::Snapshot snap;
     world.write_snapshot(snap);
     for (std::size_t p = 0; p < snap.players.size(); ++p) {
         const auto& ps = snap.players[p];
-        MESSAGE("jugador " << p << ": comida " << ps.stock[0] << ", madera " << ps.stock[1] << ", piedra "
-                           << ps.stock[2] << ", oro " << ps.stock[3] << ", población " << ps.population << "/"
+        MESSAGE("player" << p << ": food" << ps.stock[0] << ", wood" << ps.stock[1] << ", stone"
+                           << ps.stock[2] << ", gold" << ps.stock[3] << ", population" << ps.population << "/"
                            << ps.population_cap);
     }
-    // Las dos casas se construyen (tope 10) y cada jugador entrena sus 3 aldeanos.
+    // Both houses are built (cap 10) and each player trains their 3 villagers.
     CHECK(snap.players[0].population_cap == 10);
     CHECK(snap.players[1].population == 8);
     constexpr std::uint64_t kExpectedHash = 0x10ae319b8f10cda6ULL;
-    INFO(std::format("hash obtenido: 0x{:016x}", world.state_hash()));
+    INFO(std::format("hash obtained: 0x{:016x}", world.state_hash()));
     CHECK(world.state_hash() == kExpectedHash);
 }
 
-TEST_CASE("Determinismo: dos partidas económicas coinciden tick a tick") {
+TEST_CASE("Determinism: two economic matches match tick by tick") {
     World a(economy_params());
     World b(economy_params());
     run_economy_script(a, 0);
@@ -185,7 +185,7 @@ TEST_CASE("Determinismo: dos partidas económicas coinciden tick a tick") {
     }
 }
 
-TEST_CASE("Determinismo: dos mundos con las mismas órdenes coinciden tick a tick") {
+TEST_CASE("Determinism: two worlds with the same orders match tick by tick") {
     World a(test_world_params(300, 32));
     World b(test_world_params(300, 32));
     const auto ids = realms::test::all_unit_ids(a);
@@ -198,7 +198,7 @@ TEST_CASE("Determinismo: dos mundos con las mismas órdenes coinciden tick a tic
     }
 }
 
-TEST_CASE("Determinismo: otra semilla de unidades u otra semilla de mapa dan otro estado") {
+TEST_CASE("Determinism: another unit seed or another map seed gives another state") {
     auto other_demo = test_world_params(100, 32);
     other_demo.demo.seed += 1;
     auto other_map = test_world_params(100, 32);
@@ -208,7 +208,7 @@ TEST_CASE("Determinismo: otra semilla de unidades u otra semilla de mapa dan otr
     CHECK(base.state_hash() != World(other_map).state_hash());
 }
 
-TEST_CASE("Aparición: las unidades nacen en casillas transitables y distintas") {
+TEST_CASE("Spawning: units are born on passable and distinct tiles") {
     const World world(test_world_params());
     realms::sim::Snapshot snap;
     world.write_snapshot(snap);
@@ -223,14 +223,14 @@ TEST_CASE("Aparición: las unidades nacen en casillas transitables y distintas")
     CHECK(std::ranges::adjacent_find(tiles) == tiles.end());
 }
 
-TEST_CASE("Snapshot: comparte el mapa sin copiarlo") {
+TEST_CASE("Snapshot: it shares the map without copying it") {
     World world(test_world_params(10, 16));
     realms::sim::Snapshot a;
     realms::sim::Snapshot b;
     world.write_snapshot(a);
     world.step();
     world.write_snapshot(b);
-    REQUIRE(a.map.get() != nullptr);  // get(): doctest no sabe imprimir shared_ptr con la STL de MSVC
+    REQUIRE(a.map.get() != nullptr);  // get(): doctest cannot print shared_ptr with MSVC's STL
     CHECK(a.map.get() == b.map.get());
     CHECK(a.map.get() == &world.map());
 }

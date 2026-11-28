@@ -1,7 +1,7 @@
-// Pruebas del fuego: sin asedio, atacar un edificio es prenderle fuego; un fuego débil
-// se apaga solo y uno sostenido crece, quema y se propaga a la madera vecina; los
-// aldeanos lo apagan; la piedra no cae por el fuego: queda quemada e inutilizada
-// hasta que se repara con madera.
+// Fire tests: without siege, attacking a building is setting it on fire; a weak fire
+// goes out on its own and a sustained one grows, burns and spreads to neighbouring wood; the
+// villagers put it out; stone does not fall to fire: it is left burnt and unusable
+// until it is repaired with wood.
 
 #include <cstdint>
 #include <vector>
@@ -25,7 +25,7 @@ namespace {
 WorldParams flat_two_players() {
     WorldParams p = test_world_params(0, 16);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
-    p.demo.player = 1;  // dos jugadores
+    p.demo.player = 1;  // two players
     return p;
 }
 
@@ -48,13 +48,13 @@ std::int32_t hp(const World& w, std::uint32_t id) {
 
 }  // namespace
 
-TEST_CASE("Fuego: un golpe sin asedio no quita vida al edificio; prende fuego") {
+TEST_CASE("Fire: a blow without siege takes no health from the building; it sets it on fire") {
     World world(flat_two_players());
     const auto house = *world.spawn_building(1, kHouse, {102, 99}, true);
     const auto soldier = world.spawn_unit(0, kSoldier, {101, 100});
     world.step();
     world.issue(order(CommandType::Attack, 0, {soldier}, house));
-    // Hasta el primer golpe y algo después: la vida no baja por el golpe en sí.
+    // Up to the first blow and a little after: health does not drop from the blow itself.
     for (int t = 0; t < 5; ++t) {
         world.step();
     }
@@ -62,9 +62,9 @@ TEST_CASE("Fuego: un golpe sin asedio no quita vida al edificio; prende fuego") 
     CHECK(world.registry().all_of<Fire>(ent(house)));
 }
 
-TEST_CASE("Fuego: uno débil se apaga solo sin dañar") {
+TEST_CASE("Fire: a weak one goes out on its own without damage") {
     WorldParams p = flat_two_players();
-    p.unit_types[kSoldier].combat.reload_ticks = 100'000;  // un solo golpe
+    p.unit_types[kSoldier].combat.reload_ticks = 100'000;  // a single blow
     World world(p);
     const auto house = *world.spawn_building(1, kHouse, {102, 99}, true);
     const auto soldier = world.spawn_unit(0, kSoldier, {101, 100});
@@ -75,7 +75,7 @@ TEST_CASE("Fuego: uno débil se apaga solo sin dañar") {
     }
     REQUIRE(world.registry().all_of<Fire>(ent(house)));
     CHECK(world.registry().get<Fire>(ent(house)).intensity < 200);
-    // 60 de intensidad bajo el sostén (200) mengua 2 por tick: apagado en 30 ticks.
+    // 60 intensity below sustain (200) dwindles by 2 per tick: out in 30 ticks.
     for (int t = 0; t < 40; ++t) {
         world.step();
     }
@@ -83,10 +83,10 @@ TEST_CASE("Fuego: uno débil se apaga solo sin dañar") {
     CHECK(hp(world, house) == 500);
 }
 
-TEST_CASE("Fuego: sostenido, una casa de madera arde hasta caer y prende a su vecina") {
+TEST_CASE("Fire: sustained, a wooden house burns until it falls and sets its neighbour alight") {
     World world(flat_two_players());
     const auto house = *world.spawn_building(1, kHouse, {102, 99}, true);
-    const auto neighbor = *world.spawn_building(1, kHouse, {105, 99}, true);  // a 1 casilla
+    const auto neighbor = *world.spawn_building(1, kHouse, {105, 99}, true);  // 1 tile away
     const auto far = *world.spawn_building(1, kHouse, {120, 99}, true);
     std::vector<std::uint32_t> raiders;
     for (std::int32_t i = 0; i < 4; ++i) {
@@ -94,7 +94,7 @@ TEST_CASE("Fuego: sostenido, una casa de madera arde hasta caer y prende a su ve
     }
     world.step();
     world.issue(order(CommandType::Attack, 0, raiders, house));
-    // Prendido y abandonado: los atacantes se van.
+    // Set alight and abandoned: the attackers leave.
     int t = 0;
     for (; t < 400 && (!world.registry().all_of<Fire>(ent(house)) ||
                        world.registry().get<Fire>(ent(house)).intensity < 300);
@@ -113,9 +113,9 @@ TEST_CASE("Fuego: sostenido, una casa de madera arde hasta caer y prende a su ve
         }
     }
     REQUIRE(burned_at >= 0);
-    MESSAGE("la casa cae a los " << burned_at / 20 << " s de quedar ardiendo sola");
-    CHECK(burned_at < 1200);  // menos de un minuto
-    // La vecina prendió; la lejana, no.
+    MESSAGE("the house falls" << burned_at / 20 << " s after being left burning on its own");
+    CHECK(burned_at < 1200);  // less than a minute
+    // The neighbour caught fire; the distant one did not.
     const bool neighbor_hit = !world.registry().valid(ent(neighbor)) ||
                               world.registry().all_of<Fire>(ent(neighbor)) || hp(world, neighbor) < 500;
     CHECK(neighbor_hit);
@@ -123,7 +123,7 @@ TEST_CASE("Fuego: sostenido, una casa de madera arde hasta caer y prende a su ve
     CHECK_FALSE(world.registry().all_of<Fire>(ent(far)));
 }
 
-TEST_CASE("Fuego: los aldeanos lo apagan a tiempo") {
+TEST_CASE("Fire: the villagers put it out in time") {
     World world(flat_two_players());
     const auto house = *world.spawn_building(1, kHouse, {102, 99}, true);
     std::vector<std::uint32_t> raiders;
@@ -152,14 +152,14 @@ TEST_CASE("Fuego: los aldeanos lo apagan a tiempo") {
     CHECK(world.registry().valid(ent(house)));
     CHECK_FALSE(world.registry().all_of<Fire>(ent(house)));
     CHECK(hp(world, house) > 0);
-    // Terminado, nadie sigue con la tarea de apagar.
+    // Once finished, nobody carries on with the task of putting it out.
     world.step();
     for (const auto v : villagers) {
         CHECK_FALSE(world.registry().all_of<realms::sim::Extinguisher>(ent(v)));
     }
 }
 
-TEST_CASE("Fuego: la piedra queda quemada e inutilizada y se repara con madera") {
+TEST_CASE("Fire: stone is left burnt and unusable and is repaired with wood") {
     WorldParams p = flat_two_players();
     p.building_types[kCenter].material = realms::sim::Material::Stone;
     World world(p);
@@ -177,20 +177,20 @@ TEST_CASE("Fuego: la piedra queda quemada e inutilizada y se repara con madera")
         world.step();
     }
     REQUIRE(reg.get<realms::sim::Building>(ent(center)).burned);
-    // En pie, al 60 % como mucho, y sin función: no da plazas ni entrena.
+    // Standing, at 60 % at most, and without function: it gives no room and trains nothing.
     CHECK(reg.valid(ent(center)));
     CHECK(hp(world, center) <= 2000 * 60 / 100);
     CHECK(hp(world, center) > 0);
     world.step();
     CHECK(world.player_state(1).population_cap == 0);
-    // Los atacantes la dejan: ya no le pueden hacer nada.
+    // The attackers leave it: they can no longer do anything to it.
     for (int t = 0; t < 60; ++t) {
         world.step();
     }
     for (const auto r : raiders) {
         CHECK(reg.get<realms::sim::Combatant>(ent(r)).target == entt::entity{entt::null});
     }
-    // Sin fuego, los aldeanos la reparan pagando madera; al terminar vuelve a funcionar.
+    // With no fire, the villagers repair it paying wood; when done it works again.
     for (int t = 0; t < 600 && reg.all_of<Fire>(ent(center)); ++t) {
         world.step();
     }
@@ -207,22 +207,22 @@ TEST_CASE("Fuego: la piedra queda quemada e inutilizada y se repara con madera")
     CHECK_FALSE(reg.get<realms::sim::Building>(ent(center)).burned);
     CHECK(hp(world, center) == 2000);
     const auto wood = world.player_state(1).stock[realms::sim::resource_index(realms::sim::Resource::Wood)];
-    // El 40 % de la vida devuelta, al 50 % del coste en madera (200): unos 40.
+    // 40 % of the health restored, at 50 % of the wood cost (200): about 40.
     CHECK(wood < 1000);
     CHECK(wood >= 1000 - 45);
     world.step();
     CHECK(world.player_state(1).population_cap == 5);
 }
 
-TEST_CASE("Asedio: el ariete daña edificios (también la piedra) e ignora a las unidades") {
+TEST_CASE("Siege: the ram damages buildings (stone too) and ignores units") {
     WorldParams p = flat_two_players();
     p.building_types[kCenter].material = realms::sim::Material::Stone;
     World world(p);
     const auto center = *world.spawn_building(1, kCenter, {100, 100}, true);
     const auto ram = world.spawn_unit(0, kRam, {98, 101});
-    const auto enemy = world.spawn_unit(1, kSoldier, {97, 104});  // a la vista, pero es una unidad
+    const auto enemy = world.spawn_unit(1, kSoldier, {97, 104});  // in sight, but it is a unit
     world.step();
-    // Una orden de atacar a una unidad no le afecta.
+    // An order to attack a unit does not affect it.
     world.issue(order(CommandType::Attack, 0, {ram}, enemy));
     world.step();
     CHECK(world.registry().get<realms::sim::Combatant>(ent(ram)).target != ent(enemy));
@@ -230,12 +230,12 @@ TEST_CASE("Asedio: el ariete daña edificios (también la piedra) e ignora a las
     for (int t = 0; t < 400; ++t) {
         world.step();
     }
-    // 50 - 3 de armadura = 47 por golpe cada 80 ticks: unos 5 golpes en 400 ticks.
+    // 50 - 3 armour = 47 per blow every 80 ticks: about 5 blows in 400 ticks.
     CHECK(hp(world, center) <= 2000 - 47 * 4);
-    CHECK_FALSE(world.registry().all_of<Fire>(ent(center)));  // daño, no fuego
+    CHECK_FALSE(world.registry().all_of<Fire>(ent(center)));  // damage, not fire
 }
 
-TEST_CASE("Requisitos: el taller de asedio solo se coloca con un cuartel terminado, y sin él no se cobra") {
+TEST_CASE("Requirements: the siege workshop is only placed with finished barracks, and without them it is not charged") {
     World world(flat_two_players());
     const auto villager = world.spawn_unit(0, kVillager, {100, 100});
     world.set_stock(0, stock(0, 1000, 0, 0));
@@ -248,7 +248,7 @@ TEST_CASE("Requisitos: el taller de asedio solo se coloca con un cuartel termina
     world.step();
     CHECK(world.player_state(0).stock[realms::sim::resource_index(realms::sim::Resource::Wood)] == 1000);
     CHECK_FALSE(world.object_at({111, 111}).has_value());
-    // Un cuartel en obra no basta; terminado, sí.
+    // Barracks under construction are not enough; finished, they are.
     REQUIRE(world.spawn_building(0, kBarracks, {120, 100}, false).has_value());
     world.step();
     CHECK_FALSE(world.meets_requirements(0, kWorkshop));
@@ -261,7 +261,7 @@ TEST_CASE("Requisitos: el taller de asedio solo se coloca con un cuartel termina
     CHECK(world.object_at({111, 111}).has_value());
 }
 
-TEST_CASE("Escombros: un edificio derribado por asedio deja materiales recuperables; quemado, no") {
+TEST_CASE("Rubble: a building brought down by siege leaves recoverable materials; burnt, it does not") {
     WorldParams p = flat_two_players();
     p.building_types[kCenter].material = realms::sim::Material::Stone;
     p.building_types[kCenter].cost = stock(0, 200, 100, 0);
@@ -278,7 +278,7 @@ TEST_CASE("Escombros: un edificio derribado por asedio deja materiales recuperab
         world.step();
     }
     REQUIRE_FALSE(world.registry().valid(ent(center)));
-    // En el solar, escombros de piedra: el 50 % de 100.
+    // On the plot, stone rubble: 50 % of 100.
     const auto rubble = world.object_at({101, 101});
     REQUIRE(rubble.has_value());
     const auto& node = world.registry().get<realms::sim::ResourceNode>(ent(*rubble));
@@ -286,7 +286,7 @@ TEST_CASE("Escombros: un edificio derribado por asedio deja materiales recuperab
     CHECK(node.amount == 50);
     CHECK(world.registry().get<realms::sim::Footprint>(ent(*rubble)).size == 3);
 
-    // Una casa de madera que arde hasta caer no deja nada.
+    // A wooden house that burns until it falls leaves nothing.
     const auto house = *world.spawn_building(1, kHouse, {120, 100}, true);
     std::vector<std::uint32_t> raiders;
     for (std::int32_t i = 0; i < 4; ++i) {
@@ -301,9 +301,9 @@ TEST_CASE("Escombros: un edificio derribado por asedio deja materiales recuperab
     CHECK_FALSE(world.object_at({120, 100}).has_value());
 }
 
-TEST_CASE("Demolición: los aldeanos desmontan un edificio propio y quedan sus materiales para recoger") {
+TEST_CASE("Demolition: the villagers dismantle an own building and its materials remain to be gathered") {
     World world(flat_two_players());
-    const auto house = *world.spawn_building(0, kHouse, {100, 100}, true);  // madera, cuesta 30 de madera
+    const auto house = *world.spawn_building(0, kHouse, {100, 100}, true);  // wood, it costs 30 wood
     std::vector<std::uint32_t> workers;
     for (std::int32_t i = 0; i < 2; ++i) {
         workers.push_back(world.spawn_unit(0, kVillager, {98, 100 + i}));
@@ -319,14 +319,14 @@ TEST_CASE("Demolición: los aldeanos desmontan un edificio propio y quedan sus m
     const auto& node = world.registry().get<realms::sim::ResourceNode>(ent(*rubble));
     CHECK(node.kind == realms::sim::Resource::Wood);
     CHECK(node.amount == 15);
-    // Se pueden recoger como cualquier nodo.
+    // They can be gathered like any node.
     CHECK(realms::sim::EconomySystem::can_gather(world.registry(), ent(*rubble), 0));
 }
 
-TEST_CASE("Minado: el zapador ignora la armadura de la piedra; contra la madera, prende fuego") {
+TEST_CASE("Mining: the sapper ignores the armour of stone; against wood, it sets it on fire") {
     WorldParams p = flat_two_players();
     p.building_types[kCenter].material = realms::sim::Material::Stone;
-    p.building_types[kCenter].armor_melee = 40;  // muros que ningún golpe atraviesa
+    p.building_types[kCenter].armor_melee = 40;  // walls no blow goes through
     realms::sim::UnitType sapper = p.unit_types[kSoldier];
     sapper.combat.attack_melee = 9;
     sapper.combat.reload_ticks = 80;
@@ -346,10 +346,10 @@ TEST_CASE("Minado: el zapador ignora la armadura de la piedra; contra la madera,
     for (int t = 0; t < 400; ++t) {
         world.step();
     }
-    // 9 por golpe sin armadura, uno cada 80 ticks: unos 5 golpes.
+    // 9 per blow without armour, one every 80 ticks: about 5 blows.
     CHECK(hp(world, center) <= 2000 - 9 * 4);
     CHECK_FALSE(world.registry().all_of<Fire>(ent(center)));
-    // Contra la madera no mina: sus golpes solo avivan un fuego, y una antorcha sola
-    // no lo sostiene (mengua más entre golpe y golpe de lo que aporta). Ni un rasguño.
+    // Against wood it does not mine: its blows only fan a fire, and a single torch
+    // does not sustain it (it dwindles more between blows than it adds). Not a scratch.
     CHECK(hp(world, house) == 500);
 }

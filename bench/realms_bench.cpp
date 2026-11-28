@@ -1,17 +1,17 @@
-// Banco de rendimiento de la simulación: N unidades con un guion de órdenes fijo que
-// ejercita campos de flujo (grupo grande), evitación local (dos mitades que se cruzan)
-// y el planificador HPA* con presupuesto (cientos de grupos pequeños a la vez).
+// Performance bench of the simulation: N units with a fixed script of orders that
+// exercises flow fields (a large group), local avoidance (two halves crossing each other)
+// and the HPA* planner with a budget (hundreds of small groups at once).
 //
-// Modo combate (--combat 1): N unidades en dos ejércitos de N/2 (2/3 soldados, 1/3
-// arqueros) que avanzan uno contra otro con ataque-movimiento: adquisición de
-// blancos, persecución, proyectiles, muertes y niveles a la vez.
+// Combat mode (--combat 1): N units in two armies of N/2 (2/3 soldiers, 1/3
+// archers) advancing against each other with attack-move: target
+// acquisition, chasing, projectiles, deaths and levels all at once.
 //
-// Modo IA (--ai-data <carpeta>): la partida por defecto de esa carpeta de datos con
-// todos los jugadores controlados por la IA (economía, obras, oleadas y batallas).
+// AI mode (--ai-data <folder>): the default match of that data folder with
+// all the players controlled by the AI (economy, construction, waves and battles).
 //
-// Uso: realms_bench [--units N] [--ticks T] [--max-ms X] [--combat 0|1] [--ai-data <carpeta>]
-// Mide el tiempo de cada tick y termina con código 1 si el máximo supera X ms
-// (criterio de M2: 50 ms, el presupuesto de un tick a 20 Hz).
+// Usage: realms_bench [--units N] [--ticks T] [--max-ms X] [--combat 0|1] [--ai-data <folder>]
+// It measures the time of each tick and exits with code 1 if the maximum exceeds X ms
+// (M2 criterion: 50 ms, the budget of a tick at 20 Hz).
 
 #include <algorithm>
 #include <charconv>
@@ -36,7 +36,7 @@ using realms::sim::TileCoord;
 using realms::sim::World;
 using realms::sim::WorldParams;
 
-// Mismos parámetros que las pruebas (independientes de data/, que puede cambiar).
+// Same parameters as the tests (independent of data/, which can change).
 WorldParams bench_params(std::int32_t units) {
     WorldParams p;
     p.map.seed = 0x5EED'2026'0924ULL;
@@ -97,7 +97,7 @@ WorldParams bench_params(std::int32_t units) {
     p.demo.seed = 0x5EED'2026'0924ULL;
     p.demo.unit_type = 0;
     p.demo.count = units;
-    // Área de aparición con holgura: ~1 unidad por cada 3 casillas de tierra.
+    // Spawn area with room to spare: ~1 unit for every 3 land tiles.
     p.demo.area_tiles = std::clamp(static_cast<std::int32_t>(std::sqrt(units * 5.0)), 64, 200);
     return p;
 }
@@ -119,13 +119,13 @@ void issue_script(World& world) {
         all.push_back(e.id);
     }
     const auto half = static_cast<std::ptrdiff_t>(all.size() / 2);
-    // 1. Todas juntas: un campo de flujo.
+    // 1. All together: a flow field.
     world.issue(move(5, all, {200, 60}));
-    // 2. Dos mitades que se cruzan: evitación local densa.
+    // 2. Two halves crossing each other: dense local avoidance.
     world.issue(move(400, {all.begin(), all.begin() + half}, {60, 200}));
     world.issue(move(400, {all.begin() + half, all.end()}, {200, 200}));
-    // 3. Grupos de 5 (por debajo del mínimo de campo de flujo) a destinos repartidos:
-    //    cientos de consultas HPA* compitiendo por el presupuesto de nodos.
+    // 3. Groups of 5 (below the flow field minimum) to spread-out destinations:
+    //    hundreds of HPA* queries competing for the node budget.
     realms::sim::Xoshiro256pp rng(7);
     for (std::size_t i = 0; i < all.size(); i += 5) {
         const auto end = std::min(all.size(), i + 5);
@@ -136,12 +136,12 @@ void issue_script(World& world) {
     }
 }
 
-// Dos ejércitos en campo abierto, con los frentes a 40 casillas, en ataque-movimiento:
-// se encuentran hacia el tick 300 y el resto del banco es batalla.
+// Two armies in the open field, with the fronts 40 tiles apart, in attack-move:
+// they meet around tick 300 and the rest of the bench is battle.
 World make_battle(std::int64_t units) {
     WorldParams p = bench_params(0);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
-    p.demo.player = 1;  // dos jugadores
+    p.demo.player = 1;  // two players
     World world(p);
     const auto per_side = static_cast<std::int32_t>(units / 2);
     const std::int32_t cols = std::max<std::int32_t>(1, static_cast<std::int32_t>(std::sqrt(per_side * 2.0)));
@@ -151,7 +151,7 @@ World make_battle(std::int64_t units) {
         c.player = side;
         c.target = {side == 0 ? 190 : 66, 128};
         for (std::int32_t i = 0; i < per_side; ++i) {
-            // Filas hacia el enemigo: columnas en y, profundidad en x.
+            // Rows towards the enemy: columns in y, depth in x.
             const std::int32_t row = i / cols;
             const std::int32_t col = i % cols;
             const TileCoord t{side == 0 ? 108 - row : 148 + row, 128 - cols / 2 + col};
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
         if (!ok) {
             std::fprintf(
                 stderr,
-                "Uso: realms_bench [--units N] [--ticks T] [--max-ms X] [--combat 0|1] [--ai-data <carpeta>]\n");
+                "Usage: realms_bench [--units N] [--ticks T] [--max-ms X] [--combat 0|1] [--ai-data <folder>]\n");
             return 2;
         }
         if (target == &combat) {
@@ -209,7 +209,7 @@ int main(int argc, char** argv) {
             return 2;
         }
         data = std::move(*loaded);
-        // Todos los jugadores con el perfil del primer jugador de la IA (o el primero).
+        // All players with the profile of the first AI player (or the first one).
         auto& seats = data->engine.world.ai_players;
         const std::uint8_t profile = seats.empty() ? 0 : seats.front().profile;
         seats.clear();
@@ -254,22 +254,22 @@ int main(int argc, char** argv) {
 
     realms::sim::Snapshot snap;
     world.write_snapshot(snap);
-    std::printf("unidades=%zu ticks=%lld preparación=%.1f ms (mapa, HPA*, aparición)\n", snap.entities.size(),
+    std::printf("units=%zu ticks=%lld setup=%.1f ms (map, HPA*, spawning)\n", snap.entities.size(),
                 static_cast<long long>(ticks), setup_ms);
-    std::printf("ms/tick: media=%.3f p50=%.3f p99=%.3f max=%.3f (tick %lld)\n", sum / static_cast<double>(ticks),
+    std::printf("ms/tick: mean=%.3f p50=%.3f p99=%.3f max=%.3f (tick %lld)\n", sum / static_cast<double>(ticks),
                 pct(0.50), pct(0.99), worst, static_cast<long long>(worst_tick));
-    std::printf("planificador: máx. %lld nodos/tick, máx. %d caminos pendientes\n", static_cast<long long>(max_nodes),
+    std::printf("planner: max %lld nodes/tick, max %d pending paths\n", static_cast<long long>(max_nodes),
                 max_pending);
     if (combat != 0) {
-        std::printf("combate: %lld bajas, %lld proyectiles, %zu unidades vivas al final\n",
+        std::printf("combat: %lld casualties, %lld projectiles, %zu units alive at the end\n",
                     static_cast<long long>(kills), static_cast<long long>(shots), snap.entities.size());
     }
     std::printf("state_hash=%016llx\n", static_cast<unsigned long long>(world.state_hash()));
     if (worst > static_cast<double>(max_ms)) {
-        std::printf("FALLO: el tick más lento (%.3f ms) supera el límite de %lld ms\n", worst,
+        std::printf("FAILURE: the slowest tick (%.3f ms) exceeds the limit of %lld ms\n", worst,
                     static_cast<long long>(max_ms));
         return 1;
     }
-    std::printf("OK: todos los ticks por debajo de %lld ms\n", static_cast<long long>(max_ms));
+    std::printf("OK: all ticks below %lld ms\n", static_cast<long long>(max_ms));
     return 0;
 }

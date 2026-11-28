@@ -1,8 +1,8 @@
-// Pruebas de la moral y la desbandada (B1): las bajas cercanas desmoralizan; un golpe
-// por el flanco o la espalda pesa más que de frente; rodeada, la tropa se desbanda,
-// deja de pelear, huye y no obedece; lejos del enemigo se rehace y se reorganiza antes
-// de volver a obedecer; la leva cede antes que el caballero; sin moral activada, nada
-// cambia.
+// Morale and rout tests (B1): nearby casualties demoralise; a blow
+// from the flank or the back weighs more than from the front; surrounded, the troop routs,
+// stops fighting, flees and does not obey; far from the enemy it rallies and regroups before
+// obeying again; the levy gives way before the knight; with morale disabled, nothing
+// changes.
 
 #include <cstdint>
 #include <optional>
@@ -33,7 +33,7 @@ WorldParams morale_params(std::int32_t resolve = 100) {
     p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.demo.player = 1;
     p.unit_types[kSoldier].morale_resolve = resolve;
-    p.unit_types[kSoldier].combat.hp = 400;  // aguanta lo bastante para desbandarse antes de morir
+    p.unit_types[kSoldier].combat.hp = 400;  // holds out long enough to rout before dying
     auto& m = p.morale;
     m.enabled = true;
     m.interval_ticks = 5;
@@ -97,7 +97,7 @@ Fixed distance(const World& w, std::uint32_t a, std::uint32_t b) {
     return realms::sim::length(realms::sim::FVec2{pa.x, pa.y} - realms::sim::FVec2{pb.x, pb.y});
 }
 
-// Un soldado del jugador 0 rodeado por cinco del jugador 1 que no le persiguen.
+// A soldier of player 0 surrounded by five of player 1 who do not chase it.
 struct Surrounded {
     World world;
     std::uint32_t lone = 0;
@@ -112,7 +112,7 @@ struct Surrounded {
         hold_ground(world, 1, foes);
     }
 
-    // Ticks hasta que se desbanda (nullopt si no lo hace en max_ticks).
+    // Ticks until it routs (nullopt if it does not within max_ticks).
     std::optional<std::int32_t> run_until_rout(std::int32_t max_ticks) {
         for (std::int32_t t = 0; t < max_ticks; ++t) {
             world.step();
@@ -126,7 +126,7 @@ struct Surrounded {
 
 }  // namespace
 
-TEST_CASE("Moral: las unidades combatientes empiezan con la moral entera; los aldeanos no tienen") {
+TEST_CASE("Morale: combat units start with full morale; villagers have none") {
     World w(morale_params());
     const auto soldier = w.spawn_unit(0, kSoldier, {10, 10});
     const auto villager = w.spawn_unit(0, kVillager, {12, 10});
@@ -135,7 +135,7 @@ TEST_CASE("Moral: las unidades combatientes empiezan con la moral entera; los al
     CHECK(morale(w, villager) == -1);
 }
 
-TEST_CASE("Moral: rodeada, la tropa se desbanda, deja de pelear y huye lejos del enemigo") {
+TEST_CASE("Morale: surrounded, the troop routs, stops fighting and flees far from the enemy") {
     Surrounded s(morale_params());
     const auto routed_at = s.run_until_rout(2000);
     REQUIRE(routed_at.has_value());
@@ -160,10 +160,10 @@ TEST_CASE("Moral: rodeada, la tropa se desbanda, deja de pelear y huye lejos del
     CHECK(found);
 }
 
-TEST_CASE("Moral: en desbandada no obedece; se rehace lejos del enemigo, se reorganiza y vuelve a obedecer") {
+TEST_CASE("Morale: routing it does not obey; it rallies far from the enemy, regroups and obeys again") {
     Surrounded s(morale_params());
     REQUIRE(s.run_until_rout(2000).has_value());
-    // Ordenarle volver al centro del cerco: no obedece.
+    // Order it back to the centre of the ring: it does not obey.
     s.world.issue(move_order(s.world.tick(), {s.lone}, {30, 30}));
     s.world.step();
     s.world.step();
@@ -173,7 +173,7 @@ TEST_CASE("Moral: en desbandada no obedece; se rehace lejos del enemigo, se reor
     }
     CHECK(distance(s.world, s.lone, s.foes[0]) >= d0);
 
-    // Lejos y sin perseguidores, se rehace.
+    // Far away and without pursuers, it rallies.
     bool rallied = false;
     for (int t = 0; t < 3000 && !rallied; ++t) {
         s.world.step();
@@ -184,7 +184,7 @@ TEST_CASE("Moral: en desbandada no obedece; se rehace lejos del enemigo, se reor
     CHECK(morale(s.world, s.lone) >= s.world.morale().params().rally_above);
     CHECK(distance(s.world, s.lone, s.foes[0]) > Fixed::from_int(8));
 
-    // Rehecho, obedece.
+    // Rallied, it obeys.
     const TileCoord dest{4, 4};
     s.world.issue(move_order(s.world.tick(), {s.lone}, dest));
     for (int t = 0; t < 1500; ++t) {
@@ -194,7 +194,7 @@ TEST_CASE("Moral: en desbandada no obedece; se rehace lejos del enemigo, se reor
     CHECK(realms::sim::tile_of(p) == dest);
 }
 
-TEST_CASE("Moral: la leva cede antes que el caballero") {
+TEST_CASE("Morale: the levy gives way before the knight") {
     Surrounded levy(morale_params(70));
     Surrounded knight(morale_params(150));
     const auto levy_at = levy.run_until_rout(2000);
@@ -203,23 +203,23 @@ TEST_CASE("Moral: la leva cede antes que el caballero") {
     CHECK((!knight_at.has_value() || *knight_at > *levy_at));
 }
 
-TEST_CASE("Moral: un golpe por la espalda pesa más que uno de frente") {
+TEST_CASE("Morale: a blow from behind weighs more than one from the front") {
     WorldParams p = morale_params();
-    p.morale.outnumbered_loss = 0;  // solo cuentan los golpes
+    p.morale.outnumbered_loss = 0;  // only blows count
     p.morale.calm_gain = 0;
     p.morale.comrade_gain = 0;
     p.morale.rout_below = 0;
     p.morale.rally_above = 1;
     p.unit_types[kVillager].combat.hp = 400;
-    // De frente: A ataca a B y solo B le golpea.
+    // From the front: A attacks B and only B strikes it.
     World front(p);
     const auto a1 = front.spawn_unit(0, kSoldier, {30, 30});
     const auto b1 = front.spawn_unit(1, kSoldier, {31, 30});
     Command atk = order(CommandType::Attack, 0, {a1});
     atk.object = b1;
     front.issue(atk);
-    // Por la espalda: A ataca a B, un aldeano que no se defiende, y quien le golpea es C,
-    // a su espalda.
+    // From behind: A attacks B, a villager who does not defend itself, and whoever strikes it is C,
+    // behind its back.
     World rear(p);
     const auto a2 = rear.spawn_unit(0, kSoldier, {30, 30});
     const auto b2 = rear.spawn_unit(1, kVillager, {31, 30});
@@ -240,13 +240,13 @@ TEST_CASE("Moral: un golpe por la espalda pesa más que uno de frente") {
     const std::int32_t lost2 = realms::sim::kFullMorale - morale(rear, a2);
     REQUIRE(h1.hp < h1.max_hp);
     REQUIRE(h2.hp < h2.max_hp);
-    // Por golpe recibido (mismo daño por golpe), la espalda pesa más.
+    // Per blow taken (same damage per blow), the back weighs more.
     const std::int32_t hits1 = (h1.max_hp - h1.hp);
     const std::int32_t hits2 = (h2.max_hp - h2.hp);
     CHECK(std::int64_t{lost2} * hits1 > std::int64_t{lost1} * hits2 * 3);
 }
 
-TEST_CASE("Moral: una baja propia cercana desmoraliza a quien la ve") {
+TEST_CASE("Morale: a nearby own casualty demoralises whoever sees it") {
     WorldParams p = morale_params();
     p.morale.calm_gain = 0;
     p.morale.comrade_gain = 0;
@@ -271,7 +271,7 @@ TEST_CASE("Moral: una baja propia cercana desmoraliza a quien la ve") {
     CHECK(morale(w, far) == realms::sim::kFullMorale);
 }
 
-TEST_CASE("Moral: desactivada, ninguna unidad la tiene ni se desbanda") {
+TEST_CASE("Morale: disabled, no unit has it or routs") {
     WorldParams p = morale_params();
     p.morale.enabled = false;
     Surrounded s(p);

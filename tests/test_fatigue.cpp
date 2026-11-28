@@ -1,6 +1,6 @@
-// Pruebas de la fatiga (B3): marchar cansa y parar repone; cansada, la unidad anda y
-// pega peor; el paso forzado va más deprisa y cansa más; el terreno difícil cansa
-// más; el aguante del tipo escala el cansancio; desactivada, nada cambia.
+// Fatigue tests (B3): marching tires and stopping restores; tired, the unit walks and
+// hits worse; forced march goes faster and tires more; difficult terrain tires
+// more; the stamina of the type scales the tiredness; disabled, nothing changes.
 
 #include <cstdint>
 #include <vector>
@@ -56,7 +56,7 @@ void pace(World& w, std::uint32_t id, std::uint8_t kind) {
     w.issue(c);
 }
 
-// Marcha n ticks hacia el este y devuelve cuánto ha avanzado (en casillas).
+// Marches n ticks eastwards and returns how far it has advanced (in tiles).
 Fixed march(World& w, std::uint32_t id, int ticks) {
     const auto x0 = w.registry().get<realms::sim::Position>(ent(id)).x;
     w.issue(move_order(w.tick(), {id}, {120, 30}));
@@ -68,7 +68,7 @@ Fixed march(World& w, std::uint32_t id, int ticks) {
 
 }  // namespace
 
-TEST_CASE("Fatiga: marchar cansa y parar repone") {
+TEST_CASE("Fatigue: marching tires and stopping restores") {
     World w(fatigue_params());
     const auto s = w.spawn_unit(0, kSoldier, {20, 30});
     w.step();
@@ -87,9 +87,9 @@ TEST_CASE("Fatiga: marchar cansa y parar repone") {
     CHECK(fatigue(w, s).value < tired);
 }
 
-TEST_CASE("Fatiga: cansada, la unidad anda y pega peor; agotada, al 70 %") {
+TEST_CASE("Fatigue: tired, the unit walks and hits worse; exhausted, at 70 %") {
     WorldParams p = fatigue_params();
-    p.fatigue.march_per_tick = 2000;  // se agota enseguida
+    p.fatigue.march_per_tick = 2000;  // exhausted right away
     World w(p);
     const auto s = w.spawn_unit(0, kSoldier, {20, 30});
     march(w, s, 100);
@@ -101,13 +101,13 @@ TEST_CASE("Fatiga: cansada, la unidad anda y pega peor; agotada, al 70 %") {
     const auto f = fresh.spawn_unit(0, kSoldier, {20, 30});
     World exhausted(p);
     const auto x = exhausted.spawn_unit(0, kSoldier, {20, 30});
-    march(exhausted, x, 60);  // ya agotada
+    march(exhausted, x, 60);  // already exhausted
     const Fixed d_fresh = march(fresh, f, 200);
     const Fixed d_tired = march(exhausted, x, 200);
     CHECK(d_tired < d_fresh * Fixed::from_ratio(8, 10));
 }
 
-TEST_CASE("Fatiga: el paso forzado va un 20 % más deprisa y cansa el triple") {
+TEST_CASE("Fatigue: forced march goes 20 % faster and tires three times as much") {
     World normal(fatigue_params());
     World forced(fatigue_params());
     const auto a = normal.spawn_unit(0, kSoldier, {20, 30});
@@ -125,7 +125,7 @@ TEST_CASE("Fatiga: el paso forzado va un 20 % más deprisa y cansa el triple") {
     CHECK_FALSE(fatigue(forced, b).forced);
 }
 
-TEST_CASE("Fatiga: el terreno difícil cansa más") {
+TEST_CASE("Fatigue: difficult terrain tires more") {
     WorldParams rough = fatigue_params();
     rough.movement.speed_percent_by_terrain = {100, 50, 100};
     World flat(fatigue_params());
@@ -137,7 +137,7 @@ TEST_CASE("Fatiga: el terreno difícil cansa más") {
     CHECK(fatigue(hard, b).value > fatigue(flat, a).value * 18 / 10);
 }
 
-TEST_CASE("Fatiga: el aguante del tipo escala el cansancio") {
+TEST_CASE("Fatigue: the stamina of the type scales the tiredness") {
     WorldParams p = fatigue_params();
     p.unit_types[kArcher].stamina = 200;
     World w(p);
@@ -152,7 +152,7 @@ TEST_CASE("Fatiga: el aguante del tipo escala el cansancio") {
     CHECK(fatigue(w, a).value > 0);
 }
 
-TEST_CASE("Fatiga: desactivada, ninguna unidad se cansa") {
+TEST_CASE("Fatigue: disabled, no unit gets tired") {
     WorldParams p = fatigue_params();
     p.fatigue.enabled = false;
     World w(p);

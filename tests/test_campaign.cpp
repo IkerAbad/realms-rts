@@ -1,5 +1,5 @@
-// Objetivos de escenario y campaña (F4): cada objetivo, quién gana y quién pierde, el
-// formato y los capítulos de data/campaigns (se cargan, todo cabe, se juegan igual).
+// Scenario and campaign objectives (F4): each objective, who wins and who loses, the
+// format and the chapters of data/campaigns (they load, everything fits, they play the same).
 
 #include <algorithm>
 #include <filesystem>
@@ -38,11 +38,11 @@ ScenarioDoc parse(const std::string& text) {
     return std::move(*doc);
 }
 
-// Prado de 32 x 32 con dos jugadores: un edificio de cada uno lejos del otro y lo que
-// añada `extra` (objetos y objetivos). Sin IA: solo cambia lo que ordena la prueba.
+// A 32 x 32 meadow with two players: a building of each far from the other and whatever
+// `extra` adds (objects and objectives). No AI: only what the test orders changes.
 realms::sim::WorldParams small_world(const std::string& extra) {
     const std::string text = std::format(R"(
-name = "Prueba"
+name = "Test"
 players = 2
 width = 32
 height = 32
@@ -85,7 +85,7 @@ std::uint32_t building_of(const realms::sim::World& world, realms::sim::PlayerId
             return o.id;
         }
     }
-    FAIL("sin edificio");
+    FAIL("no building");
     return 0;
 }
 
@@ -100,7 +100,7 @@ Command order(CommandType type, realms::sim::PlayerId player, std::vector<std::u
     return c;
 }
 
-// Avanza hasta que haya ganador o pasen max_ticks.
+// Advances until there is a winner or max_ticks pass.
 void run_until_decided(realms::sim::World& world, int max_ticks) {
     for (int t = 0; t < max_ticks && !world.objectives().winner(); ++t) {
         world.step();
@@ -123,7 +123,7 @@ cols = 3
 
 }  // namespace
 
-TEST_CASE("Objetivos: sin objetivos no hay ganador ni cambia nada") {
+TEST_CASE("Objectives: without objectives there is no winner and nothing changes") {
     realms::sim::World world(small_world(""));
     CHECK_FALSE(world.objectives().active());
     for (int t = 0; t < 40; ++t) {
@@ -133,7 +133,7 @@ TEST_CASE("Objetivos: sin objetivos no hay ganador ni cambia nada") {
     CHECK_FALSE(world.objectives().lost(0));
 }
 
-TEST_CASE("Objetivos: sobrevivir gana al cumplirse el plazo y el otro pierde") {
+TEST_CASE("Objectives: survive wins when the deadline is met and the other loses") {
     realms::sim::World world(small_world(R"(
 [[objective]]
 player = 1
@@ -152,15 +152,15 @@ target = 1
     CHECK(*world.objectives().winner() == 1);
     CHECK(world.objectives().lost(0));
     CHECK_FALSE(world.objectives().lost(1));
-    CHECK(world.tick() <= 2 * realms::sim::kTicksPerSecond + 20);  // se comprueba cada 10 ticks
+    CHECK(world.tick() <= 2 * realms::sim::kTicksPerSecond + 20);  // checked every 10 ticks
 }
 
-TEST_CASE("Objetivos: destruir el edificio del rival da la victoria") {
+TEST_CASE("Objectives: destroying the rival's building gives victory") {
     realms::sim::World world(small_world(std::format(kKnights, 0, 20, 20) + R"(
 [[objective]]
 player = 0
 kind = "destroy"
-text = "Derriba la casa"
+text = "Bring down the house"
 target = 1
 building = "house"
 )"));
@@ -176,7 +176,7 @@ building = "house"
     CHECK(s.objectives[0] == ObjectiveStatus::Done);
 }
 
-TEST_CASE("Objetivos: perder lo que hay que conservar es la derrota") {
+TEST_CASE("Objectives: losing what has to be kept is defeat") {
     realms::sim::World world(small_world(std::format(kKnights, 1, 8, 8) + R"(
 [[objective]]
 player = 0
@@ -194,10 +194,10 @@ seconds = 3600
     }
     CHECK(world.objectives().lost(0));
     CHECK(world.objectives().status()[0] == ObjectiveStatus::Failed);
-    CHECK_FALSE(world.objectives().winner());  // el otro no tiene objetivos que cumplir
+    CHECK_FALSE(world.objectives().winner());  // the other one has no objectives to fulfil
 }
 
-TEST_CASE("Objetivos: llegar a la zona con bastantes tropas") {
+TEST_CASE("Objectives: reaching the zone with enough troops") {
     realms::sim::World world(small_world(std::format(kKnights, 0, 4, 10) + R"(
 [[unit]]
 player = 0
@@ -211,7 +211,7 @@ kind = "reach"
 count = 6
 zone = [16, 1, 30, 14]
 )"));
-    // Los aldeanos no son tropa: llegar con ellos no cuenta.
+    // Villagers are not troops: reaching with them does not count.
     std::vector<std::uint32_t> villagers;
     std::vector<std::uint32_t> knights;
     realms::sim::Snapshot s;
@@ -228,7 +228,7 @@ zone = [16, 1, 30, 14]
     CHECK(*world.objectives().winner() == 0);
 }
 
-TEST_CASE("Objetivos: reunir recursos y derrotar al rival") {
+TEST_CASE("Objectives: assembling resources and defeating the rival") {
     SUBCASE("assemble") {
         realms::sim::World world(small_world(R"(
 [[player]]
@@ -244,7 +244,7 @@ count = 400
         REQUIRE(world.objectives().winner());
         CHECK(*world.objectives().winner() == 0);
     }
-    SUBCASE("recoger: cuenta lo recogido, no lo que hay en el almacén") {
+    SUBCASE("gather: counts what was gathered, not what is in the store") {
         realms::sim::World world(small_world(R"(
 [[building]]
 player = 0
@@ -271,7 +271,7 @@ resource = "food"
 count = 20
 )"));
         world.step();
-        CHECK(world.objectives().status()[0] == ObjectiveStatus::Pending);  // 500 guardados, 0 recogidos
+        CHECK(world.objectives().status()[0] == ObjectiveStatus::Pending);  // 500 stored, 0 gathered
         realms::sim::Snapshot s;
         world.write_snapshot(s);
         const auto bush = std::ranges::find(s.objects, realms::sim::ObjectKind::Resource,
@@ -296,7 +296,7 @@ target = 1
     }
 }
 
-TEST_CASE("Objetivos: tener cuenta los edificios terminados y las unidades del tipo") {
+TEST_CASE("Objectives: have counts finished buildings and units of the type") {
     const auto& d = game_data();
     realms::sim::World world(small_world(R"(
 [[unit]]
@@ -327,11 +327,11 @@ unit = "*"
 )"));
     const auto status = [&](std::size_t i) { return world.objectives().status()[i]; };
     world.step();
-    CHECK(status(1) == ObjectiveStatus::Done);     // tres aldeanos
-    CHECK(status(2) == ObjectiveStatus::Pending);  // "*" es tropa: los aldeanos no cuentan
-    CHECK(status(0) == ObjectiveStatus::Pending);  // una casa de dos
+    CHECK(status(1) == ObjectiveStatus::Done);     // three villagers
+    CHECK(status(2) == ObjectiveStatus::Pending);  // "*" is troops: villagers do not count
+    CHECK(status(0) == ObjectiveStatus::Pending);  // a house out of two
 
-    // Una casa en obra no cuenta; terminada, sí.
+    // A house under construction does not count; finished, it does.
     const auto casa = d.buildings.find("house");
     REQUIRE(casa.has_value());
     Command place;
@@ -349,16 +349,16 @@ unit = "*"
     const auto houses = std::ranges::count_if(s.objects, [](const realms::sim::SnapshotObject& o) {
         return o.kind == realms::sim::ObjectKind::Building && o.owner == 0;
     });
-    REQUIRE(houses == 2);  // la nueva ya está puesta, en obra
+    REQUIRE(houses == 2);  // the new one is already placed, under construction
     CHECK(status(0) == ObjectiveStatus::Pending);
     for (int t = 0; t < 6000 && status(0) == ObjectiveStatus::Pending; ++t) {
         world.step();
     }
     CHECK(status(0) == ObjectiveStatus::Done);
-    CHECK_FALSE(world.objectives().winner());  // falta la tropa
+    CHECK_FALSE(world.objectives().winner());  // the troop is missing
 }
 
-TEST_CASE("Objetivos: en orden, la interfaz enseña el primer paso que falta y lo que hay que conservar") {
+TEST_CASE("Objectives: in order, the interface shows the first missing step and what has to be kept") {
     using realms::sim::Objective;
     using realms::sim::ObjectiveKind;
     const auto make = [](ObjectiveKind k, realms::sim::PlayerId p) {
@@ -378,21 +378,21 @@ TEST_CASE("Objetivos: en orden, la interfaz enseña el primer paso que falta y l
     CHECK(all.steps == 3);
     CHECK(all.steps_done == 1);
     const auto in_order = realms::game::objectives_view(objectives, status, 0, true);
-    CHECK(in_order.shown == std::vector<std::size_t>{0, 1, 2, 3});  // el 4 espera a que se cumpla el 1
+    CHECK(in_order.shown == std::vector<std::size_t>{0, 1, 2, 3});  // number 4 waits for number 1 to be fulfilled
     CHECK(in_order.steps == 3);
-    // Cumplido un paso posterior antes de tiempo, cuenta, pero se sigue viendo el que falta.
+    // A later step fulfilled ahead of time counts, but the missing one is still shown.
     auto ahead = status;
     ahead[4] = ObjectiveStatus::Done;
     const auto v = realms::game::objectives_view(objectives, ahead, 0, true);
     CHECK(v.shown == std::vector<std::size_t>{0, 1, 2, 3, 4});
     CHECK(v.steps_done == 2);
-    // El otro jugador solo ve su parte: el plazo que es suyo, nada de lo del 0.
+    // The other player only sees their part: the deadline that is theirs, nothing of player 0's.
     CHECK(realms::game::objectives_view(objectives, status, 1, true).shown == std::vector<std::size_t>{3});
-    // Estados que no cuadran (aún no llegó el primer tick): nada.
+    // States that do not fit (the first tick has not arrived yet): nothing.
     CHECK(realms::game::objectives_view(objectives, {}, 0, true).shown.empty());
 }
 
-TEST_CASE("Objetivos: entran en el hash solo si los hay, y la partida es determinista") {
+TEST_CASE("Objectives: they are part of the hash only if there are any, and the match is deterministic") {
     const auto with = small_world(std::format(kKnights, 0, 20, 20) + R"(
 [[objective]]
 player = 0
@@ -414,10 +414,10 @@ target = 1
     CHECK(a.state_hash() != c.state_hash());
 }
 
-TEST_CASE("Escenario F4: pinceladas, bosques, bloques, almacenes y objetivos de ida y vuelta") {
+TEST_CASE("F4 scenario: brush strokes, forests, blocks, stores and objectives on a round trip") {
     const ScenarioDoc doc = parse(R"(
-name = "Con \"comillas\""
-briefing = "Dos líneas:\nla segunda."
+name = "With \"quotes\""
+briefing = "Two lines:\nthe second."
 players = 2
 width = 40
 height = 30
@@ -457,7 +457,7 @@ stock = { gold = 20, iron = 5 }
 [[objective]]
 player = 0
 kind = "reach"
-text = "Ve allí"
+text = "Go there"
 unit = "levy"
 count = 3
 zone = [10, 10, 12, 12]
@@ -482,13 +482,13 @@ seconds = 90
                                           &realms::sim::ScenarioPlacement::kind);
     CHECK(units == 7);
     CHECK(trees > 10);
-    CHECK(trees < 70);  // densidad 500 por mil en un círculo de radio 5 (~80 casillas)
+    CHECK(trees < 70);  // density 500 per thousand in a circle of radius 5 (~80 tiles)
     REQUIRE(doc.params.stocks.size() == 2);
     CHECK(doc.params.stocks[1][realms::sim::resource_index(realms::sim::Resource::Gold)] == 20);
     REQUIRE(doc.params.objectives.size() == 2);
     CHECK(doc.params.objectives[0].units);
     CHECK(doc.params.objectives[1].ticks == 90 * realms::sim::kTicksPerSecond);
-    // Mismo fichero, mismos árboles; y vuelta por el formato del editor.
+    // Same file, same trees; and a round trip through the editor's format.
     CHECK(parse(realms::game::scenario_doc_toml(doc, d)).params.placements.size() == doc.params.placements.size());
     const ScenarioDoc back = parse(realms::game::scenario_doc_toml(doc, d));
     CHECK(back.name == doc.name);
@@ -502,7 +502,7 @@ seconds = 90
     CHECK(back.params.objectives[1].ticks == doc.params.objectives[1].ticks);
 }
 
-TEST_CASE("Brecha: un muro derribado deja escombros que se cruzan; una casa derribada, no") {
+TEST_CASE("Breach: a fallen wall leaves rubble that can be crossed; a fallen house does not") {
     realms::sim::World world(small_world(R"(
 [[building]]
 player = 1
@@ -558,7 +558,7 @@ cols = 1
     CHECK_FALSE(grid.passable({26, 26}));
 }
 
-TEST_CASE("Escenario F4: un campamento puede empezar abastecido, hasta lo que cabe") {
+TEST_CASE("F4 scenario: a camp can start supplied, up to what fits") {
     realms::sim::World world(small_world(R"(
 [[building]]
 player = 0
@@ -577,7 +577,7 @@ store = { food = 250, iron = 200 }
     CHECK(camp->store[realms::sim::resource_index(realms::sim::Resource::Iron)] == capacity - 250);
 }
 
-TEST_CASE("Escenario F4: errores claros") {
+TEST_CASE("F4 scenario: clear errors") {
     const auto& d = game_data();
     const std::string head = "players = 2\nwidth = 10\nheight = 10\nbase = \"grassland\"\n";
     const auto error = [&](const std::string& rest) {
@@ -585,7 +585,7 @@ TEST_CASE("Escenario F4: errores claros") {
         REQUIRE_FALSE(r.has_value());
         return r.error();
     };
-    CHECK(error("[[objective]]\nplayer = 0\nkind = \"ganar\"\n").find("'kind'") != std::string::npos);
+    CHECK(error("[[objective]]\nplayer = 0\nkind = \"win\"\n").find("'kind'") != std::string::npos);
     CHECK(error("[[objective]]\nplayer = 0\nkind = \"reach\"\n").find("zone") != std::string::npos);
     CHECK(error("[[objective]]\nplayer = 0\nkind = \"have\"\n").find("have needs") != std::string::npos);
     CHECK(error("[[objective]]\nplayer = 5\nkind = \"survive\"\nseconds = 3\n").find("'player'") != std::string::npos);
@@ -594,7 +594,7 @@ TEST_CASE("Escenario F4: errores claros") {
     CHECK(error("[[player]]\nstock = { wheat = 3 }\n").find("wheat") != std::string::npos);
 }
 
-TEST_CASE("Campaña: progreso y capítulos desbloqueados") {
+TEST_CASE("Campaign: progress and unlocked chapters") {
     const auto c = realms::game::parse_campaign(R"(
 name = "C"
 [[chapter]]
@@ -618,13 +618,13 @@ scenario = "b.toml"
     CHECK(p.unlocked(camp, 1));
     const auto back = realms::game::parse_progress(realms::game::progress_toml(p));
     CHECK(back.won == p.won);
-    CHECK(realms::game::parse_progress("esto no es toml [").won.empty());
+    CHECK(realms::game::parse_progress("this is not toml [").won.empty());
     CHECK_FALSE(realms::game::parse_campaign("name = \"x\"\n").has_value());
 }
 
-// Los capítulos de verdad: se cargan, todo lo colocado cabe, la tropa propia puede llegar
-// a las zonas de sus objetivos y, con la IA en los dos bandos, la partida es determinista.
-TEST_CASE("Campaña: los capítulos de data/campaigns se cargan y se juegan") {
+// The real chapters: they load, everything placed fits, the player's own troops can reach
+// the zones of their objectives and, with the AI on both sides, the match is deterministic.
+TEST_CASE("Campaign: the chapters of data/campaigns load and play") {
     const auto& d = game_data();
     std::vector<std::string> errors;
     const auto campaigns = realms::game::load_campaigns(REALMS_DATA_DIR, errors);
@@ -637,7 +637,7 @@ TEST_CASE("Campaña: los capítulos de data/campaigns se cargan y se juegan") {
             CAPTURE(ch.id);
             CHECK_FALSE(ch.sources.empty());
             CHECK_FALSE(ch.history.empty());
-            // Textos propios en español y en inglés (F5); las citas, en su idioma.
+            // Our own texts in English (F5); the quotes, in their own language.
             for (const realms::game::LocalizedText* t : {&c.name, &c.intro, &ch.title, &ch.date, &ch.history}) {
                 CHECK(t->has("en"));
             }
@@ -670,11 +670,11 @@ TEST_CASE("Campaña: los capítulos de data/campaigns se cargan y se juegan") {
                 return static_cast<std::size_t>(
                     std::ranges::count(doc->params.placements, k, &realms::sim::ScenarioPlacement::kind));
             };
-            // Nada se queda fuera por caer en agua, roca o encima de otra cosa.
+            // Nothing is left out by falling on water, rock or on top of something else.
             CHECK(s.entities.size() == placed(realms::sim::ScenarioPlacement::Kind::Unit));
             CHECK(s.objects.size() == placed(realms::sim::ScenarioPlacement::Kind::Building) +
                                           placed(realms::sim::ScenarioPlacement::Kind::Node));
-            // Zonas de llegar: alcanzables por tierra desde la tropa del jugador.
+            // Reach zones: reachable by land from the player's troops.
             const auto& grid = world.movement().grid();
             const auto mine =
                 std::ranges::find(s.entities, realms::sim::PlayerId{0}, &realms::sim::SnapshotEntity::owner);
@@ -692,8 +692,8 @@ TEST_CASE("Campaña: los capítulos de data/campaigns se cargan y se juegan") {
                 }
                 CHECK(reachable >= o.count);
             }
-            // IA en los dos bandos, dos veces: mismo hash; los objetivos siguen sin decidir
-            // al principio (nadie gana en el primer minuto).
+            // AI on both sides, twice: the same hash; the objectives are still undecided
+            // at the start (nobody wins in the first minute).
             auto params = data->engine.world;
             params.ai_players = {{0, params.ai_players.front().profile}, {1, params.ai_players.front().profile}};
             realms::sim::World a(params);
@@ -710,9 +710,9 @@ TEST_CASE("Campaña: los capítulos de data/campaigns se cargan y se juegan") {
 
 namespace {
 
-// Jugador con guion para los capítulos: la tropa del jugador 0 recorre `route` en
-// ataque-movimiento (pasa al punto siguiente cuando la mitad ha llegado cerca) y la IA
-// juega el otro bando. Devuelve el ganador (o -1), el tick y la tropa que le queda.
+// Scripted player for the chapters: player 0's troops walk `route` in
+// attack-move (moving on to the next point when half have arrived near it) and the AI
+// plays the other side. Returns the winner (or -1), the tick and the troops it has left.
 struct Outcome {
     int winner = -1;
     realms::sim::Tick tick = 0;
@@ -745,7 +745,7 @@ Outcome scripted(const std::string& chapter, const std::vector<realms::sim::Tile
             int near = 0;
             for (const auto& e : s.entities) {
                 const auto& ut = d.units.types[e.type];
-                // Todo lo que pelea: tropa, arietes y zapadores; no aldeanos, bagaje ni cirujanos.
+                // Everything that fights: troops, rams and sappers; not villagers, baggage or surgeons.
                 if (e.owner != 0 || ut.type.worker || ut.type.convoy_capacity > 0 || ut.type.care_skill > 0) {
                     continue;
                 }
@@ -772,32 +772,32 @@ Outcome scripted(const std::string& chapter, const std::vector<realms::sim::Tile
 
 }  // namespace
 
-// Equilibrio del capítulo 3: el guion más simple (todo el ejército en ataque-movimiento,
-// sin formaciones) gana por la senda del oeste y se deja el ejército forzando el puerto
-// guardado. Es lo que cuenta la historia: el paso lo decide todo.
-// Lenta sin optimizar: corre en Release (trabajo de banco del CI).
+// Balance of chapter 3: the simplest script (the whole army in attack-move,
+// no formations) wins by the western trail and loses the army forcing the guarded
+// pass. It is what history tells: the pass decides everything.
+// Slow without optimisation: it runs in Release (bench job of the CI).
 #ifdef NDEBUG
 constexpr bool kSlowSkipped = false;
 #else
 constexpr bool kSlowSkipped = true;
 #endif
 
-TEST_CASE("Campaña: Las Navas se gana por la senda del oeste y no por el puerto guardado" *
+TEST_CASE("Campaign: Las Navas is won by the western trail and not by the guarded pass" *
           doctest::skip(kSlowSkipped)) {
     const Outcome west = scripted("navas", {{15, 30}, {18, 41}, {11, 46}, {19, 51}, {15, 62}, {64, 80}, {64, 93}},
                                   2700 * realms::sim::kTicksPerSecond);
-    MESSAGE("senda: ganador ", west.winner, " en el tick ", west.tick, ", tropa ", west.army, " de ", west.army_start);
+    MESSAGE("trail: winner", west.winner, " at tick", west.tick, ", troops", west.army, " de ", west.army_start);
     CHECK(west.winner == 0);
     const Outcome pass = scripted("navas", {{64, 30}, {64, 62}, {64, 80}, {64, 93}}, 10'000);
-    MESSAGE("puerto: tropa ", pass.army, " de ", pass.army_start, " en el tick ", pass.tick);
+    MESSAGE("pass: troops", pass.army, " de ", pass.army_start, " at tick", pass.tick);
     CHECK(pass.winner == -1);
     CHECK(pass.army * 2 < pass.army_start);
 }
 
-// Capítulo 2: con un plan sensato (la tropa en guardia junto al campamento, que las
-// carretas abastecen desde Malagón; los arietes a la puerta y, abierta la brecha, todos
-// a por el alcázar) se toma Calatrava antes del plazo.
-TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asalto por la brecha" *
+// Chapter 2: with a sensible plan (the troops on guard next to the camp, which the
+// carts supply from Malagón; the rams to the gate and, once the breach is open, everyone
+// after the alcázar) Calatrava is taken before the deadline.
+TEST_CASE("Campaign: Calatrava is taken with rams, a supplied camp and an assault through the breach" *
           doctest::skip(kSlowSkipped)) {
     const auto& d = game_data();
     std::vector<std::string> errors;
@@ -849,7 +849,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
             if (gate == realms::sim::kNoObject && !breached) {
                 breached = true;
             }
-            // Los que tienen hambre, al campamento; los demás, en guardia junto a él o al asalto.
+            // The hungry ones, to the camp; the others, on guard next to it or to the assault.
             std::vector<std::uint32_t> fed;
             std::vector<std::uint32_t> hungry;
             for (const std::uint32_t id : army) {
@@ -864,7 +864,7 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
                     world.issue(order(CommandType::Attack, 0, rams, gate));
                     world.issue(order(CommandType::AttackMove, 0, fed, realms::sim::kNoObject, {62, 74}));
                 } else {
-                    // Los arietes, al alcázar; la tropa limpia el recinto y luego también va a por él.
+                    // The rams, to the alcázar; the troops clear the enclosure and then go after it too.
                     std::uint32_t keep = realms::sim::kNoObject;
                     for (const auto& o : s.objects) {
                         if (o.kind == realms::sim::ObjectKind::Building && o.owner == 1 &&
@@ -882,16 +882,16 @@ TEST_CASE("Campaña: Calatrava se toma con arietes, campamento abastecido y asal
         world.step();
     }
     const auto w = world.objectives().winner();
-    MESSAGE("calatrava: ganador ", w ? static_cast<int>(*w) : -1, " en el tick ", world.tick());
+    MESSAGE("calatrava: ganador ", w ? static_cast<int>(*w) : -1, " at tick", world.tick());
     CHECK(breached);
     REQUIRE(w);
     CHECK(*w == 0);
 }
 
-// Capítulo 1: con la economía en manos de la IA y la tropa enviada al campo de la reunión
-// en cuanto hay 30, ese objetivo se cumple bastante antes del plazo (los puentes llevan
-// al otro lado del Tajo y la población da para el ejército).
-TEST_CASE("Campaña: en Toledo se puede reunir la hueste al otro lado del Tajo" * doctest::skip(kSlowSkipped)) {
+// Chapter 1: with the economy in the hands of the AI and the troops sent to the assembly field
+// as soon as there are 30, that objective is fulfilled well before the deadline (the bridges lead
+// to the other side of the Tagus and the population is enough for the army).
+TEST_CASE("Campaign: at Toledo the host can be assembled on the other side of the Tagus" * doctest::skip(kSlowSkipped)) {
     const auto& d = game_data();
     std::vector<std::string> errors;
     const auto campaigns = realms::game::load_campaigns(REALMS_DATA_DIR, errors);
@@ -921,15 +921,15 @@ TEST_CASE("Campaña: en Toledo se puede reunir la hueste al otro lado del Tajo" 
         }
         world.step();
     }
-    MESSAGE("toledo: tropa reunida en el minuto ", world.tick() / 1200);
+    MESSAGE("toledo: troops assembled at minute", world.tick() / 1200);
     CHECK(world.objectives().status()[1] == ObjectiveStatus::Done);
     CHECK(world.tick() < 30 * 1200);
     CHECK_FALSE(world.objectives().winner());
 }
 
-// Tutorial (H1): se puede terminar jugando normal. La IA "facil" hace de aprendiz contra la
-// guarnición de la algara: cumple los pasos y gana. Se apunta cuándo cumple cada uno.
-TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" * doctest::skip(kSlowSkipped)) {
+// Tutorial (H1): it can be finished by playing normally. The "easy" AI plays the apprentice against the
+// raiding party's garrison: it fulfils the steps and wins. When it fulfils each one is noted.
+TEST_CASE("Tutorial: the easy AI, as an apprentice, fulfils every step and wins" * doctest::skip(kSlowSkipped)) {
     const auto& d = game_data();
     std::vector<std::string> errors;
     const auto campaigns = realms::game::load_campaigns(REALMS_DATA_DIR, errors);
@@ -951,7 +951,7 @@ TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" *
     params.ai_players.push_back({0, static_cast<std::uint8_t>(easy - names.begin())});
     realms::sim::World world(params);
     std::vector<realms::sim::Tick> done_at(doc->params.objectives.size(), 0);
-    constexpr int kLimit = 40 * 60 * 20;  // 40 minutos
+    constexpr int kLimit = 40 * 60 * 20;  // 40 minutes
     while (!world.objectives().winner() && !world.objectives().lost(0) && world.tick() < kLimit) {
         world.step();
         for (std::size_t i = 0; i < done_at.size(); ++i) {
@@ -961,10 +961,10 @@ TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" *
         }
     }
     for (std::size_t i = 0; i < done_at.size(); ++i) {
-        MESSAGE("paso ", i + 1, " (", doc->objective_texts[i].get(), "): ", done_at[i] / 20, " s");
+        MESSAGE("step", i + 1, " (", doc->objective_texts[i].get(), "): ", done_at[i] / 20, " s");
     }
     MESSAGE("tutorial: ganador ", world.objectives().winner() ? static_cast<int>(*world.objectives().winner()) : -1,
-            " en el minuto ", world.tick() / 1200);
+            " at minute", world.tick() / 1200);
     REQUIRE(world.objectives().winner());
     CHECK(*world.objectives().winner() == 0);
     CHECK(world.tick() < kLimit);

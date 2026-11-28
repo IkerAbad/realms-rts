@@ -1,5 +1,5 @@
-// Pruebas de la IA básica: crece su economía, construye cuartel y granjas, ataca, no
-// hace trampas (nunca gasta lo que no tiene) y es determinista. También la derrota.
+// Tests of the basic AI: it grows its economy, builds barracks and farms, attacks, does not
+// cheat (it never spends what it does not have) and is deterministic. Also defeat.
 
 #include <cstdint>
 #include <format>
@@ -18,8 +18,8 @@ using namespace realms::test;
 
 namespace {
 
-// Partida de dos jugadores con preparación completa. El jugador 1 es de la IA; el 0,
-// también si both_ai, o un humano que no hace nada.
+// Two-player match with full setup. Player 1 belongs to the AI; player 0,
+// too if both_ai, or else a human who does nothing.
 WorldParams ai_game(bool both_ai, std::uint8_t profile = 0) {
     WorldParams p = test_world_params(0, 16);
     p.setup.seed = 21;
@@ -71,43 +71,43 @@ Census census(const World& world, realms::sim::PlayerId player) {
 
 namespace {
 
-// Perfil 0: básica; 1: normal. Los dos, con las mismas reglas.
+// Profile 0: basic; 1: normal. Both with the same rules.
 void beats_idle_rival(std::uint8_t profile) {
-    INFO("perfil " << static_cast<int>(profile));
+    INFO("profile" << static_cast<int>(profile));
     World world(ai_game(false, profile));
     std::int32_t waves_seen = 0;
-    // 11 minutos: las bases están a ~190 casillas; la primera oleada tarda en llegar.
+    // 11 minutes: the bases are ~190 tiles apart; the first wave takes a while to arrive.
     for (int t = 0; t < 13200; ++t) {
         world.step();
         const auto& stock = world.player_state(1).stock;
         for (const std::int32_t r : stock) {
-            REQUIRE(r >= 0);  // sin trampas: nunca en negativo
+            REQUIRE(r >= 0);  // no cheating: never negative
         }
         waves_seen = world.ai().players()[0].waves_sent;
     }
     const Census c = census(world, 1);
-    MESSAGE("IA a los 11 min: " << c.workers << " aldeanos, " << c.army << " soldados, " << c.houses << " casas, "
-                                 << c.barracks << " cuarteles, " << c.farms << " granjas, " << waves_seen << " oleadas");
+    MESSAGE("AI at 11 min:" << c.workers << " villagers," << c.army << " soldados, " << c.houses << " houses,"
+                                 << c.barracks << " cuarteles, " << c.farms << " farms," << waves_seen << " oleadas");
     CHECK(c.workers >= 12);
     CHECK(c.houses >= 1);
     CHECK(c.barracks >= 1);
     CHECK(waves_seen >= 1);
-    // El rival quieto no se defiende: a los 11 minutos la IA lo ha derrotado.
+    // The idle rival does not defend itself: by 11 minutes the AI has defeated it.
     CHECK(world.player_state(0).defeated);
     CHECK_FALSE(world.player_state(1).defeated);
 }
 
 }  // namespace
 
-TEST_CASE("IA básica: contra un rival quieto crece, construye cuartel, entrena y ataca sin gastar lo que no tiene") {
+TEST_CASE("Basic AI: against an idle rival it grows, builds barracks, trains and attacks without spending what it does not have") {
     beats_idle_rival(0);
 }
 
-TEST_CASE("IA normal: contra un rival quieto crece, construye cuartel, entrena y ataca sin gastar lo que no tiene") {
+TEST_CASE("Normal AI: against an idle rival it grows, builds barracks, trains and attacks without spending what it does not have") {
     beats_idle_rival(1);
 }
 
-TEST_CASE("IA: dos IA juegan la misma partida tick a tick") {
+TEST_CASE("AI: two AIs play the same match tick by tick") {
     auto a = std::make_unique<World>(ai_game(true));
     auto b = std::make_unique<World>(ai_game(true));
     for (int t = 0; t < 1500; ++t) {
@@ -117,10 +117,10 @@ TEST_CASE("IA: dos IA juegan la misma partida tick a tick") {
     }
 }
 
-TEST_CASE("Derrota: sin unidades ni edificios después de haberlos tenido") {
+TEST_CASE("Defeat: no units or buildings after having had them") {
     WorldParams p = test_world_params(0, 16);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
-    p.demo.player = 1;  // dos jugadores
+    p.demo.player = 1;  // two players
     World world(p);
     const auto mine = world.spawn_unit(0, kSoldier, {100, 100});
     const auto lone = world.spawn_unit(1, kVillager, {100, 100});
@@ -140,15 +140,15 @@ TEST_CASE("Derrota: sin unidades ni edificios después de haberlos tenido") {
     CHECK_FALSE(world.player_state(0).defeated);
 }
 
-TEST_CASE("Derrota: al caer el último centro urbano terminado; lo demás se retira del mapa") {
+TEST_CASE("Defeat: when the last finished town centre falls; the rest is removed from the map") {
     WorldParams p = test_world_params(0, 16);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
-    p.demo.player = 1;  // dos jugadores
-    p.building_types[kCenter].hp = 60;  // que caiga pronto
+    p.demo.player = 1;  // two players
+    p.building_types[kCenter].hp = 60;  // so it falls soon
     World world(p);
     const auto center = world.spawn_building(1, kCenter, {100, 100}, true);
     REQUIRE(center.has_value());
-    // Un centro en obra no salva al jugador.
+    // A town centre under construction does not save the player.
     REQUIRE(world.spawn_building(1, kCenter, {120, 100}, false).has_value());
     world.spawn_building(1, kHouse, {100, 110}, true);
     const auto villager = world.spawn_unit(1, kVillager, {110, 110});
@@ -170,8 +170,8 @@ TEST_CASE("Derrota: al caer el último centro urbano terminado; lo demás se ret
     }
     REQUIRE(world.player_state(1).defeated);
     CHECK_FALSE(world.player_state(0).defeated);
-    world.step();  // la retirada se hace al empezar el siguiente tick de economía
-    // Ni la casa, ni el centro en obra, ni el aldeano siguen en el mapa.
+    world.step();  // removal happens at the start of the next economy tick
+    // Neither the house, nor the town centre under construction, nor the villager remain on the map.
     Snapshot s;
     world.write_snapshot(s);
     for (const auto& e : s.entities) {
@@ -181,29 +181,29 @@ TEST_CASE("Derrota: al caer el último centro urbano terminado; lo demás se ret
     for (const auto& o : s.objects) {
         CHECK_FALSE((o.kind == realms::sim::ObjectKind::Building && o.owner == 1));
     }
-    // La derrota es definitiva.
+    // Defeat is final.
     for (int k = 0; k < 40; ++k) {
         world.step();
     }
     CHECK(world.player_state(1).defeated);
 }
 
-TEST_CASE("Regresión: hash de una partida IA contra IA de 3000 ticks") {
+TEST_CASE("Regression: hash of an AI against AI match of 3000 ticks") {
     World world(ai_game(true));
     for (int t = 0; t < 3000; ++t) {
         world.step();
     }
     constexpr std::uint64_t kExpectedHash = 0xd900968030ae71a8ULL;
-    INFO(std::format("hash obtenido: 0x{:016x}", world.state_hash()));
+    INFO(std::format("hash obtained: 0x{:016x}", world.state_hash()));
     CHECK(world.state_hash() == kExpectedHash);
 }
 
-TEST_CASE("Regresión: hash de una partida IA normal contra IA normal de 3000 ticks") {
+TEST_CASE("Regression: hash of a normal AI against normal AI match of 3000 ticks") {
     World world(ai_game(true, 1));
     for (int t = 0; t < 3000; ++t) {
         world.step();
     }
     constexpr std::uint64_t kExpectedHash = 0x5c0439085f51ec9dULL;
-    INFO(std::format("hash obtenido: 0x{:016x}", world.state_hash()));
+    INFO(std::format("hash obtained: 0x{:016x}", world.state_hash()));
     CHECK(world.state_hash() == kExpectedHash);
 }

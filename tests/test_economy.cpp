@@ -1,6 +1,6 @@
-// Pruebas de la economía (M3): tiempos exactos de recogida, conservación de recursos,
-// agotamiento, colas con coste y reembolso, pausa por población, construcción, y la
-// actualización incremental del pathfinding cuando los objetos bloquean o liberan casillas.
+// Economy tests (M3): exact gathering times, conservation of resources,
+// exhaustion, queues with cost and refund, pause for population, construction, and the
+// incremental pathfinding update when objects block or free tiles.
 
 #include <algorithm>
 #include <cstdint>
@@ -49,8 +49,8 @@ namespace {
 constexpr auto kWood = realms::sim::resource_index(Resource::Wood);
 constexpr auto kFood = realms::sim::resource_index(Resource::Food);
 
-// Campo abierto (todo transitable), sin unidades de demostración: la geometría de
-// cada prueba la pone la propia prueba.
+// Open field (all passable), no demonstration units: the geometry of
+// each test is set by the test itself.
 WorldParams open_field() {
     WorldParams p = realms::test::test_world_params(0, 16);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
@@ -98,7 +98,7 @@ bool all_on_passable_tiles(const World& world) {
 
 }  // namespace
 
-TEST_CASE("HPA*: la reconstrucción incremental es idéntica a construir desde cero") {
+TEST_CASE("HPA*: the incremental rebuild is identical to building from scratch") {
     const TileMap map = realms::sim::generate_map(realms::test::test_map_params());
     const std::vector<std::uint8_t> passable{0, 1, 1};
     PassGrid grid(map, passable);
@@ -108,8 +108,8 @@ TEST_CASE("HPA*: la reconstrucción incremental es idéntica a construir desde c
     Xoshiro256pp rng(99);
     std::int32_t recomputed_total = 0;
     for (std::int32_t round = 0; round < 12; ++round) {
-        // Bloquea (o, cada tres rondas, libera) unos rectángulos al azar, como haría una
-        // tanda de edificios o de árboles talados.
+        // Blocks (or, every three rounds, frees) some random rectangles, as a
+        // batch of buildings or of felled trees would.
         std::vector<std::uint8_t> dirty(incremental.sector_count(), 0);
         for (std::int32_t k = 0; k < 4; ++k) {
             const auto x0 = static_cast<std::int32_t>(rng.next_below(250));
@@ -127,13 +127,13 @@ TEST_CASE("HPA*: la reconstrucción incremental es idéntica a construir desde c
         const HpaGraph fresh(grid, params, search);
         REQUIRE(incremental.same_graph(fresh));
     }
-    MESSAGE("sectores recalculados en 12 rondas de 4 cambios: " << recomputed_total << " de "
+    MESSAGE("sectors recomputed in 12 rounds of 4 changes:" << recomputed_total << " de "
                                                                  << 12 * static_cast<std::int32_t>(incremental.sector_count()));
-    // Cada cambio toca 1-4 sectores y a lo sumo sus vecinos cambian de portales.
+    // Each change touches 1-4 sectors and at most their neighbours change portals.
     CHECK(recomputed_total < 12 * 4 * 9);
 }
 
-TEST_CASE("Rejilla: bloquear y liberar casillas cambia transitabilidad y componentes") {
+TEST_CASE("Grid: blocking and freeing tiles changes passability and components") {
     TileMap map(8, 1);
     const std::vector<std::uint8_t> passable{1};
     PassGrid grid(map, passable);
@@ -149,18 +149,18 @@ TEST_CASE("Rejilla: bloquear y liberar casillas cambia transitabilidad y compone
     CHECK(grid.component({0, 0}) == grid.component({7, 0}));
 }
 
-TEST_CASE("Economía: un aldeano junto al árbol y al almacén recoge con el tiempo exacto") {
+TEST_CASE("Economy: a villager next to the tree and the store gathers with the exact timing") {
     World world(open_field());
-    world.spawn_building(0, kCenter, {100, 100}, true);  // ocupa 100..102
+    world.spawn_building(0, kCenter, {100, 100}, true);  // occupies 100..102
     const auto tree = world.spawn_node(kTree, {104, 101});
     REQUIRE(tree);
-    // En la casilla (103, 101): a 0,5 casillas del centro urbano y del árbol.
+    // On tile (103, 101): 0.5 tiles from the town centre and from the tree.
     const std::uint32_t v = world.spawn_unit(0, kVillager, {103, 101});
     const std::int32_t start_wood = world.player_state(0).stock[kWood];
     world.issue(command(CommandType::Gather, {v}, *tree));
 
-    // Madera: 12 ticks por unidad, 10 por viaje. Una unidad cada 12 ticks desde el
-    // primero; con 10 encima, al tick siguiente descarga. Ciclo: 12 * 10 + 1 = 121.
+    // Wood: 12 ticks per unit, 10 per trip. One unit every 12 ticks from the
+    // first; with 10 carried, it unloads on the next tick. Cycle: 12 * 10 + 1 = 121.
     constexpr std::int32_t kCycle = 12 * 10 + 1;
     run(world, kCycle - 1);
     CHECK(world.player_state(0).stock[kWood] == start_wood);
@@ -171,11 +171,11 @@ TEST_CASE("Economía: un aldeano junto al árbol y al almacén recoge con el tie
     run(world, kCycle);
     CHECK(world.player_state(0).stock[kWood] == start_wood + 20);
     CHECK(world.registry().get<ResourceNode>(ent(*tree)).amount == 80);
-    // No se movió: ninguna orden de desplazamiento interna.
+    // It did not move: no internal movement order.
     CHECK_FALSE(world.registry().all_of<MoveGoal>(ent(v)));
 }
 
-TEST_CASE("Economía: los recursos se conservan (recogido = entregado + en mano)") {
+TEST_CASE("Economy: resources are conserved (gathered = delivered + in hand)") {
     World world(open_field());
     world.spawn_building(0, kCenter, {100, 100}, true);
     std::vector<std::uint32_t> trees;
@@ -203,22 +203,22 @@ TEST_CASE("Economía: los recursos se conservan (recogido = entregado + en mano)
         }
         REQUIRE(world.player_state(0).stock[kWood] - start_wood + carried + remaining == total);
     }
-    // En 150 s, 6 aldeanos a 12 ticks por unidad y con paseos cortos agotan los árboles.
-    MESSAGE("madera entregada: " << world.player_state(0).stock[kWood] - start_wood);
+    // In 150 s, 6 villagers at 12 ticks per unit and with short walks exhaust the trees.
+    MESSAGE("wood delivered:" << world.player_state(0).stock[kWood] - start_wood);
     CHECK(world.player_state(0).stock[kWood] - start_wood > 200);
     CHECK(all_on_passable_tiles(world));
 }
 
-TEST_CASE("Economía: un nodo agotado libera su casilla y el aldeano busca otro cercano") {
+TEST_CASE("Economy: an exhausted node frees its tile and the villager looks for another nearby") {
     World world(open_field());
     world.spawn_building(0, kCenter, {100, 100}, true);
-    const auto bush = world.spawn_node(kBerries, {104, 101});  // 20 de comida
+    const auto bush = world.spawn_node(kBerries, {104, 101});  // 20 food
     const auto other = world.spawn_node(kBerries, {106, 104});
     const std::uint32_t v = world.spawn_unit(0, kVillager, {103, 101});
     world.issue(command(CommandType::Gather, {v}, *bush));
     world.step();
     REQUIRE_FALSE(world.movement().grid().passable({104, 101}));
-    // Comida: 10 ticks por unidad; 20 unidades, dos viajes.
+    // Food: 10 ticks per unit; 20 units, two trips.
     run(world, 2 * (10 * 10 + 1) + 5);
     CHECK_FALSE(world.registry().valid(ent(*bush)));
     CHECK(world.movement().grid().passable({104, 101}));
@@ -227,11 +227,11 @@ TEST_CASE("Economía: un nodo agotado libera su casilla y el aldeano busca otro 
     CHECK(w.task == WorkerTask::Gather);
     CHECK(w.node == ent(*other));
     run(world, 600);
-    // Sin almacén de partida: 20 del primer arbusto y 20 del segundo, ya agotado.
+    // No starting store: 20 from the first bush and 20 from the second, already exhausted.
     CHECK(world.player_state(0).stock[kFood] == 40);
 }
 
-TEST_CASE("Economía: la cola cobra al encolar, reembolsa al cancelar y respeta la capacidad") {
+TEST_CASE("Economy: the queue charges when queuing, refunds when cancelling and respects the capacity") {
     World world(open_field());
     const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -242,7 +242,7 @@ TEST_CASE("Economía: la cola cobra al encolar, reembolsa al cancelar y respeta 
     }
     world.step();
     const auto& q = world.registry().get<ProductionQueue>(ent(center));
-    CHECK(q.items.size() == 5);  // capacidad 5: dos rechazadas sin cobrar
+    CHECK(q.items.size() == 5);  // capacity 5: two rejected without charging
     CHECK(world.player_state(0).stock[kFood] == 1000 - 5 * 50);
 
     world.issue(command(CommandType::CancelTrain, {}, center));
@@ -251,14 +251,14 @@ TEST_CASE("Economía: la cola cobra al encolar, reembolsa al cancelar y respeta 
     CHECK(q.items.size() == 3);
     CHECK(world.player_state(0).stock[kFood] == 1000 - 3 * 50);
 
-    // Sin recursos no se encola.
+    // Without resources nothing is queued.
     world.set_stock(0, stock(10, 0, 0, 0));
     world.issue(train);
     world.step();
     CHECK(q.items.size() == 3);
     CHECK(world.player_state(0).stock[kFood] == 10);
 
-    // Otro jugador no puede usar el edificio.
+    // Another player cannot use the building.
     Command foreign = train;
     foreign.player = 1;
     world.issue(foreign);
@@ -266,9 +266,9 @@ TEST_CASE("Economía: la cola cobra al encolar, reembolsa al cancelar y respeta 
     CHECK(q.items.size() == 3);
 }
 
-TEST_CASE("Economía: sin plazas de población la cola se detiene y sigue al construir una casa") {
+TEST_CASE("Economy: without population room the queue stops and continues once a house is built") {
     World world(open_field());
-    const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);  // 5 plazas
+    const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);  // 5 places
     for (std::int32_t i = 0; i < 5; ++i) {
         world.spawn_unit(0, kVillager, {90 + i, 90});
     }
@@ -276,7 +276,7 @@ TEST_CASE("Economía: sin plazas de población la cola se detiene y sigue al con
     Command train = command(CommandType::Train, {}, center);
     train.kind = kVillager;
     world.issue(train);
-    run(world, 200 + 50);  // más que el tiempo de entrenamiento
+    run(world, 200 + 50);  // more than the training time
     const auto& q = world.registry().get<ProductionQueue>(ent(center));
     CHECK(units_of(world, kVillager) == 5);
     CHECK(q.items.size() == 1);
@@ -292,7 +292,7 @@ TEST_CASE("Economía: sin plazas de población la cola se detiene y sigue al con
     CHECK(world.player_state(0).population_cap == 10);
 }
 
-TEST_CASE("Economía: la unidad producida aparece junto al edificio, en casilla libre") {
+TEST_CASE("Economy: the produced unit appears next to the building, on a free tile") {
     World world(open_field());
     const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);
     world.set_stock(0, stock(1000, 0, 0, 1000));
@@ -311,12 +311,12 @@ TEST_CASE("Economía: la unidad producida aparece junto al edificio, en casilla 
     }
 }
 
-TEST_CASE("Economía: tres constructores terminan en un tercio del tiempo que uno") {
+TEST_CASE("Economy: three builders finish in a third of the time of one") {
     auto build_ticks = [](std::int32_t builders) {
         World world(open_field());
         world.set_stock(0, stock(0, 100, 0, 0));
         std::vector<std::uint32_t> ids;
-        // Junto a la huella de la casa (110..111, 100..101), sin pisarla.
+        // Next to the house's footprint (110..111, 100..101), without stepping on it.
         const TileCoord spots[] = {{109, 100}, {112, 101}, {110, 102}};
         for (std::int32_t i = 0; i < builders; ++i) {
             ids.push_back(world.spawn_unit(0, kVillager, spots[i]));
@@ -328,38 +328,38 @@ TEST_CASE("Economía: tres constructores terminan en un tercio del tiempo que un
         world.step();
         const auto house = world.object_at({110, 100});
         REQUIRE(house);
-        CHECK(world.player_state(0).stock[kWood] == 70);  // cobrada al colocar
+        CHECK(world.player_state(0).stock[kWood] == 70);  // charged when placed
         std::int32_t ticks = 1;
         while (!world.registry().get<Building>(ent(*house)).complete && ticks < 2000) {
             world.step();
             ++ticks;
         }
         CHECK(world.registry().get<realms::sim::Health>(ent(*house)).hp == 500);
-        world.step();  // la población se recuenta al empezar cada tick
+        world.step();  // population is recounted at the start of each tick
         CHECK(world.player_state(0).population_cap == 5);
         return ticks;
     };
     const std::int32_t one = build_ticks(1);
     const std::int32_t three = build_ticks(3);
-    MESSAGE("casa de 300 ticks de trabajo: 1 constructor " << one << " ticks, 3 constructores " << three);
+    MESSAGE("house of 300 work ticks: 1 builder" << one << " ticks, 3 builders" << three);
     CHECK(one == 300);
     CHECK(three == 100);
 }
 
-TEST_CASE("Economía: una colocación inválida no cobra ni bloquea") {
+TEST_CASE("Economy: an invalid placement neither charges nor blocks") {
     World world(open_field());
     world.set_stock(0, stock(0, 100, 0, 0));
     const std::uint32_t v = world.spawn_unit(0, kVillager, {120, 120});
     world.spawn_node(kTree, {131, 130});
     Command place = command(CommandType::Place, {v});
     place.kind = kHouse;
-    SUBCASE("encima de una unidad") {
+    SUBCASE("on top of a unit") {
         place.target = {119, 119};
     }
-    SUBCASE("encima de un árbol") {
+    SUBCASE("on top of a tree") {
         place.target = {130, 130};
     }
-    SUBCASE("fuera del mapa") {
+    SUBCASE("off the map") {
         place.target = {255, 10};
     }
     world.issue(place);
@@ -368,7 +368,7 @@ TEST_CASE("Economía: una colocación inválida no cobra ni bloquea") {
     CHECK(world.registry().view<const Building>().size() == 0);
 }
 
-TEST_CASE("Economía: un edificio que corta el camino obliga a replanificar sin pisarlo") {
+TEST_CASE("Economy: a building that cuts the path forces a replan without stepping on it") {
     WorldParams p = open_field();
     World world(p);
     std::vector<std::uint32_t> single{world.spawn_unit(0, kSoldier, {60, 100})};
@@ -379,7 +379,7 @@ TEST_CASE("Economía: un edificio que corta el camino obliga a replanificar sin 
     world.issue(realms::test::move_order(0, single, {100, 100}));
     world.issue(realms::test::move_order(0, group, {100, 111}));
     run(world, 40);
-    // Muros de 3x3 atravesados en ambas rutas cuando ya van de camino.
+    // 3x3 walls placed across both routes when they are already on the way.
     for (std::int32_t y = 95; y <= 116; y += 3) {
         REQUIRE(world.spawn_building(0, kCenter, {80, y}, true));
     }
@@ -395,14 +395,14 @@ TEST_CASE("Economía: un edificio que corta el camino obliga a replanificar sin 
     for (const entt::entity e : goals) {
         arrived += goals.get<const MoveGoal>(e).arrived ? 1 : 0;
     }
-    MESSAGE("caminos invalidados: " << invalidated << "; llegadas: " << arrived << " de 13");
+    MESSAGE("paths invalidated:" << invalidated << "; arrivals:" << arrived << " de 13");
     CHECK(arrived == 13);
-    // El grafo tras los cambios es el mismo que se construiría desde cero.
+    // The graph after the changes is the same as one built from scratch.
     GridSearch search(256, 256);
     CHECK(world.movement().hpa().same_graph(HpaGraph(world.movement().grid(), p.movement.hpa, search)));
 }
 
-TEST_CASE("Economía: Move cancela la tarea y Build sobre un almacén descarga") {
+TEST_CASE("Economy: Move cancels the task and Build on a store unloads") {
     World world(open_field());
     const auto center = *world.spawn_building(0, kCenter, {100, 100}, true);
     const auto tree = *world.spawn_node(kTree, {104, 101});
@@ -413,7 +413,7 @@ TEST_CASE("Economía: Move cancela la tarea y Build sobre un almacén descarga")
     world.issue(realms::test::move_order(world.tick(), {v}, {110, 110}));
     world.step();
     CHECK(world.registry().get<Worker>(ent(v)).task == WorkerTask::Idle);
-    CHECK(world.registry().get<Worker>(ent(v)).carried == 5);  // la carga se conserva
+    CHECK(world.registry().get<Worker>(ent(v)).carried == 5);  // the load is kept
     run(world, 400);
     const std::int32_t before = world.player_state(0).stock[kWood];
     world.issue(command(CommandType::Build, {v}, center));
@@ -421,12 +421,12 @@ TEST_CASE("Economía: Move cancela la tarea y Build sobre un almacén descarga")
         world.step();
     }
     CHECK(world.player_state(0).stock[kWood] == before + 5);
-    // Tras descargar vuelve a su árbol.
+    // After unloading it goes back to its tree.
     CHECK(world.registry().get<Worker>(ent(v)).task == WorkerTask::Gather);
     CHECK(world.registry().get<Worker>(ent(v)).node == ent(tree));
 }
 
-TEST_CASE("Preparación: edificio inicial, aldeanos y recursos cerca de cada jugador") {
+TEST_CASE("Setup: starting building, villagers and resources near each player") {
     WorldParams p = realms::test::test_world_params(0, 16);
     p.setup.seed = 11;
     p.setup.starts = {{60, 60}, {196, 196}};
@@ -451,7 +451,7 @@ TEST_CASE("Preparación: edificio inicial, aldeanos y recursos cerca de cada jug
         if (o.kind == realms::sim::ObjectKind::Building) {
             ++centers;
             CHECK(o.complete);
-            // Claro: ningún árbol a menos de clear_radius del centro del edificio.
+            // Clearing: no tree within clear_radius of the centre of the building.
             const TileCoord c{o.origin.x + 1, o.origin.y + 1};
             for (const auto& n : snap.objects) {
                 if (n.kind == realms::sim::ObjectKind::Resource && n.type == kTree) {
@@ -471,7 +471,7 @@ TEST_CASE("Preparación: edificio inicial, aldeanos y recursos cerca de cada jug
     CHECK(all_on_passable_tiles(world));
 }
 
-TEST_CASE("Economía: una granja colocada ya terminada da comida desde el principio") {
+TEST_CASE("Economy: a farm placed already finished gives food from the start") {
     WorldParams p = realms::test::test_world_params(0, 16);
     p.map.bands = {{realms::sim::kElevationRange, 1}};
     World world(p);

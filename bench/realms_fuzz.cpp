@@ -1,8 +1,8 @@
-// Pruebas aleatorias de órdenes largas (G2), para la CI en Release: varias semillas en
-// partidas de 2 y 4 jugadores (con y sin niebla) y en cada capítulo de campaña. Ante el
-// primer fallo dice cuál y sale con 1.
+// Random tests of long orders (G2), for the CI in Release: several seeds in
+// matches of 2 and 4 players (with and without fog) and in each campaign chapter. On the
+// first failure it says which one and exits with 1.
 //
-// Uso: realms_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] [--only texto]
+// Usage: realms_fuzz --data <folder> [--seeds N] [--first-seed S] [--ticks T] [--orders K] [--only text]
 
 #include <charconv>
 #include <expected>
@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
     std::int64_t ticks = 6000;
     std::int64_t orders = 2;
     std::int64_t first_seed = 1;
-    std::string only;  // solo las partidas cuyo nombre contiene esto
+    std::string only;  // only the matches whose name contains this
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string_view a = argv[i];
         if (a == "--data") {
@@ -53,8 +53,8 @@ int main(int argc, char** argv) {
             orders = number(argv[i + 1]);
         } else {
             std::fprintf(stderr,
-                         "Uso: realms_fuzz --data <carpeta> [--seeds N] [--first-seed S] [--ticks T] [--orders K] "
-                         "[--only texto]\n");
+                         "Usage: realms_fuzz --data <folder> [--seeds N] [--first-seed S] [--ticks T] [--orders K]"
+                         "[--only text]\n");
             return 2;
         }
     }
@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", base.error().c_str());
         return 2;
     }
-    // Las partidas: 2 y 4 jugadores, con niebla o sin ella; y cada capítulo.
+    // The matches: 2 and 4 players, with fog or without; and each chapter.
     std::vector<std::pair<std::string, realms::game::GameData>> games;
     for (const bool fog : {false, true}) {
         for (const std::size_t seats : {2U, 4U}) {
@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "%s\n", d.error().c_str());
                 return 2;
             }
-            games.emplace_back(std::format("{} jugadores{}", seats, fog ? " con niebla" : ""), std::move(*d));
+            games.emplace_back(std::format("{} players{}", seats, fog ? " with fog" : ""), std::move(*d));
         }
     }
     std::vector<std::string> errors;
@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "%s\n", d.error().c_str());
                 return 2;
             }
-            games.emplace_back(std::format("capítulo {}", ch.id), std::move(*d));
+            games.emplace_back(std::format("chapter {}", ch.id), std::move(*d));
         }
     }
     realms::game::FuzzParams params;
@@ -110,16 +110,16 @@ int main(int argc, char** argv) {
                                                   static_cast<std::int32_t>(ticks), params, kCheckEvery);
             total += r.orders;
             if (r.failure) {
-                std::printf("FALLO en %s, semilla %lld: %s\n", name.c_str(), static_cast<long long>(seed),
+                std::printf("FAILURE in %s, seed %lld: %s\n", name.c_str(), static_cast<long long>(seed),
                             r.failure->c_str());
                 return 1;
             }
-            std::printf("%s, semilla %lld: bien (hash %016llx)\n", name.c_str(), static_cast<long long>(seed),
+            std::printf("%s, seed %lld: fine (hash %016llx)\n", name.c_str(), static_cast<long long>(seed),
                         static_cast<unsigned long long>(r.hash));
             std::fflush(stdout);
         }
     }
-    std::printf("OK: %lld órdenes al azar en %zu partidas x %lld semillas x %lld ticks\n", static_cast<long long>(total),
+    std::printf("OK: %lld random orders in %zu matches x %lld seeds x %lld ticks\n", static_cast<long long>(total),
                 games.size(), static_cast<long long>(seeds), static_cast<long long>(ticks));
     return 0;
 }
