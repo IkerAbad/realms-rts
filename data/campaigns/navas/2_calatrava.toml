@@ -1,66 +1,61 @@
-# Campaña de Las Navas de Tolosa, capítulo 2 (F4). Calatrava la Vieja: cerro amesetado
-# en la margen izquierda (sur) del Guadiana, con foso de agua del río. La puerta mira al
-# oeste; delante del foso, una calzada. El recinto de muralla y torres se genera aparte
-# (lista de [[building]] al final).
-name.es = "Calatrava la Vieja, 1212: el asedio"
-name.en = "Calatrava la Vieja, 1212: the siege"
+# Las Navas de Tolosa campaign, chapter 2 (F4). Calatrava la Vieja: a flat-topped hill
+# on the left (south) bank of the Guadiana, with a moat of river water. The gate faces
+# west; in front of the moat, a causeway. The enclosure of walls and towers is generated separately
+# (list of [[building]] at the end).
+name = "Calatrava la Vieja, 1212: the siege"
 players = 2
 width = 128
 height = 96
-base = "pradera"
+base = "grassland"
+season = "summer"  # H2: late June
 base_level = 2
-briefing.es = """
-Junio de 1212. La hueste ha bajado de Toledo y ha tomado Malagón. Delante está Calatrava, que los almohades ganaron tras Alarcos y guardan desde entonces: una ciudad amurallada sobre un cerro, con el Guadiana al norte y un foso alrededor.
-
-Objetivos: toma el alcázar de Calatrava (su centro) antes de que acabe el plazo y conserva tu campamento, que da de comer al ejército. Su almacén no dura mucho: las carretas tienen que traer víveres desde Malagón, al oeste. Los arietes abren la puerta; los zapadores, las murallas; la tropa a pie puede escalar con escalas.
-"""
-briefing.en = """
+briefing = """
 June 1212. The host has come down from Toledo and taken Malagón. Ahead lies Calatrava, which the Almohads won after Alarcos and have held ever since: a walled town on a hill, with the Guadiana to the north and a moat all around.
 
 Objectives: take the citadel of Calatrava (its centre) before time runs out and keep your camp, which feeds the army. Its store does not last long: the carts must bring food from Malagón, to the west. Battering rams break the gate; sappers, the walls; foot troops can climb with ladders.
 """
 
-# El Guadiana, de oeste a este, al norte del cerro.
+# The Guadiana, from west to east, north of the hill.
 [[paint]]
 at = [0, 58]
 to = [[30, 60], [60, 56], [90, 58], [127, 54]]
 radius = 2
-terrain = "agua"
+terrain = "water"
 level = 1
 
-# Vado aguas arriba, lejos del castillo.
+# A ford upstream, far from the castle.
 [[paint]]
 at = [30, 60]
 radius = 2
-terrain = "vado"
+terrain = "ford"
 level = 1
 
-# El cerro amesetado.
+# The flat-topped hill.
 [[paint]]
 at = [89, 72]
 radius = 17
-terrain = "colinas"
+terrain = "hills"
 level = 3
 
 [[paint]]
 at = [89, 72]
 radius = 13
-terrain = "pradera"
+terrain = "grassland"
 level = 5
 
-# El foso: oeste, sur y este del recinto, a dos casillas del muro.
+# The moat: west, south and east of the enclosure, two tiles from the wall.
 [[paint]]
 at = [77, 62]
 to = [[77, 83], [101, 83], [101, 62]]
 radius = 0
-terrain = "agua"
+terrain = "water"
 level = 4
 
-# Calzada sobre el foso, delante de la puerta.
+# Causeway over the moat, in front of the gate.
 [[paint]]
 at = [77, 72]
 radius = 0
-terrain = "pradera"
+terrain = "grassland"
 level = 5
 
 [[forest]]
@@ -84,523 +79,520 @@ radius = 8
 density = 350
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [94, 70]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [95, 68]
 
 [[node]]
-type = "mina_piedra"
+type = "stone_mine"
 at = [108, 74]
 
 [[node]]
-type = "mina_hierro"
+type = "iron_mine"
 at = [60, 86]
 
-# Dentro del recinto (player 1).
+# Inside the enclosure (player 1).
 [[building]]
 player = 1
-type = "centro_urbano"
+type = "town_centre"
 at = [87, 70]
 
 [[building]]
 player = 1
-type = "casa"
+type = "house"
 at = [83, 66]
 
 [[building]]
 player = 1
-type = "casa"
+type = "house"
 at = [92, 66]
 
 [[building]]
 player = 1
-type = "casa"
+type = "house"
 at = [83, 76]
 
 [[building]]
 player = 1
-type = "cuartel"
+type = "barracks"
 at = [92, 75]
 
-# El real castellano (player 0), a tiro de piedra del foso: los asedios se hacen
-# acampando delante.
+# The Castilian camp (player 0), a stone's throw from the moat: sieges are conducted by
+# camping in front.
 [[building]]
 player = 0
-type = "campamento"
+type = "field_camp"
 at = [56, 76]
-store = { comida = 240, madera = 30, hierro = 30 }
+store = { food = 240, wood = 30, iron = 30 }
 
-# Malagón, tomada días antes: la retaguardia de donde salen los convoyes.
+# Malagón, taken days before: the rear from which the convoys set out.
 [[building]]
 player = 0
-type = "centro_urbano"
+type = "town_centre"
 at = [6, 70]
 
 [[unit]]
 player = 1
-type = "aldeano"
+type = "villager"
 at = [84, 73]
 count = 6
 cols = 3
 
 [[unit]]
 player = 1
-type = "arquero"
+type = "archer"
 at = [82, 69]
 count = 4
 cols = 4
 
 [[unit]]
 player = 1
-type = "ballestero"
+type = "crossbowman"
 at = [91, 69]
 count = 6
 cols = 6
 
 [[unit]]
 player = 1
-type = "leva"
+type = "levy"
 at = [86, 78]
 count = 8
 cols = 4
 
 [[unit]]
 player = 1
-type = "hombre_armas"
+type = "man_at_arms"
 at = [86, 74]
 count = 4
 cols = 2
 
 [[unit]]
 player = 1
-type = "arquero"
+type = "archer"
 at = [96, 66]
 count = 4
 cols = 1
 
 [[unit]]
 player = 0
-type = "hombre_armas"
+type = "man_at_arms"
 at = [60, 70]
 count = 12
 cols = 4
 
 [[unit]]
 player = 0
-type = "caballero"
+type = "knight"
 at = [52, 68]
 count = 8
 cols = 4
 
 [[unit]]
 player = 0
-type = "ballestero"
+type = "crossbowman"
 at = [60, 80]
 count = 8
 cols = 4
 
 [[unit]]
 player = 0
-type = "arquero"
+type = "archer"
 at = [52, 82]
 count = 6
 cols = 3
 
 [[unit]]
 player = 0
-type = "ariete"
+type = "ram"
 at = [66, 74]
 count = 3
 cols = 1
 
 [[unit]]
 player = 0
-type = "zapador"
+type = "sapper"
 at = [66, 79]
 count = 4
 cols = 2
 
 [[unit]]
 player = 0
-type = "carreta"
+type = "cart"
 at = [50, 76]
 count = 3
 cols = 1
 
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [48, 88]
 count = 5
 cols = 5
 
 [[player]]
-stock = { comida = 900, madera = 400, piedra = 0, oro = 150, hierro = 250 }
+stock = { food = 900, wood = 400, stone = 0, gold = 150, iron = 250 }
 
 [[player]]
-stock = { comida = 600, madera = 300, piedra = 200, oro = 100, hierro = 100 }
+stock = { food = 600, wood = 300, stone = 200, gold = 100, iron = 100 }
 
 [[objective]]
 player = 0
-kind = "destruir"
-text.es = "Toma el alcázar de Calatrava"
-text.en = "Take the citadel of Calatrava"
+kind = "destroy"
+text = "Take the citadel of Calatrava"
 target = 1
-building = "centro_urbano"
+building = "town_centre"
 
 [[objective]]
 player = 0
-kind = "conservar"
-text.es = "Conserva el campamento: sin él, la hueste pasa hambre"
-text.en = "Keep the camp: without it, the host goes hungry"
-building = "campamento"
+kind = "keep"
+text = "Keep the camp: without it, the host goes hungry"
+building = "field_camp"
 
 [[objective]]
 player = 1
-kind = "sobrevivir"
-text.es = "Plazo: el califa no esperará (30 minutos)"
-text.en = "Time limit: the caliph will not wait (30 minutes)"
+kind = "survive"
+text = "Time limit: the caliph will not wait (30 minutes)"
 seconds = 1800
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [80, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 65]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 66]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 67]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 68]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 69]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [80, 70]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 71]
 
 [[building]]
 player = 1
-type = "puerta_muralla"
+type = "wall_gate"
 at = [80, 72]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 73]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [80, 74]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 75]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 76]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 77]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 78]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [80, 79]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [80, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [81, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [81, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [82, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [82, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [83, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [83, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [84, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [84, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [85, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [85, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [86, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [86, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [87, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [87, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [88, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [88, 80]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [89, 64]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [89, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [90, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [90, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [91, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [91, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [92, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [92, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [93, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [93, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [94, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [94, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [95, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [95, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [96, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [96, 80]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [97, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [97, 80]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [98, 64]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 65]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 66]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 67]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 68]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 69]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 70]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 71]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [98, 72]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 73]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 74]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 75]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 76]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 77]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 78]
 
 [[building]]
 player = 1
-type = "muralla"
+type = "stone_wall"
 at = [98, 79]
 
 [[building]]
 player = 1
-type = "torre_piedra"
+type = "stone_tower"
 at = [98, 80]

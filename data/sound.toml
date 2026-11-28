@@ -1,323 +1,323 @@
-# Sonido propio (F2): todo se sintetiza por código al arrancar; no se carga ninguna
-# grabación. Cada sonido es una suma de capas; cada capa, un oscilador con envolvente
-# (subida lineal de attack_ms y caída hasta el silencio en decay_ms) y filtros.
+# Our own sound (F2): everything is synthesised by code at start-up; no
+# recording is loaded. Each sound is a sum of layers; each layer, an oscillator with an envelope
+# (linear rise of attack_ms and fall to silence in decay_ms) and filters.
 #
-# wave: seno, triangulo, cuadrada, sierra, ruido. El tono va de freq_start_hz a
-# freq_end_hz. repeats/repeat_ms: golpes repetidos (crepitar). variants: versiones con
-# el tono separado variant_cents (100 = un semitono), para que no suene clonado.
-# cooldown_ms: el mismo sonido no se repite antes (cien espadas no suenan cien veces).
+# wave: sine, triangle, square, saw, noise. The pitch goes from freq_start_hz to
+# freq_end_hz. repeats/repeat_ms: repeated hits (crackling). variants: versions with
+# the pitch spread by variant_cents (100 = a semitone), so that it does not sound cloned.
+# cooldown_ms: the same sound is not repeated sooner (a hundred swords do not sound a hundred times).
 
 [audio]
 sample_rate = 48000
-# Mezcla adelantada a la tarjeta: 60 ms (lo justo para no cortarse).
+# Mixing ahead of the sound card: 60 ms (just enough not to cut out).
 latency_ms = 60
 max_voices = 24
 master_percent = 80
 effects_percent = 80
 music_percent = 40
-# Cambio de pieza en 3 s; tras 15 s sin combate a la vista, vuelve la música de paz.
+# Change of piece in 3 s; after 15 s without combat in view, the peace music returns.
 fade_ms = 3000
 battle_hold_ms = 15000
-# Lo que pasa hasta 200 px fuera de la pantalla aún se oye, cada vez más bajo.
+# What happens up to 200 px off screen can still be heard, ever more quietly.
 hearing_margin_px = 200
 pan_percent = 80
-# Un edificio en llamas a la vista crepita cada 0,9 s.
+# A building in flames in view crackles every 0.9 s.
 fire_interval_ms = 900
 
 [events]
-melee_hit = "espada"
-blunt_hit = "golpe"
-shot = "flecha_suelta"
-ranged_hit = "flecha_impacto"
-siege_hit = "ariete"
-death = "caida"
-collapse = "derrumbe"
-fire = "fuego"
-chop = "hacha"
-mine = "pico"
-build = "martillo"
-alarm = "cuerno"
-ready = "listo"
-built = "obra_terminada"
-order = "clic"
+melee_hit = "sword"
+blunt_hit = "hit"
+shot = "arrow_release"
+ranged_hit = "arrow_impact"
+siege_hit = "ram"
+death = "fall"
+collapse = "collapse"
+fire = "fire"
+chop = "axe"
+mine = "pick"
+build = "hammer"
+alarm = "horn"
+ready = "ready"
+built = "construction_done"
+order = "click"
 
 [music]
-peace = "paz"
-battle = "batalla"
+peace = "peace"
+battle = "battle"
 
-# Fondo en bucle según lo que se ve: el viento siempre; el agua, con ríos o mar en
-# pantalla; los pájaros, con bosque (o árboles) y de día; los grillos, de noche. Solo
-# cuentan las casillas ya exploradas.
+# A looping background according to what is in view: the wind always; the water, with rivers or sea on
+# screen; the birds, with forest (or trees) and by day; the crickets, at night. Only
+# the tiles already explored count.
 [ambient]
-wind = "viento"
-water = "agua"
-birds = "pajaros"
-night = "grillos"
+wind = "wind"
+water = "water"
+birds = "birds"
+night = "crickets"
 wind_percent = 35
 water_percent = 70
 birds_percent = 60
 night_percent = 45
-# Con un 20 % de la vista de agua, o un 30 % de bosque, ya suenan al máximo.
+# With 20 % of the view water, or 30 % forest, they already sound at full volume.
 water_full_percent = 20
 forest_full_percent = 30
-# Tarda 1,5 s en seguir a la cámara: moverla no da saltos de volumen.
+# It takes 1.5 s to follow the camera: moving it does not cause jumps in volume.
 fade_ms = 1500
-water_terrains = ["agua", "agua_profunda", "vado"]
-forest_terrains = ["bosque"]
+water_terrains = ["water", "deep_water", "ford"]
+forest_terrains = ["forest"]
 
-# --- Fondo ------------------------------------------------------------------------
-# Bucles (loop_ms) que se repiten sin corte: lo que pasa del final vuelve al principio y
-# las capas sostenidas (sustain) se funden consigo mismas. tremolo_ms y tremolo_percent:
-# el volumen ondula (rachas, cantos que van y vienen; 100 % llega al silencio).
-# jitter_cents: cada golpe con su tono, para que ninguno suene igual.
+# --- Background --------------------------------------------------------------------
+# Loops (loop_ms) that repeat without a cut: what runs past the end comes back to the start and
+# the sustained layers (sustain) blend with themselves. tremolo_ms and tremolo_percent:
+# the volume undulates (gusts, songs that come and go; 100 % reaches silence).
+# jitter_cents: each hit with its own pitch, so that none sounds the same.
 
-# Viento: un rumor grave que sube y baja en rachas lentas y un silbido fino que va a su aire.
+# Wind: a low rumble that rises and falls in slow gusts and a thin whistle that goes its own way.
 [[sound]]
-name = "viento"
+name = "wind"
 variants = 1
 variant_cents = 0
 cooldown_ms = 0
 loop_ms = 12000
 volume_percent = 100
 layers = [
-  { wave = "ruido", sustain = true, lowpass_hz = 380, volume_percent = 100, tremolo_ms = 6000, tremolo_percent = 70 },
-  { wave = "ruido", sustain = true, lowpass_hz = 1500, highpass_hz = 800, volume_percent = 20, tremolo_ms = 4000, tremolo_percent = 90 },
+  { wave = "noise", sustain = true, lowpass_hz = 380, volume_percent = 100, tremolo_ms = 6000, tremolo_percent = 70 },
+  { wave = "noise", sustain = true, lowpass_hz = 1500, highpass_hz = 800, volume_percent = 20, tremolo_ms = 4000, tremolo_percent = 90 },
 ]
 
-# Agua: rumor de corriente y un borboteo de gotas cortas que suben de tono.
+# Water: the rumble of a current and a bubbling of short drops that rise in pitch.
 [[sound]]
-name = "agua"
+name = "water"
 variants = 1
 variant_cents = 0
 cooldown_ms = 0
 loop_ms = 9000
 volume_percent = 100
 layers = [
-  { wave = "ruido", sustain = true, lowpass_hz = 1800, highpass_hz = 250, volume_percent = 45, tremolo_ms = 3000, tremolo_percent = 25 },
-  { wave = "seno", freq_start_hz = 700, freq_end_hz = 1400, attack_ms = 2, decay_ms = 40, volume_percent = 10, repeats = 120, repeat_ms = 75, jitter_cents = 700 },
+  { wave = "noise", sustain = true, lowpass_hz = 1800, highpass_hz = 250, volume_percent = 45, tremolo_ms = 3000, tremolo_percent = 25 },
+  { wave = "sine", freq_start_hz = 700, freq_end_hz = 1400, attack_ms = 2, decay_ms = 40, volume_percent = 10, repeats = 120, repeat_ms = 75, jitter_cents = 700 },
 ]
 
-# Pájaros: un trino de piadas cortas que bajan, agrupadas en frases, y silbos lentos más
-# lejos.
+# Birds: a trill of short falling chirps, grouped in phrases, and slow whistles further
+# away.
 [[sound]]
-name = "pajaros"
+name = "birds"
 variants = 1
 variant_cents = 0
 cooldown_ms = 0
 loop_ms = 14000
 volume_percent = 100
 layers = [
-  { wave = "seno", freq_start_hz = 4200, freq_end_hz = 3300, attack_ms = 4, decay_ms = 60, volume_percent = 35, repeats = 110, repeat_ms = 125, jitter_cents = 250, tremolo_ms = 3500, tremolo_percent = 100 },
-  { wave = "seno", freq_start_hz = 2300, freq_end_hz = 3100, delay_ms = 900, attack_ms = 30, decay_ms = 180, volume_percent = 20, repeats = 20, repeat_ms = 700, jitter_cents = 400, vibrato_hz = 18, vibrato_cents = 60 },
+  { wave = "sine", freq_start_hz = 4200, freq_end_hz = 3300, attack_ms = 4, decay_ms = 60, volume_percent = 35, repeats = 110, repeat_ms = 125, jitter_cents = 250, tremolo_ms = 3500, tremolo_percent = 100 },
+  { wave = "sine", freq_start_hz = 2300, freq_end_hz = 3100, delay_ms = 900, attack_ms = 30, decay_ms = 180, volume_percent = 20, repeats = 20, repeat_ms = 700, jitter_cents = 400, vibrato_hz = 18, vibrato_cents = 60 },
 ]
 
-# Grillos: pulsos agudos muy seguidos, cortados en grupos (cri-cri), de dos grillos.
+# Crickets: very rapid high pulses, cut into groups (chirp-chirp), from two crickets.
 [[sound]]
-name = "grillos"
+name = "crickets"
 variants = 1
 variant_cents = 0
 cooldown_ms = 0
 loop_ms = 10000
 volume_percent = 100
 layers = [
-  { wave = "seno", freq_start_hz = 4600, attack_ms = 1, decay_ms = 12, volume_percent = 26, repeats = 400, repeat_ms = 25, jitter_cents = 30, tremolo_ms = 700, tremolo_percent = 100 },
-  { wave = "seno", freq_start_hz = 4100, delay_ms = 300, attack_ms = 1, decay_ms = 10, volume_percent = 15, repeats = 330, repeat_ms = 30, jitter_cents = 30, tremolo_ms = 900, tremolo_percent = 100 },
+  { wave = "sine", freq_start_hz = 4600, attack_ms = 1, decay_ms = 12, volume_percent = 26, repeats = 400, repeat_ms = 25, jitter_cents = 30, tremolo_ms = 700, tremolo_percent = 100 },
+  { wave = "sine", freq_start_hz = 4100, delay_ms = 300, attack_ms = 1, decay_ms = 10, volume_percent = 15, repeats = 330, repeat_ms = 30, jitter_cents = 30, tremolo_ms = 900, tremolo_percent = 100 },
 ]
 
-# --- Efectos ----------------------------------------------------------------------
+# --- Effects -----------------------------------------------------------------------
 
-# Hierro contra hierro: parciales inarmónicos que se apagan, y el chasquido del golpe.
+# Iron against iron: inharmonic partials that die away, and the crack of the blow.
 [[sound]]
-name = "espada"
+name = "sword"
 volume_percent = 70
 variants = 4
 variant_cents = 60
 cooldown_ms = 90
 layers = [
-  { wave = "seno", freq_start_hz = 2400, freq_end_hz = 2350, attack_ms = 1, decay_ms = 260, volume_percent = 30 },
-  { wave = "seno", freq_start_hz = 3730, freq_end_hz = 3700, attack_ms = 1, decay_ms = 180, volume_percent = 20 },
-  { wave = "seno", freq_start_hz = 5610, freq_end_hz = 5600, attack_ms = 1, decay_ms = 110, volume_percent = 12 },
-  { wave = "ruido", highpass_hz = 3000, attack_ms = 1, decay_ms = 40, volume_percent = 45 },
+  { wave = "sine", freq_start_hz = 2400, freq_end_hz = 2350, attack_ms = 1, decay_ms = 260, volume_percent = 30 },
+  { wave = "sine", freq_start_hz = 3730, freq_end_hz = 3700, attack_ms = 1, decay_ms = 180, volume_percent = 20 },
+  { wave = "sine", freq_start_hz = 5610, freq_end_hz = 5600, attack_ms = 1, decay_ms = 110, volume_percent = 12 },
+  { wave = "noise", highpass_hz = 3000, attack_ms = 1, decay_ms = 40, volume_percent = 45 },
 ]
 
-# Golpe sordo (lanza, maza, herramienta): ruido grave y un latido que cae.
+# A dull blow (spear, mace, tool): a low noise and a falling thump.
 [[sound]]
-name = "golpe"
+name = "hit"
 volume_percent = 80
 variants = 3
 variant_cents = 80
 cooldown_ms = 90
 layers = [
-  { wave = "ruido", lowpass_hz = 900, attack_ms = 2, decay_ms = 90, volume_percent = 70 },
-  { wave = "seno", freq_start_hz = 150, freq_end_hz = 70, attack_ms = 1, decay_ms = 130, volume_percent = 60 },
+  { wave = "noise", lowpass_hz = 900, attack_ms = 2, decay_ms = 90, volume_percent = 70 },
+  { wave = "sine", freq_start_hz = 150, freq_end_hz = 70, attack_ms = 1, decay_ms = 130, volume_percent = 60 },
 ]
 
-# Cuerda de arco que se suelta: un pellizco que baja y el silbido del astil.
+# A bowstring released: a pluck that falls and the whistle of the shaft.
 [[sound]]
-name = "flecha_suelta"
+name = "arrow_release"
 volume_percent = 60
 variants = 3
 variant_cents = 50
 cooldown_ms = 70
 layers = [
-  { wave = "triangulo", freq_start_hz = 230, freq_end_hz = 170, attack_ms = 2, decay_ms = 170, volume_percent = 55, lowpass_hz = 2500 },
-  { wave = "ruido", highpass_hz = 2000, delay_ms = 10, attack_ms = 20, decay_ms = 90, volume_percent = 18 },
+  { wave = "triangle", freq_start_hz = 230, freq_end_hz = 170, attack_ms = 2, decay_ms = 170, volume_percent = 55, lowpass_hz = 2500 },
+  { wave = "noise", highpass_hz = 2000, delay_ms = 10, attack_ms = 20, decay_ms = 90, volume_percent = 18 },
 ]
 
-# Flecha que se clava: un golpe seco y corto.
+# An arrow striking home: a short, dry thud.
 [[sound]]
-name = "flecha_impacto"
+name = "arrow_impact"
 volume_percent = 60
 variants = 3
 variant_cents = 70
 cooldown_ms = 60
 layers = [
-  { wave = "ruido", lowpass_hz = 1500, attack_ms = 1, decay_ms = 50, volume_percent = 60 },
-  { wave = "seno", freq_start_hz = 320, freq_end_hz = 150, attack_ms = 1, decay_ms = 60, volume_percent = 40 },
+  { wave = "noise", lowpass_hz = 1500, attack_ms = 1, decay_ms = 50, volume_percent = 60 },
+  { wave = "sine", freq_start_hz = 320, freq_end_hz = 150, attack_ms = 1, decay_ms = 60, volume_percent = 40 },
 ]
 
-# Ariete o piedra de trabuquete: golpe muy grave con retumbo.
+# Ram or trebuchet stone: a very low blow with a rumble.
 [[sound]]
-name = "ariete"
+name = "ram"
 volume_percent = 90
 variants = 2
 variant_cents = 60
 cooldown_ms = 250
 layers = [
-  { wave = "ruido", lowpass_hz = 400, attack_ms = 3, decay_ms = 420, volume_percent = 80 },
-  { wave = "seno", freq_start_hz = 85, freq_end_hz = 40, attack_ms = 2, decay_ms = 500, volume_percent = 70 },
+  { wave = "noise", lowpass_hz = 400, attack_ms = 3, decay_ms = 420, volume_percent = 80 },
+  { wave = "sine", freq_start_hz = 85, freq_end_hz = 40, attack_ms = 2, decay_ms = 500, volume_percent = 70 },
 ]
 
-# Alguien cae: ropa y peso contra el suelo (sin voces).
+# Someone falls: clothes and weight against the ground (no voices).
 [[sound]]
-name = "caida"
+name = "fall"
 volume_percent = 60
 variants = 3
 variant_cents = 90
 cooldown_ms = 150
 layers = [
-  { wave = "ruido", lowpass_hz = 600, attack_ms = 15, decay_ms = 220, volume_percent = 60 },
-  { wave = "seno", freq_start_hz = 200, freq_end_hz = 80, attack_ms = 5, decay_ms = 240, volume_percent = 45 },
+  { wave = "noise", lowpass_hz = 600, attack_ms = 15, decay_ms = 220, volume_percent = 60 },
+  { wave = "sine", freq_start_hz = 200, freq_end_hz = 80, attack_ms = 5, decay_ms = 240, volume_percent = 45 },
 ]
 
-# Edificio que se viene abajo: retumbo largo con cascotes.
+# A building collapsing: a long rumble with rubble.
 [[sound]]
-name = "derrumbe"
+name = "collapse"
 volume_percent = 95
 variants = 2
 variant_cents = 80
 cooldown_ms = 600
 layers = [
-  { wave = "ruido", lowpass_hz = 500, attack_ms = 10, decay_ms = 900, volume_percent = 70 },
-  { wave = "ruido", lowpass_hz = 1800, attack_ms = 2, decay_ms = 90, volume_percent = 45, repeats = 6, repeat_ms = 130 },
-  { wave = "seno", freq_start_hz = 60, freq_end_hz = 38, attack_ms = 10, decay_ms = 700, volume_percent = 55 },
+  { wave = "noise", lowpass_hz = 500, attack_ms = 10, decay_ms = 900, volume_percent = 70 },
+  { wave = "noise", lowpass_hz = 1800, attack_ms = 2, decay_ms = 90, volume_percent = 45, repeats = 6, repeat_ms = 130 },
+  { wave = "sine", freq_start_hz = 60, freq_end_hz = 38, attack_ms = 10, decay_ms = 700, volume_percent = 55 },
 ]
 
-# Crepitar del fuego: chasquidos agudos irregulares.
+# Crackling of fire: irregular high cracks.
 [[sound]]
-name = "fuego"
+name = "fire"
 volume_percent = 45
 variants = 3
 variant_cents = 100
 cooldown_ms = 300
 layers = [
-  { wave = "ruido", highpass_hz = 1500, attack_ms = 1, decay_ms = 15, volume_percent = 55, repeats = 14, repeat_ms = 60 },
-  { wave = "ruido", lowpass_hz = 300, attack_ms = 200, decay_ms = 700, volume_percent = 20 },
+  { wave = "noise", highpass_hz = 1500, attack_ms = 1, decay_ms = 15, volume_percent = 55, repeats = 14, repeat_ms = 60 },
+  { wave = "noise", lowpass_hz = 300, attack_ms = 200, decay_ms = 700, volume_percent = 20 },
 ]
 
-# Hacha en la madera.
+# Axe in wood.
 [[sound]]
-name = "hacha"
+name = "axe"
 volume_percent = 55
 variants = 3
 variant_cents = 70
 cooldown_ms = 120
 layers = [
-  { wave = "ruido", lowpass_hz = 1200, attack_ms = 1, decay_ms = 70, volume_percent = 70 },
-  { wave = "seno", freq_start_hz = 190, freq_end_hz = 120, attack_ms = 1, decay_ms = 90, volume_percent = 50 },
+  { wave = "noise", lowpass_hz = 1200, attack_ms = 1, decay_ms = 70, volume_percent = 70 },
+  { wave = "sine", freq_start_hz = 190, freq_end_hz = 120, attack_ms = 1, decay_ms = 90, volume_percent = 50 },
 ]
 
-# Pico en la piedra: tintineo agudo.
+# Pick in stone: a high clink.
 [[sound]]
-name = "pico"
+name = "pick"
 volume_percent = 45
 variants = 3
 variant_cents = 80
 cooldown_ms = 120
 layers = [
-  { wave = "seno", freq_start_hz = 1800, freq_end_hz = 1780, attack_ms = 1, decay_ms = 90, volume_percent = 30 },
-  { wave = "seno", freq_start_hz = 2930, freq_end_hz = 2900, attack_ms = 1, decay_ms = 60, volume_percent = 18 },
-  { wave = "ruido", highpass_hz = 2500, attack_ms = 1, decay_ms = 25, volume_percent = 40 },
+  { wave = "sine", freq_start_hz = 1800, freq_end_hz = 1780, attack_ms = 1, decay_ms = 90, volume_percent = 30 },
+  { wave = "sine", freq_start_hz = 2930, freq_end_hz = 2900, attack_ms = 1, decay_ms = 60, volume_percent = 18 },
+  { wave = "noise", highpass_hz = 2500, attack_ms = 1, decay_ms = 25, volume_percent = 40 },
 ]
 
-# Martillo en la obra: golpe de madera con algo de tono.
+# Hammer on the building site: a wooden knock with some pitch.
 [[sound]]
-name = "martillo"
+name = "hammer"
 volume_percent = 50
 variants = 3
 variant_cents = 60
 cooldown_ms = 120
 layers = [
-  { wave = "ruido", lowpass_hz = 2000, attack_ms = 1, decay_ms = 40, volume_percent = 60 },
-  { wave = "seno", freq_start_hz = 420, freq_end_hz = 380, attack_ms = 1, decay_ms = 70, volume_percent = 40 },
+  { wave = "noise", lowpass_hz = 2000, attack_ms = 1, decay_ms = 40, volume_percent = 60 },
+  { wave = "sine", freq_start_hz = 420, freq_end_hz = 380, attack_ms = 1, decay_ms = 70, volume_percent = 40 },
 ]
 
-# Cuerno de aviso: tónica y quinta, con algo de vibrato.
+# Warning horn: tonic and fifth, with some vibrato.
 [[sound]]
-name = "cuerno"
+name = "horn"
 volume_percent = 60
 variants = 1
 variant_cents = 0
 cooldown_ms = 4000
 layers = [
-  { wave = "sierra", freq_start_hz = 196, freq_end_hz = 190, attack_ms = 90, decay_ms = 1100, volume_percent = 45, lowpass_hz = 1100, vibrato_hz = 5, vibrato_cents = 10 },
-  { wave = "sierra", freq_start_hz = 294, freq_end_hz = 287, attack_ms = 120, decay_ms = 1000, volume_percent = 28, lowpass_hz = 1100, vibrato_hz = 5, vibrato_cents = 10 },
+  { wave = "saw", freq_start_hz = 196, freq_end_hz = 190, attack_ms = 90, decay_ms = 1100, volume_percent = 45, lowpass_hz = 1100, vibrato_hz = 5, vibrato_cents = 10 },
+  { wave = "saw", freq_start_hz = 294, freq_end_hz = 287, attack_ms = 120, decay_ms = 1000, volume_percent = 28, lowpass_hz = 1100, vibrato_hz = 5, vibrato_cents = 10 },
 ]
 
-# Unidad lista: dos notas.
+# Unit ready: two notes.
 [[sound]]
-name = "listo"
+name = "ready"
 volume_percent = 45
 variants = 1
 variant_cents = 0
 cooldown_ms = 600
 layers = [
-  { wave = "triangulo", freq_start_hz = 523, freq_end_hz = 523, attack_ms = 5, decay_ms = 260, volume_percent = 45 },
-  { wave = "triangulo", freq_start_hz = 784, freq_end_hz = 784, delay_ms = 140, attack_ms = 5, decay_ms = 320, volume_percent = 40 },
+  { wave = "triangle", freq_start_hz = 523, freq_end_hz = 523, attack_ms = 5, decay_ms = 260, volume_percent = 45 },
+  { wave = "triangle", freq_start_hz = 784, freq_end_hz = 784, delay_ms = 140, attack_ms = 5, decay_ms = 320, volume_percent = 40 },
 ]
 
-# Edificio terminado: tres notas que suben.
+# Building finished: three rising notes.
 [[sound]]
-name = "obra_terminada"
+name = "construction_done"
 volume_percent = 45
 variants = 1
 variant_cents = 0
 cooldown_ms = 800
 layers = [
-  { wave = "triangulo", freq_start_hz = 392, freq_end_hz = 392, attack_ms = 5, decay_ms = 380, volume_percent = 40 },
-  { wave = "triangulo", freq_start_hz = 523, freq_end_hz = 523, delay_ms = 120, attack_ms = 5, decay_ms = 380, volume_percent = 40 },
-  { wave = "triangulo", freq_start_hz = 659, freq_end_hz = 659, delay_ms = 240, attack_ms = 5, decay_ms = 480, volume_percent = 40 },
+  { wave = "triangle", freq_start_hz = 392, freq_end_hz = 392, attack_ms = 5, decay_ms = 380, volume_percent = 40 },
+  { wave = "triangle", freq_start_hz = 523, freq_end_hz = 523, delay_ms = 120, attack_ms = 5, decay_ms = 380, volume_percent = 40 },
+  { wave = "triangle", freq_start_hz = 659, freq_end_hz = 659, delay_ms = 240, attack_ms = 5, decay_ms = 480, volume_percent = 40 },
 ]
 
-# Orden recibida: chasquido breve.
+# Order received: a brief click.
 [[sound]]
-name = "clic"
+name = "click"
 volume_percent = 35
 variants = 2
 variant_cents = 120
 cooldown_ms = 80
 layers = [
-  { wave = "seno", freq_start_hz = 1200, freq_end_hz = 900, attack_ms = 1, decay_ms = 30, volume_percent = 40 },
+  { wave = "sine", freq_start_hz = 1200, freq_end_hz = 900, attack_ms = 1, decay_ms = 30, volume_percent = 40 },
 ]
 
-# --- Música -----------------------------------------------------------------------
-# Piezas propias, compuestas por un generador con semilla: melodía de flauta en un modo
-# (dórico: 0 2 3 5 7 9 10; frigio: 0 1 3 5 7 8 10), bordón de tónica y quinta y
-# tamboril. Forma A A B A en frases de cuatro compases. root_hz: tónica del bordón (la
-# melodía va una octava por encima).
+# --- Music -------------------------------------------------------------------------
+# Our own pieces, composed by a seeded generator: a flute melody in a mode
+# (Dorian: 0 2 3 5 7 9 10; Phrygian: 0 1 3 5 7 8 10), a drone of tonic and fifth, and
+# tabor. Form A A B A in phrases of four bars. root_hz: tonic of the drone (the
+# melody goes an octave above).
 
 [[piece]]
-name = "paz"
+name = "peace"
 seed = 1415
 tempo_bpm = 96
 root_hz = 147
@@ -330,7 +330,7 @@ drum_percent = 12
 drum_density_percent = 30
 
 [[piece]]
-name = "batalla"
+name = "battle"
 seed = 1212
 tempo_bpm = 132
 root_hz = 147

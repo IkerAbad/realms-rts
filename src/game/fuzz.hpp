@@ -1,10 +1,10 @@
 #pragma once
 
-// Pruebas aleatorias de órdenes (G2). Órdenes al azar sobre una partida real: muchas
-// válidas (unidades propias, objetos que existen, casillas del mapa) y otras a
-// propósito mal formadas (unidades ajenas o que no existen, casillas fuera del mapa,
-// tipos fuera de rango, jugadores que no existen). La simulación debe rechazar lo que
-// no vale sin romperse, sin salirse de sus invariantes y sin dejar de ser determinista.
+// Random order tests (G2). Random orders on a real match: many
+// valid (own units, objects that exist, map tiles) and others
+// deliberately malformed (other players' or non-existent units, tiles off the map,
+// out-of-range types, players who do not exist). The simulation must reject what is
+// not valid without breaking, without leaving its invariants and without ceasing to be deterministic.
 
 #include <cstdint>
 #include <optional>
@@ -15,21 +15,21 @@
 #include "sim/rng.hpp"
 #include "sim/world.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
 struct FuzzParams {
-    std::int32_t orders_per_tick = 1;   // órdenes que se generan en cada tick
-    std::int32_t max_units = 20;        // unidades por orden, como mucho
-    std::int32_t garbage_percent = 20;  // % de campos que se rellenan con basura
+    std::int32_t orders_per_tick = 1;   // orders generated in each tick
+    std::int32_t max_units = 20;        // units per order, at most
+    std::int32_t garbage_percent = 20;  // % of fields filled with garbage
 };
 
-// Órdenes al azar para el tick actual del mundo.
+// Random orders for the world's current tick.
 [[nodiscard]] std::vector<sim::Command> random_orders(const sim::World& world, sim::Xoshiro256pp& rng,
                                                       const FuzzParams& params);
 
-// Una partida con órdenes al azar: dos mundos a la par con las mismas órdenes (deben
-// dar el mismo hash), invariantes cada check_every ticks, y al final la repetición
-// grabada debe reproducirse igual. failure dice lo primero que salió mal.
+// A match with random orders: two worlds side by side with the same orders (they must
+// give the same hash), invariants every check_every ticks, and at the end the recorded
+// replay must play the same. failure says the first thing that went wrong.
 struct FuzzResult {
     std::optional<std::string> failure;
     std::uint64_t hash = 0;
@@ -38,8 +38,8 @@ struct FuzzResult {
 [[nodiscard]] FuzzResult run_fuzz(const GameData& data, std::uint64_t seed, std::int32_t ticks,
                                   const FuzzParams& params, std::int32_t check_every);
 
-// Lo que nunca debe pasar (unidades fuera del mapa, vida fuera de rango, almacén en
-// negativo...). Devuelve la primera violación, o nada.
+// What must never happen (units off the map, health out of range, a negative
+// store...). Returns the first violation, or nothing.
 [[nodiscard]] std::optional<std::string> check_invariants(const sim::World& world);
 
-}  // namespace rts::game
+}  // namespace realms::game

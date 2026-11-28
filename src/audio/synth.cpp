@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace rts::audio {
+namespace realms::audio {
 
 namespace {
 
@@ -14,11 +14,11 @@ constexpr double kMsPerS = 1000.0;
 constexpr double kCentsPerOctave = 1200.0;
 constexpr double kSemitonesPerOctave = 12.0;
 constexpr double kPercent = 100.0;
-// La caída exponencial llega a -60 dB (una milésima) al final de decay_ms.
+// The exponential decay reaches -60 dB (one thousandth) at the end of decay_ms.
 constexpr double kDecayToSilence = 6.907755;  // ln(1000)
 
-// Seno por tabla con interpolación lineal: unas veinte veces más barato que std::sin y
-// con un error por debajo de 1e-6 con 4096 puntos (inaudible).
+// Table sine with linear interpolation: about twenty times cheaper than std::sin and
+// with an error below 1e-6 with 4096 points (inaudible).
 class SineTable {
 public:
     SineTable() {
@@ -26,7 +26,7 @@ public:
             table_[i] = std::sin(kTwoPi * static_cast<double>(i) / static_cast<double>(kSize));
         }
     }
-    // phase en ciclos (cualquier valor; se toma la parte fraccionaria).
+    // phase in cycles (any value; the fractional part is taken).
     [[nodiscard]] double at(double phase) const noexcept {
         const double f = (phase - std::floor(phase)) * static_cast<double>(kSize);
         const auto i = static_cast<std::size_t>(f);
@@ -44,7 +44,7 @@ const SineTable& sine() {
     return table;
 }
 
-// Generador determinista (xorshift32) para ruido y tiempos.
+// Deterministic generator (xorshift32) for noise and timings.
 class Noise {
 public:
     explicit Noise(std::uint32_t seed) : s_(seed == 0 ? 0x9E3779B9U : seed) {}
@@ -78,22 +78,22 @@ double wave_at(Wave w, double phase, Noise& noise) {
     return 0.0;
 }
 
-// Coeficiente de un filtro de un polo para la frecuencia de corte dada.
+// Coefficient of a one-pole filter for the given cutoff frequency.
 double one_pole(double cutoff_hz, double sample_rate) {
     return 1.0 - std::exp(-kTwoPi * cutoff_hz / sample_rate);
 }
 
 double cents_ratio(double cents) { return std::pow(2.0, cents / kCentsPerOctave); }
 
-// 2^(c/1200) para desviaciones pequeñas (vibrato de unos pocos cents): 1 + c·ln2/1200.
-// Con 15 cents el error es de 0,01 cents, inaudible, y no hay una potencia por muestra.
+// 2^(c/1200) for small deviations (vibrato of a few cents): 1 + c·ln2/1200.
+// At 15 cents the error is 0.01 cents, inaudible, and there is no power per sample.
 double vibrato_ratio(double cents) {
     constexpr double kLn2 = 0.6931471805599453;
     return 1.0 + cents * kLn2 / kCentsPerOctave;
 }
 
-// Recorte suave: nunca pasa de ±1 y casi no toca lo que está por debajo. Cúbica
-// (x - 4x³/27 hasta |x| = 1,5, luego ±1): continua y derivable, sin tanh por muestra.
+// Soft clipping: it never goes past ±1 and barely touches what is below. Cubic
+// (x - 4x³/27 up to |x| = 1.5, then ±1): continuous and differentiable, without tanh per sample.
 float soft_clip(double v) {
     constexpr double kKnee = 1.5;
     constexpr double kCubic = 4.0 / 27.0;
@@ -106,7 +106,7 @@ float soft_clip(double v) {
     return static_cast<float>(v - kCubic * v * v * v);
 }
 
-// Oscilador de una capa con sus filtros de un polo: lo comparten las notas y los fondos.
+// Oscillator of one layer with its one-pole filters: shared by notes and ambiences.
 class Oscillator {
 public:
     Oscillator(const Layer& l, double sample_rate)
@@ -115,7 +115,7 @@ public:
           lp_(l.lowpass_hz > 0 ? one_pole(l.lowpass_hz, sample_rate) : 0.0),
           hp_(l.highpass_hz > 0 ? one_pole(l.highpass_hz, sample_rate) : 0.0) {}
 
-    // Siguiente muestra a la frecuencia f (Hz), filtrada.
+    // Next sample at frequency f (Hz), filtered.
     double next(double f, Noise& noise) {
         phase_ += f / sample_rate_;
         double x = wave_at(layer_->wave, phase_, noise);
@@ -140,14 +140,14 @@ private:
     double high_ = 0.0;
 };
 
-// Muestras que ocupa una nota de la capa (subida y caída).
+// Samples a note of the layer takes up (attack and decay).
 std::size_t burst_length(const Layer& l, double sample_rate) {
     const double attack = std::max(1.0, l.attack_ms * sample_rate / kMsPerS);
     const double decay = std::max(1.0, l.decay_ms * sample_rate / kMsPerS);
     return static_cast<std::size_t>(attack + decay);
 }
 
-// Una nota de una capa en out a partir de start (muestras).
+// One note of a layer in out from start (samples).
 void render_burst(const Layer& l, double sample_rate, double pitch, std::size_t start, std::vector<double>& out,
                   Noise& noise) {
     const double attack = std::max(1.0, l.attack_ms * sample_rate / kMsPerS);
@@ -157,10 +157,10 @@ void render_burst(const Layer& l, double sample_rate, double pitch, std::size_t 
     const double f1 = std::max(1, l.freq_end_hz) * pitch;
     const double volume = l.volume_percent / kPercent;
     Oscillator osc(l, sample_rate);
-    // Deslizamiento exponencial del tono (como lo oye el oído): un factor por muestra.
+    // Exponential pitch glide (as the ear hears it): one factor per sample.
     const double glide = std::pow(f1 / f0, 1.0 / static_cast<double>(std::max<std::size_t>(length, 1)));
     double base = f0;
-    // Envolvente: la caída exponencial también es un factor por muestra.
+    // Envelope: the exponential decay is also one factor per sample.
     const double fall = std::exp(-kDecayToSilence / decay);
     double env_decay = 1.0;
     for (std::size_t i = 0; i < length && start + i < out.size(); ++i) {
@@ -182,13 +182,13 @@ void render_burst(const Layer& l, double sample_rate, double pitch, std::size_t 
     }
 }
 
-// Tono de un golpe: el de la capa, movido al azar hasta jitter_cents si lo pide. Sin
-// jitter no se gasta ningún número del ruido (los sonidos de antes no cambian).
+// Pitch of a hit: that of the layer, moved at random up to jitter_cents if it asks for it. Without
+// jitter no noise number is used (earlier sounds do not change).
 double burst_pitch(const Layer& l, double pitch, Noise& noise) {
     return l.jitter_cents > 0 ? pitch * cents_ratio(l.jitter_cents * noise.signed_unit()) : pitch;
 }
 
-// Capa sostenida de un fondo: suena en todo out a volumen fijo, con su vibrato.
+// Sustained layer of an ambience: it plays across the whole of out at a fixed volume, with its vibrato.
 void render_sustain(const Layer& l, double sample_rate, double pitch, std::vector<double>& out, Noise& noise) {
     const double f = std::max(1, l.freq_start_hz) * pitch;
     const double volume = l.volume_percent / kPercent;
@@ -202,11 +202,11 @@ void render_sustain(const Layer& l, double sample_rate, double pitch, std::vecto
     }
 }
 
-// Fundido de las capas sostenidas al cerrar el bucle: lo que sonó tras el final entra
-// por el principio con igual potencia (sin el chasquido de un salto).
+// Crossfade of the sustained layers when closing the loop: what played after the end comes in
+// at the start with equal power (without the click of a jump).
 constexpr double kLoopFadeMs = 60.0;
 
-// Fondo en bucle: exactamente loop_ms de muestras que se repiten sin corte.
+// Looping ambience: exactly loop_ms of samples that repeat without a break.
 std::vector<float> render_loop(const SoundRecipe& recipe, std::int32_t sample_rate, std::int32_t cents,
                                std::uint32_t seed) {
     const auto sr = static_cast<double>(sample_rate);
@@ -222,12 +222,12 @@ std::vector<float> render_loop(const SoundRecipe& recipe, std::int32_t sample_ra
             render_sustain(l, sr, pitch, layer, noise);
             for (std::size_t i = 0; i < fade; ++i) {
                 const double t = (static_cast<double>(i) + 0.5) / static_cast<double>(fade);
-                const double in = sine().at(t * 0.25);           // sen(t·π/2)
+                const double in = sine().at(t * 0.25);           // sin(t·π/2)
                 const double out = sine().at(0.25 + t * 0.25);   // cos(t·π/2)
                 layer[i] = layer[i] * in + layer[n + i] * out;
             }
         } else {
-            // Golpes repartidos por el bucle; lo que pasa del final vuelve al principio.
+            // Hits spread over the loop; whatever goes past the end comes back at the start.
             layer.assign(n + burst_length(l, sr) + 1, 0.0);
             double at_ms = l.delay_ms;
             for (std::int32_t r = 0; r < std::max(l.repeats, 1); ++r) {
@@ -239,7 +239,7 @@ std::vector<float> render_loop(const SoundRecipe& recipe, std::int32_t sample_ra
                 layer[i % n] += layer[i];
             }
         }
-        // Ondulación del volumen con un número entero de vueltas por bucle: no hay salto.
+        // Volume ripple with a whole number of turns per loop: there is no jump.
         const bool tremolo = l.tremolo_ms > 0 && l.tremolo_percent > 0;
         const double turns = tremolo ? std::max(1.0, std::round(static_cast<double>(recipe.loop_ms) / l.tremolo_ms)) : 0.0;
         const double depth = l.tremolo_percent / kPercent;
@@ -279,7 +279,7 @@ std::vector<float> render(const SoundRecipe& recipe, std::int32_t sample_rate, s
         for (std::int32_t r = 0; r < std::max(l.repeats, 1); ++r) {
             render_burst(l, sr, burst_pitch(l, pitch, noise), static_cast<std::size_t>(at_ms * sr / kMsPerS), mix,
                          noise);
-            // Separación irregular entre golpes: entre el 60 % y el 140 % de la media.
+            // Irregular spacing between hits: between 60 % and 140 % of the mean.
             at_ms += l.repeat_ms * (0.6 + 0.8 * noise.unit());
         }
     }
@@ -292,11 +292,11 @@ std::vector<float> render(const SoundRecipe& recipe, std::int32_t sample_rate, s
 }
 
 // ---------------------------------------------------------------------------------
-// Música.
+// Music.
 
 namespace {
 
-// Figuras de un compás en corcheas: se elige una por compás.
+// One-bar figures in quavers: one is chosen per bar.
 const std::vector<std::vector<std::int32_t>>& rhythms(std::int32_t eighths) {
     static const std::vector<std::vector<std::int32_t>> kFour{{2, 2, 2, 2}, {1, 1, 2, 2, 2}, {3, 1, 2, 2},
                                                               {2, 2, 4},    {4, 2, 2},       {1, 1, 1, 1, 2, 2},
@@ -313,29 +313,29 @@ const std::vector<std::vector<std::int32_t>>& rhythms(std::int32_t eighths) {
 }
 
 struct Note {
-    std::int32_t degree = 0;  // grado de la escala (0 = tónica), puede pasar de la octava
+    std::int32_t degree = 0;  // degree of the scale (0 = tonic), it can go past the octave
     std::int32_t eighths = 0;
 };
 
-// Una frase de cuatro compases: paseo por la escala que vuelve a la tónica al final.
+// A four-bar phrase: a walk through the scale that returns to the tonic at the end.
 std::vector<std::vector<Note>> phrase(const MusicPiece& piece, Noise& rnd, bool closing) {
     const std::int32_t eighths = piece.beats_per_bar * 2;
     constexpr std::int32_t kBars = 4;
-    constexpr std::int32_t kTop = 9;  // grado más alto: algo más de una octava
+    constexpr std::int32_t kTop = 9;  // highest degree: a little more than an octave
     std::vector<std::vector<Note>> bars;
     std::int32_t degree = static_cast<std::int32_t>(rnd.next() % 5U);
     for (std::int32_t b = 0; b < kBars; ++b) {
         const auto& options = rhythms(eighths);
         std::vector<std::int32_t> pattern = options[rnd.next() % options.size()];
         if (b == kBars - 1) {
-            pattern = {eighths};  // nota larga al cerrar la frase
+            pattern = {eighths};  // long note to close the phrase
         }
         std::vector<Note> bar;
         for (std::size_t i = 0; i < pattern.size(); ++i) {
             if (b == kBars - 1) {
-                degree = closing ? 0 : 4;  // cadencia: tónica o quinta (semicadencia)
+                degree = closing ? 0 : 4;  // cadence: tonic or fifth (half cadence)
             } else {
-                // Pasos cortos y algún salto, sin salirse del ámbito.
+                // Short steps and the odd leap, without leaving the range.
                 static constexpr std::array<std::int32_t, 9> kSteps{-2, -1, -1, 0, 1, 1, 2, 3, -3};
                 degree = std::clamp(degree + kSteps[rnd.next() % kSteps.size()], 0, kTop);
             }
@@ -363,7 +363,7 @@ std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate) {
         return piece.root_hz * std::pow(2.0, semis / kSemitonesPerOctave);
     };
 
-    // Forma A A B A con frases de cuatro compases; la última A cierra en la tónica.
+    // A A B A form with four-bar phrases; the last A closes on the tonic.
     const auto a = phrase(piece, rnd, true);
     const auto a_open = phrase(piece, rnd, false);
     const auto b = phrase(piece, rnd, false);
@@ -377,7 +377,7 @@ std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate) {
         }
     }
 
-    // Melodía: flauta (seno con algo de segundo y tercer armónico, vibrato que entra tarde).
+    // Melody: flute (sine with a little second and third harmonic, vibrato that comes in late).
     constexpr double kAttackS = 0.03;
     constexpr double kReleaseS = 0.06;
     constexpr double kVibratoHz = 5.0;
@@ -408,8 +408,8 @@ std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate) {
         }
     }
 
-    // Bordón de tónica y quinta, con frecuencias ajustadas para dar ciclos enteros en la
-    // vuelta: al repetir, no hay salto.
+    // Drone of tonic and fifth, with frequencies tuned to give whole cycles over the
+    // turn: on repeating, there is no jump.
     const double drone = piece.drone_percent / kPercent;
     const double lp = one_pole(800.0, sr);
     for (const double ratio : {1.0, 1.5}) {
@@ -423,8 +423,8 @@ std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate) {
         }
     }
 
-    // Tamboril: golpe grave (seno que cae) con piel (ruido filtrado). Siempre en el
-    // primer tiempo; en los demás, según la densidad.
+    // Tabor: a low hit (falling sine) with skin (filtered noise). Always on the
+    // first beat; on the others, according to the density.
     const double drum = piece.drum_percent / kPercent;
     const double skin_lp = one_pole(300.0, sr);
     constexpr double kDrumS = 0.18;
@@ -457,4 +457,4 @@ std::vector<float> compose(const MusicPiece& piece, std::int32_t sample_rate) {
     return out;
 }
 
-}  // namespace rts::audio
+}  // namespace realms::audio

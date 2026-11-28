@@ -7,7 +7,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -23,7 +23,7 @@ FireSystem::FireSystem(const FireParams& params, std::vector<UnitType> units, st
 void FireSystem::apply(entt::registry& registry, MovementSystem& movement, const Command& command,
                        std::span<const entt::entity> units, std::uint32_t& next_order_id, Tick tick) {
     if (command.type == CommandType::SetStance) {
-        return;  // la postura no interrumpe nada
+        return;  // the stance interrupts nothing
     }
     if (command.type != CommandType::Extinguish) {
         for (const entt::entity e : units) {
@@ -59,14 +59,14 @@ void FireSystem::update_extinguishers(entt::registry& registry, MovementSystem& 
     for (const entt::entity e : scratch_) {
         Extinguisher& x = registry.get<Extinguisher>(e);
         if (!registry.valid(x.building) || !registry.all_of<Fire, Footprint>(x.building)) {
-            registry.remove<Extinguisher>(e);  // apagado o caído: tarea terminada
+            registry.remove<Extinguisher>(e);  // put out or fallen: task finished
             continue;
         }
         const Footprint& f = registry.get<Footprint>(x.building);
         const Position& p = registry.get<Position>(e);
         const Fixed reach = registry.get<Unit>(e).radius + params_.extinguish_reach;
         if (distance_sq_to(f, {p.x, p.y}) <= mul_wide(reach, reach)) {
-            // Al alcance: se detiene si iba en su propio desplazamiento y apaga.
+            // Within reach: it stops if it was on its own movement and puts the fire out.
             const MoveGoal* g = registry.try_get<MoveGoal>(e);
             if (g != nullptr && g->order_id == x.move_order) {
                 registry.remove<MoveGoal, PathFollow>(e);
@@ -77,8 +77,8 @@ void FireSystem::update_extinguishers(entt::registry& registry, MovementSystem& 
         }
         const MoveGoal* g = registry.try_get<MoveGoal>(e);
         if (g == nullptr || g->order_id != x.move_order || g->arrived) {
-            // Sin desplazamiento propio en curso (llegó a un sitio sin alcance o se lo
-            // quitaron): vuelve a acercarse a la casilla de la huella más próxima.
+            // No movement of its own in progress (it reached a place out of reach or it was
+            // taken away): it moves closer again to the nearest footprint tile.
             const TileCoord near = clamp_to(f, tile_of(p));
             x.move_order = next_order_id++;
             const std::array<entt::entity, 1> one{e};
@@ -90,10 +90,10 @@ void FireSystem::update_extinguishers(entt::registry& registry, MovementSystem& 
 void FireSystem::spread_from(const entt::registry& registry, const EconomySystem& economy, entt::entity building) {
     const Footprint& f = registry.get<Footprint>(building);
     const std::int32_t gap = params_.spread_gap_tiles;
-    // Recorrido fijo del anillo alrededor de la huella; cada vecino una sola vez.
+    // Fixed scan of the ring around the footprint; each neighbour only once.
     std::vector<entt::entity>& seen = spread_seen_;
     seen.clear();
-    // Vecino: con gap casillas libres o menos entre su huella y la de este edificio.
+    // Neighbour: with gap free tiles or fewer between its footprint and that of this building.
     for (std::int32_t y = f.origin.y - gap - 1; y <= f.origin.y + f.size + gap; ++y) {
         for (std::int32_t x = f.origin.x - gap - 1; x <= f.origin.x + f.size + gap; ++x) {
             const entt::entity o = economy.occupant({x, y});
@@ -114,15 +114,15 @@ void FireSystem::update(entt::registry& registry, MovementSystem& movement, Econ
     stats_ = FireTickStats{};
     update_extinguishers(registry, movement, next_order_id, tick);
 
-    // 1. Propagación desde los fuegos muy vivos (sobre el estado del principio del tick).
+    // 1. Spread from the very lively fires (on the state at the start of the tick).
     for (const auto [e, fire] : registry.view<const Fire>().each()) {
         if (fire.intensity >= params_.spread_intensity) {
             spread_from(registry, economy, e);
         }
     }
 
-    // 2. Aportes del tick: golpes incendiarios, apagado y propagación. Un aporte
-    //    negativo sin fuego no hace nada; uno positivo enciende el edificio.
+    // 2. Contributions of the tick: incendiary blows, putting out and spreading. A
+    //    negative contribution with no fire does nothing; a positive one sets the building alight.
     for (const Heat& h : heat_) {
         if (!registry.valid(h.building) || !registry.all_of<Building, Health>(h.building)) {
             continue;
@@ -139,7 +139,7 @@ void FireSystem::update(entt::registry& registry, MovementSystem& movement, Econ
     }
     heat_.clear();
 
-    // 3. Evolución y quema.
+    // 3. Evolution and burning.
     scratch_.clear();
     std::vector<entt::entity> fallen;
     for (const entt::entity e : registry.view<Fire>()) {
@@ -151,7 +151,7 @@ void FireSystem::update(entt::registry& registry, MovementSystem& movement, Econ
         Health& health = registry.get<Health>(e);
         const BuildingType& bt = buildings_[b.type];
         const bool stone = bt.material == Material::Stone;
-        const bool fuel = !(stone && b.burned);  // piedra ya quemada: no queda qué arder
+        const bool fuel = !(stone && b.burned);  // stone already burnt: nothing left to burn
         if (fuel && fire.intensity >= params_.sustain_intensity) {
             fire.intensity += stone ? params_.growth_stone_per_tick : params_.growth_wood_per_tick;
         } else {
@@ -174,7 +174,7 @@ void FireSystem::update(entt::registry& registry, MovementSystem& movement, Econ
             const std::int32_t floor = health.max_hp * params_.stone_floor_percent / kPercent;
             if (health.hp - loss <= floor) {
                 health.hp = std::min(health.hp, floor);
-                b.burned = true;  // tejado e interior consumidos; los muros siguen en pie
+                b.burned = true;  // roof and interior consumed; the walls are still standing
                 ++stats_.gutted;
             } else {
                 health.hp -= loss;
@@ -206,4 +206,4 @@ void FireSystem::hash_into(StateHasher& h, const entt::registry& registry) const
     h.add_u64(heat_.size());
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

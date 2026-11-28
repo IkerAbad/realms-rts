@@ -1,6 +1,6 @@
-// Prioridad de blancos: una unidad que elige blanco sola atiende primero a quien la
-// ataca, luego a lo armado, el asedio, el bagaje y los aldeanos; dentro de cada clase,
-// al más cercano. La misma regla para el jugador y para la IA.
+// Target priority: a unit that picks its target on its own deals first with whoever
+// attacks it, then with the armed, the siege, the baggage train and the villagers; within each class,
+// with the nearest. The same rule for the player and for the AI.
 
 #include <cstdint>
 #include <vector>
@@ -10,17 +10,17 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::Combatant;
-using rts::sim::TargetClass;
-using rts::sim::World;
-using rts::sim::WorldParams;
-using namespace rts::test;
+using realms::sim::Combatant;
+using realms::sim::TargetClass;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using namespace realms::test;
 
 namespace {
 
 WorldParams priority_world() {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     p.demo.player = 1;
     p.combat.target_priority = {TargetClass::AttackingMe, TargetClass::Armed, TargetClass::Siege,
                                 TargetClass::Carrier, TargetClass::Worker, TargetClass::Other};
@@ -39,17 +39,17 @@ void run(World& w, std::int32_t ticks) {
 
 }  // namespace
 
-TEST_CASE("Prioridad: lo armado antes que el aldeano más cercano") {
+TEST_CASE("Priority: the armed before the nearest villager") {
     World world(priority_world());
     const auto me = world.spawn_unit(0, kSoldier, {100, 100});
-    world.spawn_unit(1, kVillager, {101, 100});              // al lado
-    const auto soldier = world.spawn_unit(1, kSoldier, {104, 100});  // más lejos, armado
-    // Lo armado va antes; si además el soldado enemigo me elige, con más razón.
+    world.spawn_unit(1, kVillager, {101, 100});              // right next to it
+    const auto soldier = world.spawn_unit(1, kSoldier, {104, 100});  // further away, armed
+    // The armed come first; if the enemy soldier also picks me, all the more so.
     run(world, 12);
     CHECK(target_of(world, me) == static_cast<entt::entity>(soldier));
 }
 
-TEST_CASE("Prioridad: sin lista, el más cercano (comportamiento anterior)") {
+TEST_CASE("Priority: without a list, the nearest (previous behaviour)") {
     WorldParams p = priority_world();
     p.combat.target_priority.clear();
     World world(p);
@@ -60,27 +60,27 @@ TEST_CASE("Prioridad: sin lista, el más cercano (comportamiento anterior)") {
     CHECK(target_of(world, me) == static_cast<entt::entity>(villager));
 }
 
-TEST_CASE("Prioridad: quien me ataca antes que otro armado más cercano") {
+TEST_CASE("Priority: whoever attacks me before another armed one nearer") {
     WorldParams p = priority_world();
-    // Arquero enemigo de alcance largo que me tiene por blanco; un soldado enemigo más
-    // cerca que no me ataca (mantiene posición y su vista no me alcanza).
+    // Long-range enemy archer that has me as its target; an enemy soldier closer
+    // that does not attack me (it holds position and its sight does not reach me).
     World world(p);
     const auto me = world.spawn_unit(0, kSoldier, {100, 100});
     const auto near = world.spawn_unit(1, kSoldier, {103, 100});
     const auto archer = world.spawn_unit(1, kArcher, {105, 101});
-    rts::sim::Command hold;
-    hold.type = rts::sim::CommandType::SetStance;
+    realms::sim::Command hold;
+    hold.type = realms::sim::CommandType::SetStance;
     hold.player = 1;
-    hold.kind = static_cast<std::uint8_t>(rts::sim::Stance::HoldGround);
+    hold.kind = static_cast<std::uint8_t>(realms::sim::Stance::HoldGround);
     hold.units = {near, archer};
     world.issue(hold);
-    rts::sim::Command shoot;
-    shoot.type = rts::sim::CommandType::Attack;
+    realms::sim::Command shoot;
+    shoot.type = realms::sim::CommandType::Attack;
     shoot.player = 1;
     shoot.units = {archer};
     shoot.object = me;
     world.issue(shoot);
-    // Mi soldado, quieto, sin buscar aún (su primera búsqueda llega en unos ticks).
+    // My soldier, standing still, not searching yet (its first search comes in a few ticks).
     run(world, 12);
     REQUIRE(target_of(world, archer) == static_cast<entt::entity>(me));
     CHECK(target_of(world, me) == static_cast<entt::entity>(archer));

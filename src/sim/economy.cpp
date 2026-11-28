@@ -9,7 +9,7 @@
 #include "sim/state_hash.hpp"
 #include "sim/supply.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -17,9 +17,9 @@ FVec2 tile_center(TileCoord c) noexcept {
     return {Fixed::from_int(c.x) + Fixed::from_ratio(1, 2), Fixed::from_int(c.y) + Fixed::from_ratio(1, 2)};
 }
 
-// Casillas a distancia de Chebyshev k de la huella, en orden fijo: fila de arriba de
-// izquierda a derecha, columna derecha hacia abajo, fila de abajo de derecha a
-// izquierda y columna izquierda hacia arriba.
+// Tiles at Chebyshev distance k from the footprint, in a fixed order: top row from
+// left to right, right column downwards, bottom row from right to
+// left and left column upwards.
 template <typename Fn>
 void for_each_ring_tile(const Footprint& f, std::int32_t k, Fn&& fn) {
     const std::int32_t x0 = f.origin.x - k;
@@ -40,9 +40,9 @@ void for_each_ring_tile(const Footprint& f, std::int32_t k, Fn&& fn) {
     }
 }
 
-// Casilla desde la que acercarse a una huella: del primer anillo, en la componente de
-// la unidad, ordenadas por distancia octil a ella (empate: índice de casilla). skip
-// elige la siguiente tras un intento fallido.
+// Tile from which to approach a footprint: from the first ring, in the unit's
+// component, sorted by octile distance to it (tie: tile index). skip
+// chooses the next one after a failed attempt.
 std::optional<TileCoord> approach_tile(const PassGrid& grid, const Footprint& f, TileCoord from, std::int32_t skip) {
     const std::uint32_t comp = grid.component(from);
     if (comp == 0) {
@@ -175,10 +175,10 @@ entt::entity EconomySystem::spawn_unit(entt::registry& registry, PlayerId player
         registry.emplace<Worker>(e);
     }
     if (ut.supply.rations > 0 || ut.supply.ammo > 0) {
-        registry.emplace<Supply>(e, ut.supply.rations, 0, 0, ut.supply.ammo);  // sale con todo
+        registry.emplace<Supply>(e, ut.supply.rations, 0, 0, ut.supply.ammo);  // it goes out with everything
     }
     if (ut.convoy_capacity > 0) {
-        registry.emplace<Carrier>(e);  // sale vacío: hay que cargarlo
+        registry.emplace<Carrier>(e);  // it goes out empty: it has to be loaded
     }
     return e;
 }
@@ -202,9 +202,9 @@ std::optional<entt::entity> EconomySystem::place_building(entt::registry& regist
     b.complete = complete;
     b.progress = complete ? bt.build_ticks : 0;
     registry.emplace<Building>(e, b);
-    registry.emplace<Health>(e, complete ? bt.hp : 1, bt.hp);  // los cimientos empiezan con 1
+    registry.emplace<Health>(e, complete ? bt.hp : 1, bt.hp);  // the foundations start at 1
     if (complete) {
-        start_farm(registry, e, bt);  // una granja colocada ya terminada también da comida
+        start_farm(registry, e, bt);  // a farm placed already finished also gives food
     }
     if (!bt.trains.empty()) {
         registry.emplace<ProductionQueue>(e);
@@ -213,7 +213,7 @@ std::optional<entt::entity> EconomySystem::place_building(entt::registry& regist
     if (bt.road_speed_percent > 0) {
         for (std::int32_t y = f.origin.y; y < f.origin.y + f.size; ++y) {
             for (std::int32_t x = f.origin.x; x < f.origin.x + f.size; ++x) {
-                movement.set_blocked({x, y}, false);  // se anda por encima
+                movement.set_blocked({x, y}, false);  // it is walked over
                 movement.set_road({x, y}, complete ? bt.road_speed_percent : 0);
             }
         }
@@ -295,7 +295,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
     }
     const auto object = static_cast<entt::entity>(command.object);
     const bool has_object = command.object != kNoObject && registry.valid(object);
-    // Quien no puede cumplir la orden (un soldado ante un árbol) se limita a acercarse.
+    // Whoever cannot carry out the order (a soldier facing a tree) just moves closer.
     std::vector<entt::entity> walkers;
     auto walk_to = [&](TileCoord target) {
         if (!walkers.empty()) {
@@ -305,7 +305,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
 
     switch (command.type) {
         case CommandType::SetStance:
-        case CommandType::Garrison:  // los aldeanos no guarnecen ni escalan: siguen con lo suyo
+        case CommandType::Garrison:  // villagers do not garrison or climb: they carry on with their work
         case CommandType::Climb:
         case CommandType::Trade:
         case CommandType::TradeRoute:
@@ -339,7 +339,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
                     walkers.push_back(e);
                     continue;
                 }
-                // Con el nodo lleno, el accesible más cercano con sitio; si no hay, este.
+                // With the node full, the nearest accessible one with room; if there is none, this one.
                 w->task = WorkerTask::Idle;
                 entt::entity target = object;
                 if (!has_room(registry, object)) {
@@ -355,8 +355,8 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
         }
 
         case CommandType::Build: {
-            // Edificio propio: en obra, se construye; terminado pero dañado o quemado (y sin
-            // fuego), se repara; almacén del recurso que lleva el aldeano, se descarga allí.
+            // Own building: under construction, it is built; finished but damaged or burnt (and with no
+            // fire), it is repaired; a store for the resource the villager carries, it unloads there.
             if (!has_object || !registry.all_of<Building, Owner, Footprint>(object) ||
                 registry.get<Owner>(object).player != player) {
                 return;
@@ -437,7 +437,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
             const BuildingType& bt = catalog_.buildings[command.kind];
             PlayerState& ps = players_[player];
             if (!affordable(ps.stock, bt.cost) || !meets_requirements(registry, player, command.kind)) {
-                return;  // sin cobrar
+                return;  // not charged
             }
             const auto b = place_building(registry, movement, player, command.kind, command.target, false);
             if (!b) {
@@ -463,14 +463,14 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
             const auto& trains = catalog_.buildings[b.type].trains;
             ProductionQueue& q = registry.get<ProductionQueue>(object);
             const Stock& cost = catalog_.units[command.kind].cost;
-            // Un campamento de campaña paga con su propio almacén (lo traído en convoy).
+            // A field camp pays with its own store (what was brought by convoy).
             SupplyStore* store = registry.try_get<SupplyStore>(object);
             Stock& pays = store != nullptr ? store->stock : players_[player].stock;
             if (!b.working() || std::ranges::find(trains, command.kind) == trains.end() ||
                 std::cmp_greater_equal(q.items.size(), params_.queue_capacity) || !affordable(pays, cost)) {
                 return;
             }
-            add_stock(pays, cost, -1);  // se cobra al encolar
+            add_stock(pays, cost, -1);  // charged when queued
             q.items.push_back(command.kind);
             return;
         }
@@ -486,7 +486,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
 
         case CommandType::CancelTrain: {
             if (has_object && registry.all_of<Owner, Research>(object) && registry.get<Owner>(object).player == player) {
-                // Anular la investigación en curso: reembolso íntegro.
+                // Cancel the research in progress: full refund.
                 add_stock(players_[player].stock, catalog_.upgrades[registry.get<Research>(object).upgrade].cost, 1);
                 registry.remove<Research>(object);
                 return;
@@ -501,7 +501,7 @@ void EconomySystem::apply(entt::registry& registry, MovementSystem& movement, co
             }
             SupplyStore* store = registry.try_get<SupplyStore>(object);
             add_stock(store != nullptr ? store->stock : players_[player].stock, catalog_.units[q.items.back()].cost,
-                      1);  // reembolso íntegro, a quien pagó
+                      1);  // full refund, to whoever paid
             q.items.pop_back();
             if (q.items.empty()) {
                 q.progress = 0;
@@ -547,7 +547,7 @@ bool EconomySystem::can_research(const entt::registry& registry, PlayerId p, ent
     }
     for (const auto [e, r, o] : registry.view<const Research, const Owner>().each()) {
         if (o.player == p && r.upgrade == u) {
-            return false;  // ya se investiga en otro edificio
+            return false;  // already being researched in another building
         }
     }
     return affordable(players_[p].stock, up.cost);
@@ -557,7 +557,7 @@ void EconomySystem::update_research(entt::registry& registry) {
     std::vector<entt::entity> done;
     for (const auto [e, r, b, o] : registry.view<Research, const Building, const Owner>().each()) {
         if (!b.complete || b.burned) {
-            continue;  // quemada, la herrería no trabaja
+            continue;  // burnt, the blacksmith does not work
         }
         if (++r.progress >= catalog_.upgrades[r.upgrade].research_ticks) {
             done.push_back(e);
@@ -603,7 +603,7 @@ void EconomySystem::recount_population(const entt::registry& registry) {
     for (PlayerState& p : players_) {
         p.stats.peak_population = std::max(p.stats.peak_population, p.population);
     }
-    // Derrota: ver PlayerState.
+    // Defeat: see PlayerState.
     std::vector<std::uint8_t> present(players_.size(), 0);
     std::vector<std::uint8_t> vital(players_.size(), 0);
     for (const entt::entity e : units) {
@@ -632,7 +632,7 @@ void EconomySystem::update(entt::registry& registry, MovementSystem& movement, s
     stats_ = EconomyTickStats{};
     recount_population(registry);
     retire_defeated(registry, movement);
-    // Lista previa: las tareas crean y destruyen entidades (nodos agotados).
+    // Prior list: the tasks create and destroy entities (exhausted nodes).
     scratch_.clear();
     for (const entt::entity e : registry.view<Worker>()) {
         scratch_.push_back(e);
@@ -646,7 +646,7 @@ void EconomySystem::update(entt::registry& registry, MovementSystem& movement, s
 
 void EconomySystem::update_worker(entt::registry& registry, MovementSystem& movement, entt::entity e,
                                   std::uint32_t& next_order_id, Tick tick) {
-    // La referencia es estable: ninguna tarea añade ni quita componentes Worker.
+    // The reference is stable: no task adds or removes Worker components.
     Worker& w = registry.get<Worker>(e);
     switch (w.task) {
         case WorkerTask::Idle:
@@ -675,14 +675,14 @@ void EconomySystem::step_nurse(entt::registry& registry, MovementSystem& movemen
     if (!registry.valid(w.building) || !registry.all_of<Building, Owner, Footprint>(w.building) ||
         registry.get<Owner>(w.building).player != player || !registry.get<Building>(w.building).working() ||
         catalog_.buildings[registry.get<Building>(w.building).type].beds <= 0) {
-        w.task = WorkerTask::Idle;  // puesto perdido o inutilizado
+        w.task = WorkerTask::Idle;  // post lost or unusable
         return;
     }
     const Footprint f = registry.get<Footprint>(w.building);
     if (approach(registry, movement, e, w, f, next_order_id, tick) == Approach::Failed) {
         w.task = WorkerTask::Idle;
     }
-    // Al alcance se queda: los cuidados los aplica el sistema de sanidad.
+    // Within reach it stays: the care is applied by the medical system.
 }
 
 EconomySystem::Approach EconomySystem::approach(entt::registry& registry, MovementSystem& movement, entt::entity e,
@@ -692,7 +692,7 @@ EconomySystem::Approach EconomySystem::approach(entt::registry& registry, Moveme
     const FVec2 pos{p.x, p.y};
     const Fixed reach = registry.get<Unit>(e).radius + params_.interact_range;
     if (distance_sq_to(target, pos) <= mul_wide(reach, reach)) {
-        // Al alcance: se detiene si iba en un desplazamiento propio.
+        // Within reach: it stops if it was on a movement of its own.
         if (w.move_order != 0) {
             const MoveGoal* g = registry.try_get<MoveGoal>(e);
             if (g != nullptr && g->order_id == w.move_order) {
@@ -707,7 +707,7 @@ EconomySystem::Approach EconomySystem::approach(entt::registry& registry, Moveme
         if (g != nullptr && g->order_id == w.move_order && !g->arrived) {
             return Approach::Moving;
         }
-        ++w.attempts;  // el desplazamiento anterior terminó sin llegar al alcance
+        ++w.attempts;  // the previous movement ended without getting within reach
     }
     const auto tile = w.attempts < params_.approach_attempts
                           ? approach_tile(movement.grid(), target, tile_of(pos), w.attempts)
@@ -739,7 +739,7 @@ void EconomySystem::step_gather(entt::registry& registry, MovementSystem& moveme
     const std::uint32_t component = movement.grid().component(tile_of(FVec2{pos.x, pos.y}));
     const PlayerId me = registry.get<Owner>(e).player;
     if (!can_gather(registry, w.node, me)) {
-        // Agotado (por él o por otro): otro nodo del mismo recurso cerca del anterior.
+        // Exhausted (by it or by another): another node of the same resource near the previous one.
         const auto next =
             find_node_near(registry, movement.grid(), me, w.gather_kind, w.gather_area, component, entt::null);
         if (!next) {
@@ -759,7 +759,7 @@ void EconomySystem::step_gather(entt::registry& registry, MovementSystem& moveme
         case Approach::Moving:
             return;
         case Approach::Failed: {
-            // Inalcanzable (rodeado de otros aldeanos o aislado): otro nodo cercano.
+            // Unreachable (surrounded by other villagers or isolated): another nearby node.
             const auto other = ++w.retargets <= params_.approach_attempts
                                    ? find_node_near(registry, movement.grid(), me, w.gather_kind, f.origin,
                                                     component, w.node)
@@ -781,12 +781,19 @@ void EconomySystem::step_gather(entt::registry& registry, MovementSystem& moveme
     }
     ResourceNode& rn = registry.get<ResourceNode>(w.node);
     if (w.carried > 0 && w.carry_kind != rn.kind) {
-        w.carried = 0;  // lo que llevaba de otro recurso se pierde, como en el género
+        w.carried = 0;  // what it carried of another resource is lost, as in the genre
     }
     if (slowed_by_hunger(registry, e, tick)) {
         return;
     }
-    if (++w.timer < params_.gather_ticks[resource_index(rn.kind)]) {
+    std::int32_t need = params_.gather_ticks[resource_index(rn.kind)];
+    if (farm_percent_ != kPercent && registry.all_of<Building>(w.node)) {  // a farm, outside summer
+        if (farm_percent_ <= 0) {
+            return;  // there is nothing to harvest: the villager waits next to it
+        }
+        need = std::max(need * kPercent / farm_percent_, 1);
+    }
+    if (++w.timer < need) {
         return;
     }
     w.timer = 0;
@@ -812,7 +819,7 @@ bool EconomySystem::slowed_by_hunger(const entt::registry& registry, entt::entit
 void EconomySystem::step_deliver(entt::registry& registry, MovementSystem& movement, entt::entity e, Worker& w,
                                  std::uint32_t& next_order_id, Tick tick) {
     auto resume = [&w] {
-        // Vuelve a su nodo (o a buscar otro cerca); sin haber recogido nunca, queda ocioso.
+        // It goes back to its node (or to look for another nearby); having never gathered, it stays idle.
         w.task = w.gather_area.x >= 0 ? WorkerTask::Gather : WorkerTask::Idle;
         w.timer = 0;
         reset_movement(w);
@@ -834,7 +841,7 @@ void EconomySystem::step_deliver(entt::registry& registry, MovementSystem& movem
         const Position& p = registry.get<Position>(e);
         const auto d = nearest_dropoff(registry, player, w.carry_kind, tile_of(FVec2{p.x, p.y}));
         if (!d) {
-            w.task = WorkerTask::Idle;  // sin almacén: espera con la carga
+            w.task = WorkerTask::Idle;  // no store: it waits with the load
             return;
         }
         w.building = *d;
@@ -877,15 +884,15 @@ void EconomySystem::step_build(entt::registry& registry, MovementSystem& movemen
     if (slowed_by_hunger(registry, e, tick)) {
         return;
     }
-    // Cada constructor al alcance aporta un tick de trabajo: n constructores, n veces
-    // más rápido (lineal; el género suele dar rendimientos decrecientes).
+    // Each builder within reach adds one tick of work: n builders, n times
+    // faster (linear; the genre usually has diminishing returns).
     Building& b = registry.get<Building>(w.building);
     const BuildingType& bt = catalog_.buildings[b.type];
     if (b.complete) {
         repair(registry, w.building, b, bt);
         return;
     }
-    // La obra suma vida en proporción al trabajo (el daño recibido se conserva).
+    // Construction adds health in proportion to the work (the damage taken is kept).
     Health& health = registry.get<Health>(w.building);
     const auto before = std::int64_t{bt.hp} * b.progress / std::max(bt.build_ticks, 1);
     ++b.progress;
@@ -898,7 +905,7 @@ void EconomySystem::step_build(entt::registry& registry, MovementSystem& movemen
             const Footprint& road = registry.get<Footprint>(w.building);
             for (std::int32_t y = road.origin.y; y < road.origin.y + road.size; ++y) {
                 for (std::int32_t x = road.origin.x; x < road.origin.x + road.size; ++x) {
-                    movement.set_road({x, y}, bt.road_speed_percent);  // terminado: ya se corre
+                    movement.set_road({x, y}, bt.road_speed_percent);  // finished: it is moved on
                 }
             }
         }
@@ -928,8 +935,8 @@ bool EconomySystem::needs_repair(const entt::registry& registry, entt::entity bu
 }
 
 void EconomySystem::repair(entt::registry& registry, entt::entity building, Building& b, const BuildingType& bt) {
-    // Al ritmo de la construcción; cuesta madera en proporción a la vida devuelta
-    // (repair_cost_percent del coste en madera del edificio entero). Sin madera, espera.
+    // At the pace of construction; it costs wood in proportion to the health restored
+    // (repair_cost_percent of the wood cost of the whole building). With no wood, it waits.
     Health& health = registry.get<Health>(building);
     const std::int32_t gain = std::min(std::max(bt.hp / std::max(bt.build_ticks, 1), 1), health.max_hp - health.hp);
     PlayerState& ps = players_[registry.get<Owner>(building).player];
@@ -944,7 +951,7 @@ void EconomySystem::repair(entt::registry& registry, entt::entity building, Buil
     b.repair_acc = acc % scale;
     health.hp += gain;
     if (health.hp >= health.max_hp) {
-        b.burned = false;  // tejado e interior rehechos
+        b.burned = false;  // roof and interior rebuilt
         b.repair_acc = 0;
     }
 }
@@ -969,9 +976,9 @@ std::optional<entt::entity> EconomySystem::find_node_near(const entt::registry& 
     if (center.x < 0 || component == 0) {
         return std::nullopt;
     }
-    // Solo cuenta un nodo con sitio (gatherers_per_tile) y con alguna casilla vecina en
-    // la componente del aldeano: en un bosque denso, los árboles del interior no se
-    // pueden talar hasta abrir paso.
+    // Only a node with room (gatherers_per_tile) and with some neighbouring tile in
+    // the villager's component counts: in a dense forest, the trees inside cannot
+    // be felled until a way is opened.
     const auto accessible = [&](entt::entity o) {
         bool found = false;
         for_each_ring_tile(registry.get<Footprint>(o), 1, [&](TileCoord c) {
@@ -979,8 +986,8 @@ std::optional<entt::entity> EconomySystem::find_node_near(const entt::registry& 
         });
         return found;
     };
-    // Anillos de Chebyshev crecientes; en cada uno, el de menor distancia octil al
-    // centro y, a igualdad, el primero en orden de recorrido.
+    // Growing Chebyshev rings; in each one, the one with the smallest octile distance to the
+    // centre and, on a tie, the first in scan order.
     for (std::int32_t r = 0; r <= params_.retarget_radius_tiles; ++r) {
         entt::entity best = entt::null;
         std::int32_t best_d = std::numeric_limits<std::int32_t>::max();
@@ -1046,8 +1053,8 @@ void EconomySystem::remove_building(entt::registry& registry, MovementSystem& mo
     if (amount <= 0) {
         return;
     }
-    // Escombros del tamaño del solar, con la cantidad que dio el edificio. Los de un muro
-    // o una puerta son una brecha: no cierran el paso.
+    // Rubble the size of the plot, with the amount the building gave. Those of a wall
+    // or a gate are a breach: they do not block the way.
     const bool breach = bt.climbable || bt.gate;
     const NodeTypeId type = breach ? (stone ? params_.breach_stone : params_.breach_wood)
                                    : (stone ? params_.rubble_stone : params_.rubble_wood);
@@ -1076,7 +1083,7 @@ void EconomySystem::step_demolish(entt::registry& registry, MovementSystem& move
     if (slowed_by_hunger(registry, e, tick)) {
         return;
     }
-    // Desmontar va al ritmo de construir: cada aldeano quita la vida que pondría.
+    // Dismantling goes at the pace of building: each villager removes the health they would add.
     const BuildingType& bt = catalog_.buildings[registry.get<Building>(w.building).type];
     Health& health = registry.get<Health>(w.building);
     health.hp -= std::max(bt.hp / std::max(bt.build_ticks, 1), 1);
@@ -1097,7 +1104,7 @@ void EconomySystem::retire_defeated(entt::registry& registry, MovementSystem& mo
     if (std::ranges::none_of(players_, &PlayerState::defeated)) {
         return;
     }
-    // Lista previa en el orden de la vista: destruir mientras se recorre la invalida.
+    // Prior list in view order: destroying while iterating invalidates it.
     scratch_.clear();
     for (const auto [e, owner] : registry.view<const Owner>().each()) {
         if (players_[owner.player].defeated) {
@@ -1119,7 +1126,7 @@ void EconomySystem::update_production(entt::registry& registry, const MovementSy
         scratch_.push_back(e);
     }
     for (const entt::entity e : scratch_) {
-        // Referencias estables: crear una unidad no toca Building ni ProductionQueue.
+        // Stable references: creating a unit touches neither Building nor ProductionQueue.
         Building& b = registry.get<Building>(e);
         ProductionQueue& q = registry.get<ProductionQueue>(e);
         if (!b.working() || q.items.empty()) {
@@ -1130,7 +1137,7 @@ void EconomySystem::update_production(entt::registry& registry, const MovementSy
         const UnitType& ut = catalog_.units[type];
         PlayerState& ps = players_[player];
         if (ps.population + ut.population > ps.population_cap) {
-            continue;  // sin plazas: la cola se detiene, no se pierde nada
+            continue;  // no room: the queue stops, nothing is lost
         }
         if (q.progress < ut.train_ticks) {
             ++q.progress;
@@ -1140,11 +1147,11 @@ void EconomySystem::update_production(entt::registry& registry, const MovementSy
         }
         const auto tile = spawn_tile(movement.grid(), registry.get<Footprint>(e), b.spawned);
         if (!tile) {
-            continue;  // rodeado: la unidad espera lista hasta que haya sitio
+            continue;  // surrounded: the unit waits ready until there is room
         }
         const entt::entity unit = spawn_unit(registry, player, type, tile_center(*tile));
         if (b.rally.x >= 0) {
-            registry.emplace<Waypoints>(unit, std::vector<TileCoord>{b.rally});  // al punto de reunión
+            registry.emplace<Waypoints>(unit, std::vector<TileCoord>{b.rally});  // to the rally point
         }
         ++b.spawned;
         ps.population += ut.population;
@@ -1175,7 +1182,7 @@ void EconomySystem::hash_into(StateHasher& h, const entt::registry& registry) co
         h.add_u32(r.upgrade);
         h.add_i32(r.progress);
     }
-    // La ocupación de la rejilla se deriva de las huellas: basta con hashear estas.
+    // Grid occupancy derives from the footprints: hashing these is enough.
     for (const auto [e, o] : registry.view<const Owner>().each()) {
         h.add_u32(entt::to_integral(e));
         h.add_u32(o.player);
@@ -1200,7 +1207,7 @@ void EconomySystem::hash_into(StateHasher& h, const entt::registry& registry) co
         h.add_u32(b.burned ? 1U : 0U);
         h.add_u64(static_cast<std::uint64_t>(b.repair_acc));
         h.add_u32(b.spawned);
-        if (b.rally.x >= 0) {  // solo si lo hay: sin él, el hash es el de siempre
+        if (b.rally.x >= 0) {  // only if there is one: without it, the hash is the usual one
             h.add_i32(b.rally.x);
             h.add_i32(b.rally.y);
         }
@@ -1230,4 +1237,4 @@ void EconomySystem::hash_into(StateHasher& h, const entt::registry& registry) co
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

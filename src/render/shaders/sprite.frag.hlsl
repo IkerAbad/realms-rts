@@ -1,16 +1,16 @@
-// Muestra el atlas y multiplica por el color de la instancia. Enlace de SDL_GPU para
-// fragmento: textura y sampler en (t0, s0, space2) = set 2, binding 0 en SPIR-V, donde
-// SDL espera un sampler combinado.
+// Samples the atlas and multiplies by the instance colour. SDL_GPU binding for the
+// fragment stage: texture and sampler in (t0, s0, space2) = set 2, binding 0 in SPIR-V, where
+// SDL expects a combined sampler.
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]]
 Texture2D<float4> atlas : register(t0, space2);
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]]
 SamplerState atlas_sampler : register(s0, space2);
 
-// Mismas entradas, en el mismo orden, que la salida del vértice (SV_Position incluida):
-// Direct3D 12 exige que la firma de entrada del fragmento case con la de salida del
-// vértice registro a registro; sin SV_Position, la creación del pipeline falla con
-// E_INVALIDARG (Vulkan, que enlaza por location, lo tolera).
+// The same inputs, in the same order, as the vertex output (SV_Position included):
+// Direct3D 12 requires the fragment's input signature to match the vertex's output
+// signature register by register; without SV_Position, creating the pipeline fails with
+// E_INVALIDARG (Vulkan, which links by location, tolerates it).
 struct Input
 {
     float4 position : SV_Position;

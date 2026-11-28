@@ -1,12 +1,12 @@
 #pragma once
 
-// Objetivos de escenario (F4): lo que gana o pierde una partida de campaña además de la
-// conquista. Son reglas de la simulación (deterministas, en el hash); sin objetivos no
-// hacen nada y no tocan el hash, así que las partidas normales no cambian.
+// Scenario objectives (F4): what wins or loses a campaign match besides
+// conquest. They are simulation rules (deterministic, in the hash); without objectives they
+// do nothing and do not touch the hash, so normal matches do not change.
 //
-// Un jugador gana cuando ha cumplido todos sus objetivos (los de conservar cuentan
-// mientras no fallen; hace falta al menos uno de otro tipo). Pierde si falla uno de
-// conservar o si otro gana antes. El primero que gana decide la partida.
+// A player wins when they have fulfilled all their objectives (keep objectives count
+// while they do not fail; at least one of another kind is needed). They lose if a keep
+// objective fails or if someone else wins first. The first to win decides the match.
 
 #include <cstdint>
 #include <optional>
@@ -18,17 +18,19 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher;
 
 enum class ObjectiveKind : std::uint8_t {
-    Destroy,  // que no quede nada del tipo (unidades o edificios de target, en la zona)
-    Keep,     // que quede algo del tipo (de target); si no queda, falla
-    Survive,  // llegar al tick `ticks`
-    Reach,    // tener `count` unidades propias del tipo (o tropa) en la zona
-    Gather,   // tener `count` de `resource` en el almacén
-    Defeat,   // que target quede derrotado
+    Destroy,  // nothing of the type may remain (units or buildings of target, in the zone)
+    Keep,     // something of the type must remain (of target); if nothing remains, it fails
+    Survive,  // reach tick `ticks`
+    Reach,    // have `count` own units of the type (or troops) in the zone
+    Gather,   // have `count` of `resource` in the store
+    Defeat,   // that target ends up defeated
+    Have,     // have `count` units of the type (no type: troops) or finished buildings, in the zone if there is one
+    Collect,  // have gathered `count` of `resource` since the start (what was delivered, even if spent)
 };
 
 enum class ObjectiveStatus : std::uint8_t { Pending, Done, Failed };
@@ -37,14 +39,14 @@ inline constexpr std::uint8_t kAnyObjectType = 0xFF;
 
 struct Objective {
     ObjectiveKind kind = ObjectiveKind::Survive;
-    PlayerId player = 0;  // de quién es el objetivo
-    PlayerId target = 0;  // dueño de lo que se destruye, conserva o derrota
-    bool units = false;   // Destroy, Keep, Reach: `type` es un tipo de unidad (si no, de edificio)
-    std::uint8_t type = kAnyObjectType;  // kAnyObjectType: cualquiera (Reach: cualquier tropa)
-    std::int32_t count = 1;              // Reach: unidades; Gather: cantidad
-    Resource resource = Resource::Food;  // Gather
-    bool zoned = false;                  // con zona; si no, todo el mapa
-    TileCoord zone_min;                  // esquinas de la zona, incluidas
+    PlayerId player = 0;  // whose objective it is
+    PlayerId target = 0;  // owner of what is destroyed, kept or defeated
+    bool units = false;   // Destroy, Keep, Reach, Have: `type` is a unit type (otherwise, a building type)
+    std::uint8_t type = kAnyObjectType;  // kAnyObjectType: any (Reach: any troop)
+    std::int32_t count = 1;              // Reach, Have: units or buildings; Gather: amount
+    Resource resource = Resource::Food;  // Gather, Collect
+    bool zoned = false;                  // with a zone; otherwise, the whole map
+    TileCoord zone_min;                  // corners of the zone, included
     TileCoord zone_max;
     Tick ticks = 0;                      // Survive
 
@@ -53,9 +55,9 @@ struct Objective {
     }
 };
 
-// data/config/engine.toml, sección [objectives].
+// data/config/engine.toml, section [objectives].
 struct ObjectiveParams {
-    std::int32_t check_every_ticks = 1;  // cada cuánto se comprueban
+    std::int32_t check_every_ticks = 1;  // how often they are checked
 };
 
 class ObjectiveSystem {
@@ -63,14 +65,14 @@ public:
     ObjectiveSystem(const ObjectiveParams& params, std::vector<Objective> objectives, std::vector<UnitType> unit_types,
                     std::size_t player_count);
 
-    // Al final del tick (después del combate). No hace nada sin objetivos o ya decidida.
+    // At the end of the tick (after combat). Does nothing without objectives or once decided.
     void update(const entt::registry& registry, const EconomySystem& economy, Tick tick);
 
     [[nodiscard]] bool active() const noexcept { return !objectives_.empty(); }
     [[nodiscard]] const std::vector<Objective>& objectives() const noexcept { return objectives_; }
     [[nodiscard]] const std::vector<ObjectiveStatus>& status() const noexcept { return status_; }
     [[nodiscard]] std::optional<PlayerId> winner() const noexcept { return winner_; }
-    // Ha fallado un objetivo de conservar, o ha ganado otro.
+    // A keep objective has failed, or someone else has won.
     [[nodiscard]] bool lost(PlayerId p) const noexcept;
 
     void hash_into(StateHasher& h) const;
@@ -86,4 +88,4 @@ private:
     std::optional<PlayerId> winner_;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

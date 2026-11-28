@@ -1,11 +1,11 @@
 #pragma once
 
-// Presentación con SDL_GPU. Lee snapshots de la simulación y nunca escribe en ella.
+// Presentation with SDL_GPU. It reads snapshots of the simulation and never writes to it.
 //
-// Por fotograma:
-//   begin_frame()     nuevo fotograma de ImGui (el juego añade sus paneles después)
-//   draw_scene()      traduce la escena a instancias de sprite (CPU)
-//   end_frame()       sube las instancias, dibuja sprites + ImGui y presenta
+// Per frame:
+//   begin_frame()     new ImGui frame (the game adds its panels afterwards)
+//   draw_scene()      translates the scene into sprite instances (CPU)
+//   end_frame()       uploads the instances, draws sprites + ImGui and presents
 
 #include <array>
 #include <cstdint>
@@ -28,14 +28,14 @@ struct SDL_GPUBuffer;
 struct SDL_GPUTransferBuffer;
 union SDL_Event;
 
-namespace rts::render {
+namespace realms::render {
 
 struct RendererDesc {
     SDL_Window* window = nullptr;
     bool vsync = true;
     ViewParams view;
     std::vector<std::array<std::uint8_t, 3>> terrain_colors;
-    const ArtSpec* art = nullptr;  // arte propio (F1); null: formas planas
+    const ArtSpec* art = nullptr;  // own art (F1); null: flat shapes
 };
 
 class Renderer {
@@ -52,7 +52,7 @@ public:
     [[nodiscard]] bool ui_wants_mouse() const noexcept;
     [[nodiscard]] bool ui_wants_keyboard() const noexcept;
 
-    // Tamaño de la ventana en píxeles lógicos: el mismo espacio que el ratón y la escena.
+    // Window size in logical pixels: the same space as the mouse and the scene.
     [[nodiscard]] Vec2 screen_size() const noexcept;
 
     void begin_frame();
@@ -86,4 +86,4 @@ private:
     std::size_t sprites_last_frame_ = 0;
 };
 
-}  // namespace rts::render
+}  // namespace realms::render

@@ -1,18 +1,18 @@
 #pragma once
 
-// Generadores deterministas de la simulación. Solo enteros sin signo de 64 bits, con
-// aritmética módulo 2^64 definida por el estándar: salida idéntica en toda plataforma.
+// Deterministic generators of the simulation. Only unsigned 64-bit integers, with
+// modulo 2^64 arithmetic defined by the standard: identical output on every platform.
 //
-// xoshiro256++ y splitmix64: algoritmos de Blackman y Vigna (dominio público),
-// https://prng.di.unimi.it/ . splitmix64 se usa solo para expandir una semilla de
-// 64 bits a los 256 bits de estado, que es lo que recomiendan los autores.
+// xoshiro256++ and splitmix64: algorithms by Blackman and Vigna (public domain),
+// https://prng.di.unimi.it/ . splitmix64 is only used to expand a 64-bit seed
+// to the 256 bits of state, which is what the authors recommend.
 
 #include <array>
 #include <bit>
 #include <cassert>
 #include <cstdint>
 
-namespace rts::sim {
+namespace realms::sim {
 
 class SplitMix64 {
 public:
@@ -40,8 +40,8 @@ public:
         }
     }
 
-    // Estado explícito, para restaurar partidas y para los vectores de referencia.
-    // El estado todo a cero es inválido: el generador devolvería ceros para siempre.
+    // Explicit state, to restore matches and for the reference vectors.
+    // The all-zero state is invalid: the generator would return zeros forever.
     [[nodiscard]] static constexpr Xoshiro256pp from_state(const State& state) noexcept {
         assert(state[0] != 0 || state[1] != 0 || state[2] != 0 || state[3] != 0);
         Xoshiro256pp rng(0);
@@ -61,11 +61,11 @@ public:
         return result;
     }
 
-    // Entero uniforme en [0, bound). Método de Lemire con multiplicación 32x32->64:
-    // sin sesgo y sin enteros de 128 bits, que MSVC no tiene.
+    // Uniform integer in [0, bound). Lemire's method with 32x32->64 multiplication:
+    // unbiased and without 128-bit integers, which MSVC does not have.
     constexpr std::uint32_t next_below(std::uint32_t bound) noexcept {
         assert(bound > 0);
-        // Los 32 bits altos son los de mejor calidad en xoshiro256++.
+        // The high 32 bits are the best quality ones in xoshiro256++.
         std::uint64_t m = (next() >> 32) * std::uint64_t{bound};
         auto low = static_cast<std::uint32_t>(m);
         if (low < bound) {
@@ -78,7 +78,7 @@ public:
         return static_cast<std::uint32_t>(m >> 32);
     }
 
-    // Entero uniforme en [lo, hi], ambos incluidos. Requiere hi - lo < 2^32 - 1.
+    // Uniform integer in [lo, hi], both included. Requires hi - lo < 2^32 - 1.
     constexpr std::int32_t next_in_range(std::int32_t lo, std::int32_t hi) noexcept {
         assert(lo <= hi);
         const auto span = static_cast<std::uint32_t>(std::int64_t{hi} - lo + 1);
@@ -91,4 +91,4 @@ private:
     State s_{};
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

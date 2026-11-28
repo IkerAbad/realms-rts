@@ -1,6 +1,6 @@
-// Pruebas de la niebla de guerra sobre VisionSystem con un mapa a medida: alcance de
-// la vista, árboles que tapan y esconden, altura (más vista desde arriba, lomas que
-// tapan), noche, lo explorado que se queda y la memoria de edificios enemigos.
+// Fog-of-war tests on VisionSystem with a custom map: reach of
+// sight, trees that cover and hide, height (more sight from above, ridges that
+// cover), night, what is explored staying, and the memory of enemy buildings.
 
 #include <cstdint>
 #include <vector>
@@ -10,20 +10,20 @@
 #include "sim/vision.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::Footprint;
-using rts::sim::Owner;
-using rts::sim::Position;
-using rts::sim::TileCoord;
-using rts::sim::TileMap;
-using rts::sim::VisionParams;
-using rts::sim::VisionSystem;
-using namespace rts::test;
+using realms::sim::Footprint;
+using realms::sim::Owner;
+using realms::sim::Position;
+using realms::sim::TileCoord;
+using realms::sim::TileMap;
+using realms::sim::VisionParams;
+using realms::sim::VisionSystem;
+using namespace realms::test;
 
 namespace {
 
 constexpr std::int32_t kSize = 64;
-constexpr std::int32_t kSight = 6;  // vista del soldado de prueba
-constexpr rts::sim::NodeTypeId kTreeType = 0;
+constexpr std::int32_t kSight = 6;  // sight of the test soldier
+constexpr realms::sim::NodeTypeId kTreeType = 0;
 
 VisionParams params() {
     VisionParams p;
@@ -36,26 +36,26 @@ VisionParams params() {
     p.night_ticks = 1000;
     p.twilight_ticks = 0;
     p.night_sight_percent = 50;
-    p.start_tick = 0;  // de día en el tick 0
+    p.start_tick = 0;  // daytime at tick 0
     return p;
 }
 
 struct Fixture {
     TileMap map{kSize, kSize};
     entt::registry registry;
-    std::vector<rts::sim::UnitType> units = test_unit_types();
-    std::vector<rts::sim::BuildingType> buildings = test_building_types();
-    std::vector<rts::sim::ResourceNodeType> nodes{{rts::sim::Resource::Wood, 100, 1, true}};
+    std::vector<realms::sim::UnitType> units = test_unit_types();
+    std::vector<realms::sim::BuildingType> buildings = test_building_types();
+    std::vector<realms::sim::ResourceNodeType> nodes{{realms::sim::Resource::Wood, 100, 1, true}};
 
     Fixture() { units[kSoldier].combat.sight_tiles = kSight; }
 
     VisionSystem vision(const VisionParams& p = params()) { return {p, map, units, buildings, nodes, 2}; }
 
-    entt::entity unit(rts::sim::PlayerId owner, TileCoord t) {
+    entt::entity unit(realms::sim::PlayerId owner, TileCoord t) {
         const auto e = registry.create();
-        registry.emplace<rts::sim::Unit>(e, kSoldier, units[kSoldier].radius, units[kSoldier].speed);
-        registry.emplace<Position>(e, rts::sim::Fixed::from_int(t.x) + rts::sim::Fixed::from_ratio(1, 2),
-                                   rts::sim::Fixed::from_int(t.y) + rts::sim::Fixed::from_ratio(1, 2));
+        registry.emplace<realms::sim::Unit>(e, kSoldier, units[kSoldier].radius, units[kSoldier].speed);
+        registry.emplace<Position>(e, realms::sim::Fixed::from_int(t.x) + realms::sim::Fixed::from_ratio(1, 2),
+                                   realms::sim::Fixed::from_int(t.y) + realms::sim::Fixed::from_ratio(1, 2));
         registry.emplace<Owner>(e, owner);
         return e;
     }
@@ -63,25 +63,25 @@ struct Fixture {
     void tree(TileCoord t) {
         const auto e = registry.create();
         registry.emplace<Footprint>(e, t, 1);
-        registry.emplace<rts::sim::ResourceNode>(e, kTreeType, rts::sim::Resource::Wood, 100);
+        registry.emplace<realms::sim::ResourceNode>(e, kTreeType, realms::sim::Resource::Wood, 100);
     }
 
-    entt::entity building(rts::sim::PlayerId owner, TileCoord origin) {
+    entt::entity building(realms::sim::PlayerId owner, TileCoord origin) {
         const auto e = registry.create();
         registry.emplace<Footprint>(e, origin, 2);
-        rts::sim::Building b;
+        realms::sim::Building b;
         b.type = kHouse;
         b.complete = true;
-        registry.emplace<rts::sim::Building>(e, b);
+        registry.emplace<realms::sim::Building>(e, b);
         registry.emplace<Owner>(e, owner);
-        registry.emplace<rts::sim::Health>(e, 500, 500);
+        registry.emplace<realms::sim::Health>(e, 500, 500);
         return e;
     }
 };
 
 }  // namespace
 
-TEST_CASE("Visión: sin niebla todo se ve; con ella, solo dentro del alcance") {
+TEST_CASE("Vision: without fog everything is seen; with it, only within reach") {
     Fixture f;
     f.unit(0, {20, 20});
     VisionSystem off = f.vision(VisionParams{});
@@ -92,23 +92,23 @@ TEST_CASE("Visión: sin niebla todo se ve; con ella, solo dentro del alcance") {
     CHECK(v.visible(0, {20, 20}));
     CHECK(v.visible(0, {20 + kSight, 20}));
     CHECK_FALSE(v.visible(0, {20 + kSight + 1, 20}));
-    CHECK_FALSE(v.visible(1, {20, 20}));  // el otro jugador no ve nada
+    CHECK_FALSE(v.visible(1, {20, 20}));  // the other player sees nothing
     CHECK_FALSE(v.explored(0, {40, 40}));
 }
 
-TEST_CASE("Visión: lo explorado se queda al irse; lo visible, no") {
+TEST_CASE("Vision: what is explored stays on leaving; what is visible, not") {
     Fixture f;
     const auto e = f.unit(0, {20, 20});
     VisionSystem v = f.vision();
     v.update(f.registry, 0, true);
-    f.registry.replace<Position>(e, rts::sim::Fixed::from_int(50), rts::sim::Fixed::from_int(50));
+    f.registry.replace<Position>(e, realms::sim::Fixed::from_int(50), realms::sim::Fixed::from_int(50));
     v.update(f.registry, 1, true);
     CHECK_FALSE(v.visible(0, {20, 20}));
     CHECK(v.explored(0, {20, 20}));
     CHECK(v.visible(0, {50, 50}));
 }
 
-TEST_CASE("Visión: los árboles dejan ver un par de casillas de bosque y esconden a quien está dentro") {
+TEST_CASE("Vision: trees let a couple of forest tiles be seen and hide whoever is inside") {
     Fixture f;
     f.unit(0, {10, 20});
     for (std::int32_t x = 12; x <= 16; ++x) {
@@ -117,16 +117,16 @@ TEST_CASE("Visión: los árboles dejan ver un par de casillas de bosque y escond
     VisionSystem v = f.vision();
     v.update(f.registry, 0, true);
     CHECK(v.visible(0, {12, 20}));
-    CHECK(v.visible(0, {14, 20}));        // 2 casillas de bosque por delante
+    CHECK(v.visible(0, {14, 20}));        // 2 tiles of forest ahead
     CHECK_FALSE(v.visible(0, {15, 20}));  // 3: ya no
-    // Una unidad enemiga entre árboles a 4 casillas no se ve; a 2, sí.
+    // An enemy unit among trees 4 tiles away is not seen; at 2, it is.
     const auto far = f.unit(1, {14, 20});
     const auto close = f.unit(1, {12, 20});
     CHECK_FALSE(v.sees_unit(f.registry, 0, far));
     CHECK(v.sees_unit(f.registry, 0, close));
-    // Talar el bosque abre la vista.
+    // Felling the forest opens up the view.
     std::vector<entt::entity> trees;
-    for (const auto e : f.registry.view<rts::sim::ResourceNode>()) {
+    for (const auto e : f.registry.view<realms::sim::ResourceNode>()) {
         trees.push_back(e);
     }
     f.registry.destroy(trees.begin(), trees.end());
@@ -134,26 +134,26 @@ TEST_CASE("Visión: los árboles dejan ver un par de casillas de bosque y escond
     CHECK(v.visible(0, {15, 20}));
 }
 
-TEST_CASE("Visión: desde arriba se ve más lejos y una loma tapa lo que hay detrás") {
+TEST_CASE("Vision: from above one sees further and a ridge covers what is behind it") {
     Fixture f;
-    // Observador en una loma de nivel 3: ve 3 casillas más cuesta abajo.
+    // Observer on a level-3 ridge: it sees 3 tiles further downhill.
     f.map.set_elevation({20, 20}, 3);
     f.unit(0, {20, 20});
     VisionSystem v = f.vision();
     v.update(f.registry, 0, true);
     CHECK(v.visible(0, {20 + kSight + 3, 20}));
     CHECK_FALSE(v.visible(0, {20 + kSight + 4, 20}));
-    // Una cresta más alta que ambos extremos tapa lo de detrás.
+    // A crest higher than both ends covers what is behind it.
     Fixture g;
     g.unit(0, {20, 20});
     g.map.set_elevation({22, 20}, 2);
     VisionSystem w = g.vision();
     w.update(g.registry, 0, true);
-    CHECK(w.visible(0, {22, 20}));         // la cresta misma se ve
-    CHECK_FALSE(w.visible(0, {24, 20}));   // detrás, no
+    CHECK(w.visible(0, {22, 20}));         // the crest itself is seen
+    CHECK_FALSE(w.visible(0, {24, 20}));   // behind it, not
 }
 
-TEST_CASE("Visión: de noche la vista baja a la mitad, con amanecer gradual") {
+TEST_CASE("Vision: at night sight drops to half, with a gradual dawn") {
     Fixture f;
     f.unit(0, {20, 20});
     VisionParams p = params();
@@ -161,14 +161,14 @@ TEST_CASE("Visión: de noche la vista baja a la mitad, con amanecer gradual") {
     VisionSystem v = f.vision(p);
     CHECK(v.daylight_percent(500) == 100);
     CHECK(v.daylight_percent(1500) == 50);
-    CHECK(v.daylight_percent(50) == 75);   // amanecer a medias
-    CHECK(v.daylight_percent(950) == 75);  // anochecer a medias
+    CHECK(v.daylight_percent(50) == 75);   // half-way through dawn
+    CHECK(v.daylight_percent(950) == 75);  // half-way through dusk
     v.update(f.registry, 1500, true);
     CHECK(v.visible(0, {20 + kSight / 2, 20}));
     CHECK_FALSE(v.visible(0, {20 + kSight / 2 + 1, 20}));
 }
 
-TEST_CASE("Visión: un edificio enemigo se recuerda como se vio, aunque caiga sin verlo") {
+TEST_CASE("Vision: an enemy building is remembered as it was seen, even if it falls unseen") {
     Fixture f;
     const auto scout = f.unit(0, {20, 20});
     const auto house = f.building(1, {23, 20});
@@ -176,13 +176,13 @@ TEST_CASE("Visión: un edificio enemigo se recuerda como se vio, aunque caiga si
     v.update(f.registry, 0, true);
     REQUIRE(v.memory(0).size() == 1);
     CHECK(v.memory(0)[0].entity == house);
-    // El explorador se va y la casa cae: se sigue recordando.
-    f.registry.replace<Position>(scout, rts::sim::Fixed::from_int(55), rts::sim::Fixed::from_int(55));
+    // The scout leaves and the house falls: it is still remembered.
+    f.registry.replace<Position>(scout, realms::sim::Fixed::from_int(55), realms::sim::Fixed::from_int(55));
     f.registry.destroy(house);
     v.update(f.registry, 1, true);
     CHECK(v.memory(0).size() == 1);
-    // Al volver a ver el sitio vacío, se olvida.
-    f.registry.replace<Position>(scout, rts::sim::Fixed::from_int(20), rts::sim::Fixed::from_int(20));
+    // On seeing the empty site again, it is forgotten.
+    f.registry.replace<Position>(scout, realms::sim::Fixed::from_int(20), realms::sim::Fixed::from_int(20));
     v.update(f.registry, 2, true);
     CHECK(v.memory(0).empty());
 }

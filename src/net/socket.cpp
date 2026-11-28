@@ -29,14 +29,14 @@
 #include <cstring>
 #endif
 
-namespace rts::net {
+namespace realms::net {
 
 namespace {
 
 constexpr std::size_t kFrameHeader = sizeof(std::uint32_t);
 constexpr unsigned kByteBits = 8;
 constexpr unsigned kByteMask = 0xffU;
-// Bytes leídos por llamada a recv.
+// Bytes read per call to recv.
 constexpr std::size_t kReadChunk = 16 * 1024;
 
 #ifdef _WIN32
@@ -44,12 +44,12 @@ using RawSocket = SOCKET;
 constexpr RawSocket kRawInvalid = ~RawSocket{0};
 using PollFd = WSAPOLLFD;
 
-// Las macros MAKEWORD, FIONBIO e INADDR_ANY de Winsock llevan conversiones al estilo C
-// que -Wold-style-cast señala donde se expanden: se escriben sus valores aquí.
+// The Winsock macros MAKEWORD, FIONBIO and INADDR_ANY contain C-style casts
+// that -Wold-style-cast flags where they expand: their values are written here.
 constexpr WORD kWinsockVersion = 0x0202;                     // MAKEWORD(2, 2)
 constexpr long kFionbio = static_cast<long>(0x8004667EUL);  // _IOW('f', 126, u_long)
 
-// Winsock exige WSAStartup antes de nada; se hace una vez y se deja hasta el final.
+// Winsock requires WSAStartup before anything else; it is done once and left until the end.
 bool ensure_init() {
     static const bool ok = [] {
         WSADATA wsa{};
@@ -75,7 +75,7 @@ std::int64_t sys_recv(RawSocket s, std::uint8_t* data, std::size_t n) {
 int sys_poll(PollFd* fds, std::size_t n, int timeout_ms) {
     return WSAPoll(fds, static_cast<ULONG>(n), timeout_ms);
 }
-std::string error_text(int err) { return std::format("error de Winsock {}", err); }
+std::string error_text(int err) { return std::format("Winsock error {}", err); }
 #else
 using RawSocket = int;
 constexpr RawSocket kRawInvalid = -1;
@@ -91,7 +91,7 @@ bool set_nonblocking(RawSocket s) {
     return flags >= 0 && fcntl(s, F_SETFL, flags | O_NONBLOCK) == 0;
 }
 #ifdef MSG_NOSIGNAL
-constexpr int kSendFlags = MSG_NOSIGNAL;  // sin SIGPIPE si el otro ya cerró
+constexpr int kSendFlags = MSG_NOSIGNAL;  // no SIGPIPE if the other side has already closed
 #else
 constexpr int kSendFlags = 0;
 #endif
@@ -107,7 +107,7 @@ RawSocket raw(Socket::Handle h) { return static_cast<RawSocket>(h); }
 Socket::Handle wrap(RawSocket s) { return s == kRawInvalid ? Socket::kInvalid : static_cast<Socket::Handle>(s); }
 
 void set_no_delay(RawSocket s) {
-    // Mensajes pequeños y frecuentes: sin el algoritmo de Nagle cada turno sale ya.
+    // Small, frequent messages: without Nagle's algorithm each turn goes out at once.
     const int one = 1;
     setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), static_cast<socklen_t>(sizeof(one)));
 }
@@ -136,17 +136,17 @@ Connection::Connection(Socket socket, std::uint32_t max_frame_bytes)
 std::expected<Connection, std::string> Connection::start_connect(std::string_view host, std::uint16_t port,
                                                                  std::uint32_t max_frame_bytes) {
     if (!ensure_init()) {
-        return std::unexpected("no se pudo iniciar la red del sistema");
+        return std::unexpected("could not start the system's networking");
     }
     addrinfo hints{};
-    hints.ai_family = AF_INET;  // el anfitrión escucha en IPv4
+    hints.ai_family = AF_INET;  // the host listens on IPv4
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP;
     addrinfo* list = nullptr;
     const std::string host_str(host);
     const std::string port_str = std::to_string(port);
     if (getaddrinfo(host_str.c_str(), port_str.c_str(), &hints, &list) != 0 || list == nullptr) {
-        return std::unexpected(std::format("no se encuentra el anfitrión '{}'", host));
+        return std::unexpected(std::format("host '{}' not found", host));
     }
     Socket sock(wrap(socket(list->ai_family, list->ai_socktype, list->ai_protocol)));
     std::string error;
@@ -164,7 +164,7 @@ std::expected<Connection, std::string> Connection::start_connect(std::string_vie
     }
     freeaddrinfo(list);
     if (!error.empty()) {
-        return std::unexpected(std::format("no se pudo conectar con {}:{}: {}", host, port, error));
+        return std::unexpected(std::format("could not connect to {}:{}: {}", host, port, error));
     }
     Connection c(std::move(sock), max_frame_bytes);
     c.connecting_ = true;
@@ -176,7 +176,7 @@ bool Connection::finish_connect() {
     fd.fd = raw(socket_.handle());
     fd.events = POLLOUT;
     if (sys_poll(&fd, 1, 0) <= 0) {
-        return false;  // aún no
+        return false;  // not yet
     }
     int so_error = 0;
     auto len = static_cast<socklen_t>(sizeof(so_error));
@@ -185,9 +185,9 @@ bool Connection::finish_connect() {
         close(error_text(so_error));
         return false;
     }
-    // Windows señala el fallo de connect con POLLERR/POLLHUP y SO_ERROR a 0 en algunos casos.
+    // Windows signals a failed connect with POLLERR/POLLHUP and SO_ERROR at 0 in some cases.
     if ((fd.revents & (POLLERR | POLLHUP)) != 0) {
-        close("conexión rechazada");
+        close("connection refused");
         return false;
     }
     set_no_delay(raw(socket_.handle()));
@@ -199,7 +199,7 @@ void Connection::send(std::span<const std::uint8_t> frame) {
     if (!open()) {
         return;
     }
-    // Lo ya enviado se descarta antes de crecer.
+    // What has already been sent is discarded before growing.
     if (sent_ > 0 && sent_ == out_.size()) {
         out_.clear();
         sent_ = 0;
@@ -225,7 +225,7 @@ bool Connection::pump() {
             if (would_block(err)) {
                 break;
             }
-            close("envío: " + error_text(err));
+            close("send: " + error_text(err));
             return false;
         }
         sent_ += static_cast<std::size_t>(n);
@@ -238,7 +238,7 @@ bool Connection::pump() {
     for (;;) {
         const std::int64_t n = sys_recv(raw(socket_.handle()), buf, sizeof(buf));
         if (n == 0) {
-            close("el otro extremo cerró la conexión");
+            close("the other end closed the connection");
             return false;
         }
         if (n < 0) {
@@ -246,7 +246,7 @@ bool Connection::pump() {
             if (would_block(err)) {
                 break;
             }
-            close("recepción: " + error_text(err));
+            close("receive: " + error_text(err));
             return false;
         }
         in_.insert(in_.end(), buf, buf + n);
@@ -263,7 +263,7 @@ std::optional<std::vector<std::uint8_t>> Connection::receive() {
         n |= static_cast<std::uint32_t>(in_[i]) << (kByteBits * i);
     }
     if (n > max_frame_) {
-        close(std::format("trama de {} bytes, más que el máximo ({})", n, max_frame_));
+        close(std::format("frame of {} bytes, more than the maximum ({})", n, max_frame_));
         in_.clear();
         return std::nullopt;
     }
@@ -284,28 +284,28 @@ void Connection::close(std::string reason) {
 
 std::expected<Listener, std::string> Listener::listen(std::uint16_t port) {
     if (!ensure_init()) {
-        return std::unexpected("no se pudo iniciar la red del sistema");
+        return std::unexpected("could not start the system's networking");
     }
     Listener l;
     l.socket_ = Socket(wrap(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)));
     if (!l.socket_.valid()) {
-        return std::unexpected("no se pudo crear el socket: " + error_text(last_error()));
+        return std::unexpected("could not create the socket: " + error_text(last_error()));
     }
     const RawSocket s = raw(l.socket_.handle());
 #ifndef _WIN32
-    // Reabrir enseguida el mismo puerto tras cerrar una partida.
+    // Reopen the same port right away after closing a match.
     const int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, static_cast<socklen_t>(sizeof(one)));
 #endif
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = 0;  // INADDR_ANY: todas las interfaces
+    addr.sin_addr.s_addr = 0;  // INADDR_ANY: all interfaces
     addr.sin_port = htons(port);
     if (bind(s, reinterpret_cast<const sockaddr*>(&addr), static_cast<socklen_t>(sizeof(addr))) != 0) {
-        return std::unexpected(std::format("no se pudo usar el puerto {}: {}", port, error_text(last_error())));
+        return std::unexpected(std::format("could not use port {}: {}", port, error_text(last_error())));
     }
     if (::listen(s, SOMAXCONN) != 0 || !set_nonblocking(s)) {
-        return std::unexpected("no se pudo escuchar: " + error_text(last_error()));
+        return std::unexpected("could not listen: " + error_text(last_error()));
     }
     auto len = static_cast<socklen_t>(sizeof(addr));
     getsockname(s, reinterpret_cast<sockaddr*>(&addr), &len);
@@ -351,4 +351,4 @@ void wait(std::span<const Socket::Handle> read, std::span<const Socket::Handle> 
     sys_poll(fds.data(), fds.size(), timeout_ms);
 }
 
-}  // namespace rts::net
+}  // namespace realms::net

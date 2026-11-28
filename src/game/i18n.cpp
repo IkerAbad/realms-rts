@@ -8,11 +8,11 @@
 
 #include <toml++/toml.hpp>
 
-namespace rts::game {
+namespace realms::game {
 
 namespace {
 
-// Idioma actual. Solo lo cambia el hilo de la interfaz (menú de opciones).
+// Current language. Only the interface thread changes it (options menu).
 std::unique_ptr<Translations>& current() {
     static std::unique_ptr<Translations> t = std::make_unique<Translations>();
     return t;
@@ -35,7 +35,7 @@ std::expected<Translations, std::string> Translations::parse(std::string_view te
     Translations t;
     t.language_ = root["language"].value_or(std::string());
     if (t.language_.empty()) {
-        return std::unexpected(std::format("{}: falta 'language'", source));
+        return std::unexpected(std::format("{}: 'language' is missing", source));
     }
     for (const auto& [section, dest] : {std::pair{"text", &t.texts_}, std::pair{"names", &t.names_}}) {
         const toml::table* table = root[section].as_table();
@@ -45,7 +45,7 @@ std::expected<Translations, std::string> Translations::parse(std::string_view te
         for (const auto& [k, v] : *table) {
             const auto s = v.value<std::string>();
             if (!s) {
-                return std::unexpected(std::format("{}: '{}.{}' debe ser un texto", source, section, k.str()));
+                return std::unexpected(std::format("{}: '{}.{}' must be a text", source, section, k.str()));
             }
             dest->emplace(std::string(k.str()), *s);
         }
@@ -53,9 +53,9 @@ std::expected<Translations, std::string> Translations::parse(std::string_view te
     return t;
 }
 
-const char* Translations::text(const char* es) const {
-    const auto it = texts_.find(es);
-    return it != texts_.end() ? it->second.c_str() : es;
+const char* Translations::text(const char* source) const {
+    const auto it = texts_.find(source);
+    return it != texts_.end() ? it->second.c_str() : source;
 }
 
 const char* Translations::name(const std::string& id) const {
@@ -91,7 +91,7 @@ std::vector<LanguageInfo> available_languages(const std::filesystem::path& data_
 std::expected<void, std::string> set_language(const std::filesystem::path& data_dir, std::string_view code) {
     const auto path = data_dir / kLangDir / std::format("{}.toml", code);
     if (!std::filesystem::exists(path)) {
-        return std::unexpected(std::format("no existe {}", path.string()));
+        return std::unexpected(std::format("{} does not exist", path.string()));
     }
     auto t = Translations::parse(read_file(path), path.string());
     if (!t) {
@@ -107,7 +107,7 @@ std::string_view current_language_code() {
     return c.empty() ? kDefaultLanguage : std::string_view(c);
 }
 
-const std::string& LocalizedText::es() const {
+const std::string& LocalizedText::base() const {
     static const std::string kEmpty;
     const auto it = by_lang_.find(kDefaultLanguage);
     return it != by_lang_.end() ? it->second : kEmpty;
@@ -115,11 +115,11 @@ const std::string& LocalizedText::es() const {
 
 const std::string& LocalizedText::get() const {
     const auto it = by_lang_.find(current_language_code());
-    return it != by_lang_.end() && !it->second.empty() ? it->second : es();
+    return it != by_lang_.end() && !it->second.empty() ? it->second : base();
 }
 
 const Translations& current_translations() {
     return *current();
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

@@ -1,6 +1,6 @@
 #pragma once
 
-// Lectura y escritura de LocalizedText en TOML (campaña y escenarios).
+// Reading and writing LocalizedText in TOML (campaign and scenarios).
 
 #include <optional>
 #include <string>
@@ -10,9 +10,9 @@
 
 #include "game/i18n.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
-// Texto como cadena básica de TOML.
+// Text as a basic TOML string.
 [[nodiscard]] inline std::string toml_quote(std::string_view text) {
     std::string out = "\"";
     for (const char ch : text) {
@@ -33,7 +33,7 @@ namespace rts::game {
     return out + "\"";
 }
 
-// Una cadena (español) o una tabla de textos por idioma; nada si es otra cosa o falta.
+// A string (English) or a table of texts per language; nothing if it is something else or missing.
 [[nodiscard]] inline std::optional<LocalizedText> read_localized(const toml::node* n) {
     if (n == nullptr) {
         return std::nullopt;
@@ -56,10 +56,10 @@ namespace rts::game {
     return out;
 }
 
-// Como se lee: cadena si solo hay español; si no, tabla en línea.
+// As it is read: a string if there is only English; otherwise, an inline table.
 [[nodiscard]] inline std::string localized_toml(const LocalizedText& t) {
     if (t.all().size() <= 1) {
-        return toml_quote(t.es());
+        return toml_quote(t.base());
     }
     std::string out = "{ ";
     bool first = true;
@@ -70,4 +70,4 @@ namespace rts::game {
     return out + " }";
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

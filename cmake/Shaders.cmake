@@ -1,28 +1,28 @@
-# Compilación de shaders HLSL con dxc (port directx-dxc de vcpkg) y empaquetado en
-# el ejecutable. Un único fuente HLSL genera:
-#   SPIR-V para Vulkan (Linux y Windows)
-#   DXIL   para Direct3D 12 (solo Windows; en Windows dxc firma el DXIL con dxil.dll)
+# Compilation of HLSL shaders with dxc (vcpkg's directx-dxc port) and embedding in
+# the executable. A single HLSL source generates:
+#   SPIR-V for Vulkan (Linux and Windows)
+#   DXIL   for Direct3D 12 (Windows only; on Windows dxc signs the DXIL with dxil.dll)
 #
-# rts_add_shaders(<target> NAMESPACE <ns> SHADERS <nombre>:<fichero.hlsl>:<vs|ps> ...)
-# Genera funciones <ns>::<nombre>_spirv() y <ns>::<nombre>_dxil() que devuelven
-# std::span<const std::uint8_t> (vacío si el formato no existe en la plataforma).
+# realms_add_shaders(<target> NAMESPACE <ns> SHADERS <name>:<file.hlsl>:<vs|ps> ...)
+# Generates functions <ns>::<name>_spirv() and <ns>::<name>_dxil() that return
+# std::span<const std::uint8_t> (empty if the format does not exist on the platform).
 
 find_package(directx-dxc CONFIG REQUIRED)
 if(NOT DIRECTX_DXC_TOOL OR NOT EXISTS "${DIRECTX_DXC_TOOL}")
-    message(FATAL_ERROR "No se encuentra dxc (DIRECTX_DXC_TOOL='${DIRECTX_DXC_TOOL}')")
+    message(FATAL_ERROR "dxc not found (DIRECTX_DXC_TOOL='${DIRECTX_DXC_TOOL}')")
 endif()
 
-# En Linux, vcpkg instala dxc en tools/directx-dxc/ y libdxcompiler.so en lib/, pero el
-# RPATH del binario es $ORIGIN/../lib (= tools/lib): sin ayuda no arranca. Se lanza
-# con LD_LIBRARY_PATH apuntando al directorio real de la biblioteca importada.
-set(RTS_DXC_COMMAND "${DIRECTX_DXC_TOOL}")
+# On Linux, vcpkg installs dxc in tools/directx-dxc/ and libdxcompiler.so in lib/, but the
+# binary's RPATH is $ORIGIN/../lib (= tools/lib): without help it does not start. It is launched
+# with LD_LIBRARY_PATH pointing at the real directory of the imported library.
+set(REALMS_DXC_COMMAND "${DIRECTX_DXC_TOOL}")
 if(NOT WIN32)
     get_target_property(_dxc_lib Microsoft::DirectXShaderCompiler IMPORTED_LOCATION_RELEASE)
     get_filename_component(_dxc_lib_dir "${_dxc_lib}" DIRECTORY)
-    set(RTS_DXC_COMMAND "${CMAKE_COMMAND}" -E env "LD_LIBRARY_PATH=${_dxc_lib_dir}" "${DIRECTX_DXC_TOOL}")
+    set(REALMS_DXC_COMMAND "${CMAKE_COMMAND}" -E env "LD_LIBRARY_PATH=${_dxc_lib_dir}" "${DIRECTX_DXC_TOOL}")
 endif()
 
-function(rts_add_shaders target)
+function(realms_add_shaders target)
     cmake_parse_arguments(ARG "" "NAMESPACE" "SHADERS" ${ARGN})
     set(out_dir "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     file(MAKE_DIRECTORY "${out_dir}")
@@ -37,11 +37,11 @@ function(rts_add_shaders target)
         set(source "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
         set(profile "${stage}_6_0")
 
-        # -WX: un aviso de dxc rompe el build, igual que en C++.
+        # -WX: a dxc warning breaks the build, the same as in C++.
         set(spirv "${out_dir}/${name}.spv")
         add_custom_command(
             OUTPUT "${spirv}"
-            COMMAND ${RTS_DXC_COMMAND} -nologo -WX -T ${profile} -E main -spirv -fspv-target-env=vulkan1.0
+            COMMAND ${REALMS_DXC_COMMAND} -nologo -WX -T ${profile} -E main -spirv -fspv-target-env=vulkan1.0
                     -Fo "${spirv}" "${source}"
             DEPENDS "${source}"
             COMMENT "dxc ${name} -> SPIR-V"
@@ -51,10 +51,10 @@ function(rts_add_shaders target)
 
         if(WIN32)
             set(dxil "${out_dir}/${name}.dxil")
-            # Los atributos [[vk::...]] solo aplican a SPIR-V; en DXIL se ignoran a propósito.
+            # The [[vk::...]] attributes only apply to SPIR-V; in DXIL they are ignored on purpose.
             add_custom_command(
                 OUTPUT "${dxil}"
-                COMMAND ${RTS_DXC_COMMAND} -nologo -WX -Wno-ignored-attributes -T ${profile} -E main
+                COMMAND ${REALMS_DXC_COMMAND} -nologo -WX -Wno-ignored-attributes -T ${profile} -E main
                         -Fo "${dxil}" "${source}"
                 DEPENDS "${source}"
                 COMMENT "dxc ${name} -> DXIL"

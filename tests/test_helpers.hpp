@@ -1,14 +1,14 @@
 #pragma once
 
-// Parámetros de mundo fijos para las pruebas. No leen data/: si alguien retoca el
-// TOML del juego, las pruebas de regresión no cambian.
+// Fixed world parameters for the tests. They do not read data/: if someone tweaks the
+// game's TOML, the regression tests do not change.
 
 #include <cstdint>
 #include <vector>
 
 #include "sim/world.hpp"
 
-namespace rts::test {
+namespace realms::test {
 
 inline sim::MapGenParams test_map_params() {
     sim::MapGenParams p;
@@ -17,7 +17,7 @@ inline sim::MapGenParams test_map_params() {
     p.height = 256;
     p.noise_cell_tiles = 32;
     p.elevation_levels = 8;
-    // Tres terrenos: 0 = agua (bloquea), 1 = llanura, 2 = monte.
+    // Three terrains: 0 = water (blocks), 1 = plain, 2 = highland.
     p.bands = {{20'000, 0}, {45'000, 1}, {sim::kElevationRange, 2}};
     return p;
 }
@@ -40,12 +40,12 @@ inline sim::MovementParams test_movement_params() {
     return m;
 }
 
-// Tipos de la economía de prueba.
+// Types of the test economy.
 inline constexpr sim::UnitTypeId kSoldier = 0;
 inline constexpr sim::UnitTypeId kVillager = 1;
 inline constexpr sim::UnitTypeId kArcher = 2;
 inline constexpr sim::UnitTypeId kRam = 3;
-// Clases de armadura de prueba.
+// Test armour classes.
 inline constexpr sim::ArmorClassId kClassVillager = 0;
 inline constexpr sim::ArmorClassId kClassInfantry = 1;
 inline constexpr sim::ArmorClassId kClassArcher = 2;
@@ -55,7 +55,7 @@ inline constexpr sim::BuildingTypeId kHouse = 1;
 inline constexpr sim::BuildingTypeId kLumberCamp = 2;
 inline constexpr sim::BuildingTypeId kBarracks = 3;
 inline constexpr sim::BuildingTypeId kFarm = 4;
-inline constexpr sim::BuildingTypeId kWorkshop = 5;  // exige un cuartel
+inline constexpr sim::BuildingTypeId kWorkshop = 5;  // requires barracks
 inline constexpr sim::NodeTypeId kTree = 0;
 inline constexpr sim::NodeTypeId kGoldMine = 1;
 inline constexpr sim::NodeTypeId kBerries = 2;
@@ -112,7 +112,7 @@ inline std::vector<sim::UnitType> test_unit_types() {
     archer.combat.reload_ticks = 20;
     archer.combat.sight_tiles = 7;
     archer.combat.projectile_speed = sim::Fixed::from_ratio(35, 100);
-    // Ariete: solo edificios, los daña (asedio), lento y sin armadura cuerpo a cuerpo.
+    // Ram: only buildings, it damages them (siege), slow and without melee armour.
     sim::UnitType ram;
     ram.radius = sim::Fixed::from_ratio(45, 100);
     ram.speed = sim::Fixed::from_ratio(3, 100);
@@ -219,7 +219,7 @@ inline sim::CombatParams test_combat_params() {
     c.building_reach = sim::Fixed::from_ratio(3, 5);
     c.projectile_hit_radius = sim::Fixed::from_ratio(15, 100);
     c.xp_kill_bonus = 20;
-    c.level_thresholds = {10, 20, 30};  // 3 niveles: el tercero es héroe
+    c.level_thresholds = {10, 20, 30};  // 3 levels: the third is a hero
     c.hp_percent_per_level = 10;
     c.attack_percent_per_level = 10;
     c.armor_every_levels = 2;
@@ -255,7 +255,7 @@ inline sim::AiProfile test_ai_profile() {
     return a;
 }
 
-// Perfil "normal" de prueba: módulos que piensan mejor, mismos umbrales económicos.
+// Test "normal" profile: modules that think better, same economic thresholds.
 inline sim::AiProfile test_ai_profile_normal() {
     using B = sim::AiBehavior;
     sim::AiProfile a = test_ai_profile();
@@ -343,4 +343,4 @@ inline sim::Command move_order(sim::Tick tick, std::vector<std::uint32_t> units,
     return c;
 }
 
-}  // namespace rts::test
+}  // namespace realms::test

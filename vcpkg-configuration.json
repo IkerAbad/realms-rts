@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg-configuration.schema.json",
+  "$comment": "sdl3 with Linux sound and windowing (vcpkg-ports/sdl3); the rest, from the vcpkg registry at the builtin-baseline of vcpkg.json.",
+  "overlay-ports": [
+    "./vcpkg-ports"
+  ]
+}

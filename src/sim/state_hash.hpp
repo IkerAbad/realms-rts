@@ -1,16 +1,16 @@
 #pragma once
 
-// Hash del estado de la simulación, FNV-1a de 64 bits. Cada valor se descompone en
-// bytes en orden little-endian explícito, así que el resultado no depende de la
-// endianidad ni del relleno de las estructuras. No es criptográfico: sirve para
-// detectar divergencias entre repeticiones, plataformas y clientes lockstep.
+// Hash of the simulation state, 64-bit FNV-1a. Each value is broken down into
+// bytes in explicit little-endian order, so the result does not depend on
+// endianness or on structure padding. It is not cryptographic: it is used to
+// detect divergences between replays, platforms and lockstep clients.
 
 #include <cstdint>
 #include <span>
 
 #include "sim/fixed.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher {
 public:
@@ -40,4 +40,4 @@ private:
     std::uint64_t hash_ = kOffsetBasis;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

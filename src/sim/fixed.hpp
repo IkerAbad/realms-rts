@@ -1,24 +1,24 @@
 #pragma once
 
-// Punto fijo 16.16 con signo sobre int32_t. Rango [-32768, 32768), resolución 1/65536.
+// Signed 16.16 fixed point on int32_t. Range [-32768, 32768), resolution 1/65536.
 //
-// Política de desbordamiento: assert en Debug. En Release, la conversión int64 -> int32
-// es módulo 2^32 (definido desde C++20), así que un desbordamiento da un resultado
-// erróneo pero idéntico en todas las plataformas: el determinismo no se pierde.
+// Overflow policy: assert in Debug. In Release, the int64 -> int32 conversion
+// is modulo 2^32 (defined since C++20), so an overflow gives a wrong
+// result but the same one on every platform: determinism is not lost.
 //
-// Redondeo:
-//   mul: hacia -infinito (desplazamiento aritmético, definido desde C++20)
-//   div: hacia cero (división entera de C++)
+// Rounding:
+//   mul: towards -infinity (arithmetic shift, defined since C++20)
+//   div: towards zero (C++ integer division)
 //
-// Las magnitudes cuadráticas (distancia al cuadrado en un mapa de 256 casillas llega
-// a 131072) no caben en 16.16: usar mul_wide(), que devuelve el producto en 32.32.
+// Quadratic magnitudes (squared distance on a 256-tile map reaches
+// 131072) do not fit in 16.16: use mul_wide(), which returns the product in 32.32.
 
 #include <cassert>
 #include <compare>
 #include <cstdint>
 #include <limits>
 
-namespace rts::sim {
+namespace realms::sim {
 
 class Fixed {
 public:
@@ -37,7 +37,7 @@ public:
         return from_raw(narrow(std::int64_t{value} * kOneRaw));
     }
 
-    // num/den redondeado hacia cero. Sustituye a los literales decimales: 1.5 -> from_ratio(3, 2).
+    // num/den rounded towards zero. Replaces decimal literals: 1.5 -> from_ratio(3, 2).
     [[nodiscard]] static constexpr Fixed from_ratio(std::int32_t num, std::int32_t den) noexcept {
         assert(den != 0);
         return from_raw(narrow((std::int64_t{num} * kOneRaw) / den));
@@ -52,7 +52,7 @@ public:
 
     [[nodiscard]] constexpr std::int32_t raw() const noexcept { return raw_; }
 
-    // Parte entera redondeada hacia -infinito: -0.5 -> -1.
+    // Integer part rounded towards -infinity: -0.5 -> -1.
     [[nodiscard]] constexpr std::int32_t floor_to_int() const noexcept { return raw_ >> kFracBits; }
 
     constexpr Fixed operator-() const noexcept { return from_raw(narrow(-std::int64_t{raw_})); }
@@ -91,9 +91,9 @@ private:
     std::int32_t raw_ = 0;
 };
 
-// Producto exacto en 32.32 (int64). Para distancias al cuadrado y comparaciones de alcance.
+// Exact product in 32.32 (int64). For squared distances and range comparisons.
 [[nodiscard]] constexpr std::int64_t mul_wide(Fixed a, Fixed b) noexcept {
     return std::int64_t{a.raw()} * b.raw();
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

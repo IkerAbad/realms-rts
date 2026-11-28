@@ -9,33 +9,33 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::Command;
-using rts::sim::CommandType;
-using rts::sim::Fixed;
-using rts::sim::FVec2;
-using rts::sim::MoveGoal;
-using rts::sim::Position;
-using rts::sim::TileCoord;
-using rts::sim::Unit;
-using rts::sim::World;
-using rts::sim::WorldParams;
-using rts::test::all_unit_ids;
-using rts::test::move_order;
-using rts::test::test_world_params;
+using realms::sim::Command;
+using realms::sim::CommandType;
+using realms::sim::Fixed;
+using realms::sim::FVec2;
+using realms::sim::MoveGoal;
+using realms::sim::Position;
+using realms::sim::TileCoord;
+using realms::sim::Unit;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using realms::test::all_unit_ids;
+using realms::test::move_order;
+using realms::test::test_world_params;
 
 namespace {
 
-// Mapa todo transitable (una sola banda de llanura): geometría predecible.
+// A map that is all passable (a single band of plain): predictable geometry.
 WorldParams open_field(std::int32_t units, std::int32_t area) {
     WorldParams p = test_world_params(units, area);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     return p;
 }
 
 struct Stats {
     std::int32_t with_goal = 0;
     std::int32_t arrived = 0;
-    double max_center_dist = 0.0;   // casillas hasta el centro de la casilla destino
+    double max_center_dist = 0.0;   // tiles to the centre of the destination tile
     double mean_center_dist = 0.0;
 };
 
@@ -49,7 +49,7 @@ Stats goal_stats(const World& world) {
         s.arrived += g.arrived ? 1 : 0;
         const FVec2 center{Fixed::from_int(g.tile.x) + Fixed::from_ratio(1, 2),
                            Fixed::from_int(g.tile.y) + Fixed::from_ratio(1, 2)};
-        const double d = static_cast<double>(rts::sim::length(center - FVec2{p.x, p.y}).raw()) / 65536.0;
+        const double d = static_cast<double>(realms::sim::length(center - FVec2{p.x, p.y}).raw()) / 65536.0;
         s.max_center_dist = std::max(s.max_center_dist, d);
         s.mean_center_dist += d;
     }
@@ -59,7 +59,7 @@ Stats goal_stats(const World& world) {
     return s;
 }
 
-// Menor distancia entre centros relativa a la suma de radios (1.0 = se tocan).
+// Smallest distance between centres relative to the sum of radii (1.0 = touching).
 double min_separation_ratio(const World& world) {
     const auto& reg = world.registry();
     std::vector<std::pair<FVec2, Fixed>> units;
@@ -75,7 +75,7 @@ double min_separation_ratio(const World& world) {
                 d.y < Fixed::from_int(-2)) {
                 continue;
             }
-            const double dist = static_cast<double>(rts::sim::length(d).raw());
+            const double dist = static_cast<double>(realms::sim::length(d).raw());
             const double sum = static_cast<double>((units[i].second + units[j].second).raw());
             worst = std::min(worst, dist / sum);
         }
@@ -96,33 +96,33 @@ bool all_on_passable_tiles(const World& world) {
 
 }  // namespace
 
-TEST_CASE("Movimiento: un grupo de 200 llega en racimo con un campo de flujo") {
+TEST_CASE("Movement: a group of 200 arrives in a cluster with a flow field") {
     World world(open_field(200, 20));
     const auto ids = all_unit_ids(world);
     REQUIRE(ids.size() == 200);
     world.issue(move_order(0, ids, {180, 60}));
     world.step();
     CHECK(world.movement().last_stats().flow_fields_built == 1);
-    CHECK(world.movement().last_stats().paths_pending == 0);  // nadie pidió A*
+    CHECK(world.movement().last_stats().paths_pending == 0);  // nobody asked for A*
 
-    // ~100 casillas en diagonal a 1,2 casillas/s: ~85 s; margen hasta 150 s.
+    // ~100 tiles diagonally at 1.2 tiles/s: ~85 s; margin up to 150 s.
     for (int t = 0; t < 3000 && goal_stats(world).arrived < 200; ++t) {
         world.step();
     }
     const Stats s = goal_stats(world);
-    MESSAGE("llegaron " << s.arrived << " de 200 en " << world.tick() << " ticks; distancia al centro: media "
-                        << s.mean_center_dist << ", máxima " << s.max_center_dist << " casillas");
+    MESSAGE("arrived " << s.arrived << " of 200 in " << world.tick() << " ticks; distance to the centre: mean "
+                        << s.mean_center_dist << ", maximum " << s.max_center_dist << " tiles");
     CHECK(s.arrived == 200);
-    // Ideal: 200 discos de radio 0,3 en empaquetado hexagonal perfecto ocupan un círculo
-    // de radio ~4,5 casillas, con distancia media al centro ~3. Criterio: media menor
-    // que el doble del ideal y máxima menor que el triple del radio ideal (los que
-    // desisten por atasco se quedan en el borde).
+    // Ideal: 200 discs of radius 0.3 in perfect hexagonal packing take up a circle
+    // of radius ~4.5 tiles, with an average distance to the centre of ~3. Criterion: mean less
+    // than twice the ideal and maximum less than three times the ideal radius (those that
+    // give up because of a jam stay on the edge).
     CHECK(s.mean_center_dist < 6.0);
     CHECK(s.max_center_dist < 13.5);
 }
 
-TEST_CASE("Movimiento: nunca se solapan de forma apreciable ni pisan casillas bloqueadas") {
-    // El centro del mapa de prueba es agua: el área de aparición de 64 casillas llega a tierra.
+TEST_CASE("Movement: they never overlap noticeably nor step on blocked tiles") {
+    // The centre of the test map is water: the spawn area of 64 tiles reaches land.
     World world(test_world_params(300, 64));
     const auto ids = all_unit_ids(world);
     REQUIRE(ids.size() == 300);
@@ -135,14 +135,14 @@ TEST_CASE("Movimiento: nunca se solapan de forma apreciable ni pisan casillas bl
             worst = std::min(worst, min_separation_ratio(world));
         }
     }
-    MESSAGE("separación mínima observada: " << worst << " x (suma de radios)");
-    // La separación Jacobi corrige cada tick; un solapamiento residual pequeño es normal.
+    MESSAGE("minimum separation observed: " << worst << " x (sum of radii)");
+    // Jacobi separation corrects every tick; a small residual overlap is normal.
     CHECK(worst > 0.6);
 }
 
-TEST_CASE("Movimiento: dos grupos que se cruzan de frente no se bloquean") {
-    // 100 unidades en un cuadrado de 12 casillas: se separan en dos mitades, cada una
-    // a un extremo, y después se intercambian los destinos para que se crucen de frente.
+TEST_CASE("Movement: two groups crossing head-on do not block each other") {
+    // 100 units in a 12-tile square: they split into two halves, each one
+    // to one end, and then the destinations are swapped so that they cross head-on.
     World w2(open_field(100, 12));
     const auto ids = all_unit_ids(w2);
     std::vector<std::uint32_t> a(ids.begin(), ids.begin() + 50);
@@ -156,11 +156,11 @@ TEST_CASE("Movimiento: dos grupos que se cruzan de frente no se bloquean") {
         w2.step();
     }
     const Stats s = goal_stats(w2);
-    MESSAGE("cruce: llegaron " << s.arrived << " de 100 en " << w2.tick() << " ticks");
+    MESSAGE("crossing: arrived " << s.arrived << " of 100 in " << w2.tick() << " ticks");
     CHECK(s.arrived == 100);
 }
 
-TEST_CASE("Movimiento: unidades sueltas usan HPA* y rodean el agua") {
+TEST_CASE("Movement: separate units use HPA* and go around the water") {
     World world(test_world_params(4, 64));
     const auto ids = all_unit_ids(world);
     REQUIRE(ids.size() == 4);
@@ -174,11 +174,11 @@ TEST_CASE("Movimiento: unidades sueltas usan HPA* y rodean el agua") {
     CHECK(goal_stats(world).arrived == 4);
 }
 
-TEST_CASE("Movimiento: destino inalcanzable se sustituye por la casilla alcanzable más cercana") {
+TEST_CASE("Movement: an unreachable destination is replaced by the nearest reachable tile") {
     World world(test_world_params(1, 64));
     const auto ids = all_unit_ids(world);
     REQUIRE(ids.size() == 1);
-    // Buscar una casilla de agua (no transitable) en el mapa de prueba.
+    // Look for a water tile (not passable) on the test map.
     TileCoord water{-1, -1};
     for (std::int32_t y = 0; y < 256 && water.x < 0; ++y) {
         for (std::int32_t x = 0; x < 256; ++x) {
@@ -192,15 +192,15 @@ TEST_CASE("Movimiento: destino inalcanzable se sustituye por la casilla alcanzab
     world.issue(move_order(0, ids, water));
     world.step();
     const auto* goal = world.registry().try_get<MoveGoal>(static_cast<entt::entity>(ids[0]));
-    if (goal != nullptr) {  // puede no haber casilla alcanzable en el radio si es un lago lejano
+    if (goal != nullptr) {  // there may be no reachable tile within the radius if it is a distant lake
         CHECK(world.movement().grid().passable(goal->tile));
         CHECK_FALSE(goal->tile == water);
     }
 }
 
-TEST_CASE("Movimiento: el presupuesto reparte las búsquedas entre ticks y Stop detiene") {
+TEST_CASE("Movement: the budget spreads the searches across ticks and Stop stops") {
     WorldParams p = test_world_params(40, 64);
-    p.movement.path_node_budget_per_tick = 300;  // ~1 búsqueda por tick
+    p.movement.path_node_budget_per_tick = 300;  // ~1 search per tick
     p.movement.flow_field_min_group = 1000;      // obliga a A* individual
     World world(p);
     const auto ids = all_unit_ids(world);
@@ -222,37 +222,37 @@ TEST_CASE("Movimiento: el presupuesto reparte las búsquedas entre ticks y Stop 
     CHECK(goal_stats(world).with_goal == 0);
 }
 
-TEST_CASE("Movimiento: una orden sin destino alcanzable detiene a la unidad en vez de dejarla en su orden vieja") {
+TEST_CASE("Movement: an order with no reachable destination stops the unit instead of leaving it on its old order") {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     World world(p);
-    const auto unit = world.spawn_unit(0, rts::test::kSoldier, {100, 100});
-    // Bolsillo de 2x2 casillas cerrado por casas.
+    const auto unit = world.spawn_unit(0, realms::test::kSoldier, {100, 100});
+    // A 2x2-tile pocket closed off by houses.
     for (const TileCoord o : {TileCoord{98, 98}, TileCoord{100, 98}, TileCoord{102, 98}, TileCoord{98, 100},
                               TileCoord{102, 100}, TileCoord{98, 102}, TileCoord{100, 102}, TileCoord{102, 102}}) {
-        REQUIRE(world.spawn_building(0, rts::test::kHouse, o, true).has_value());
+        REQUIRE(world.spawn_building(0, realms::test::kHouse, o, true).has_value());
     }
     world.step();
-    world.issue(move_order(world.tick(), {unit}, {101, 101}));  // alcanzable, dentro del bolsillo
+    world.issue(move_order(world.tick(), {unit}, {101, 101}));  // reachable, inside the pocket
     world.step();
     REQUIRE(world.registry().all_of<MoveGoal>(static_cast<entt::entity>(unit)));
-    world.issue(move_order(world.tick(), {unit}, {200, 200}));  // fuera: inalcanzable
+    world.issue(move_order(world.tick(), {unit}, {200, 200}));  // outside: unreachable
     world.step();
     CHECK_FALSE(world.registry().all_of<MoveGoal>(static_cast<entt::entity>(unit)));
 }
 
-TEST_CASE("Movimiento: las que esperan camino del planificador no desisten antes de moverse") {
+TEST_CASE("Movement: those waiting for a path from the planner do not give up before moving") {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
-    p.movement.path_node_budget_per_tick = 1;  // un camino por tick: cola larga
-    p.movement.stuck_arrive_ticks = 2;         // desistir tras 8 ticks atascada
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
+    p.movement.path_node_budget_per_tick = 1;  // one path per tick: a long queue
+    p.movement.stuck_arrive_ticks = 2;         // give up after 8 ticks stuck
     World world(p);
     std::vector<std::uint32_t> units;
     for (std::int32_t i = 0; i < 20; ++i) {
-        units.push_back(world.spawn_unit(0, rts::test::kSoldier, {60, 40 + 3 * i}));
+        units.push_back(world.spawn_unit(0, realms::test::kSoldier, {60, 40 + 3 * i}));
     }
     world.step();
-    // Órdenes sueltas (una por unidad): cada una necesita su propio camino HPA*.
+    // Separate orders (one per unit): each one needs its own HPA* path.
     for (std::size_t i = 0; i < units.size(); ++i) {
         world.issue(move_order(world.tick(), {units[i]}, {120, 40 + 3 * static_cast<std::int32_t>(i)}));
     }
@@ -260,16 +260,16 @@ TEST_CASE("Movimiento: las que esperan camino del planificador no desisten antes
         world.step();
     }
     for (const std::uint32_t u : units) {
-        INFO("unidad " << u);
+        INFO("unit " << u);
         CHECK(world.registry().get<Position>(static_cast<entt::entity>(u)).x.floor_to_int() >= 70);
     }
 }
 
-TEST_CASE("Movimiento: al llegar no conserva el camino") {
+TEST_CASE("Movement: on arriving it does not keep the path") {
     WorldParams p = test_world_params(0, 16);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
     World world(p);
-    const auto unit = world.spawn_unit(0, rts::test::kSoldier, {100, 100});
+    const auto unit = world.spawn_unit(0, realms::test::kSoldier, {100, 100});
     world.step();
     world.issue(move_order(world.tick(), {unit}, {110, 104}));
     for (int t = 0; t < 400; ++t) {
@@ -278,5 +278,52 @@ TEST_CASE("Movimiento: al llegar no conserva el camino") {
     const auto e = static_cast<entt::entity>(unit);
     REQUIRE(world.registry().all_of<MoveGoal>(e));
     CHECK(world.registry().get<MoveGoal>(e).arrived);
-    CHECK_FALSE(world.registry().all_of<rts::sim::PathFollow>(e));
+    CHECK_FALSE(world.registry().all_of<realms::sim::PathFollow>(e));
+}
+
+TEST_CASE("Movement: two groups crossing head-on on a one-tile bridge both get through") {
+    // 48x24: water in columns 20..27 except row 12, the bridge (8 tiles long,
+    // one wide). Six soldiers go from the west bank to the east and six from the east to the
+    // west, all of the same owner: head-on on the bridge, someone has to let the others pass.
+    WorldParams p = test_world_params(0);
+    p.movement.pass_friends_after_ticks = 20;  // those of data/config/engine.toml
+    p.movement.pass_friends_ticks = 40;
+    p.scenario.width = 48;
+    p.scenario.height = 24;
+    p.scenario.players = 1;
+    p.scenario.terrain.assign(48 * 24, 1);
+    p.scenario.elevation.assign(48 * 24, 0);
+    for (std::int32_t y = 0; y < 24; ++y) {
+        for (std::int32_t x = 20; x <= 27; ++x) {
+            if (y != 12) {
+                p.scenario.terrain[static_cast<std::size_t>(y * 48 + x)] = 0;
+            }
+        }
+    }
+    World world(p);
+    std::vector<std::uint32_t> west;
+    std::vector<std::uint32_t> east;
+    for (std::int32_t i = 0; i < 6; ++i) {
+        west.push_back(world.spawn_unit(0, realms::test::kSoldier, {14 + i % 2, 10 + i / 2 * 2}));
+        east.push_back(world.spawn_unit(0, realms::test::kSoldier, {33 - i % 2, 10 + i / 2 * 2}));
+    }
+    world.issue(move_order(world.tick(), west, {40, 12}));
+    world.issue(move_order(world.tick(), east, {6, 12}));
+    const auto crossed = [&] {
+        int n = 0;
+        for (const auto id : west) {
+            n += world.registry().get<Position>(static_cast<entt::entity>(id)).x > Fixed::from_int(28) ? 1 : 0;
+        }
+        for (const auto id : east) {
+            n += world.registry().get<Position>(static_cast<entt::entity>(id)).x < Fixed::from_int(20) ? 1 : 0;
+        }
+        return n;
+    };
+    int t = 0;
+    for (; t < 3000 && crossed() < 12; ++t) {
+        world.step();
+        REQUIRE(all_on_passable_tiles(world));
+    }
+    MESSAGE("cruzaron ", crossed(), " of 12 in ", t, " ticks");
+    CHECK(crossed() == 12);
 }

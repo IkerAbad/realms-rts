@@ -1,6 +1,6 @@
 find_package(doctest CONFIG REQUIRED)
 
-add_executable(rts_tests
+add_executable(realms_tests
     test_main.cpp
     test_ai.cpp
     test_ai_modules.cpp
@@ -39,25 +39,32 @@ add_executable(rts_tests
     test_scenario.cpp
     test_rng.cpp
     test_scene.cpp
+    test_season.cpp
+    test_disease.cpp
     test_selection.cpp
     test_sim_regression.cpp)
-target_link_libraries(rts_tests PRIVATE rts_game_core rts_render_core rts_sim doctest::doctest)
-target_compile_definitions(rts_tests PRIVATE RTS_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
-                                            RTS_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src")
-rts_set_warnings(rts_tests)
+target_link_libraries(realms_tests PRIVATE realms_game_core realms_render_core realms_sim doctest::doctest)
+target_compile_definitions(realms_tests PRIVATE REALMS_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
+                                            REALMS_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src")
+realms_set_warnings(realms_tests)
 
-add_test(NAME unit COMMAND rts_tests)
+add_test(NAME unit COMMAND realms_tests)
 
-# Regla dura: src/sim/ sin coma flotante, sin reloj real, sin E/S, sin SDL.
+# Hard rule: src/sim/ without floating point, real clock, I/O or SDL.
 add_test(NAME sim_purity
     COMMAND ${CMAKE_COMMAND} -DSIM_DIR=${PROJECT_SOURCE_DIR}/src/sim
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckSimPurity.cmake)
 
-# Humo: el ejecutable arranca, lee data/ y simula un minuto de juego sin ventana.
-add_test(NAME headless_smoke COMMAND rts --headless --ticks 1200)
+# The last two need the windowed executable (REALMS_BUILD_GAME).
+if(NOT REALMS_BUILD_GAME)
+    return()
+endif()
 
-# Informe de errores (G3): una caída provocada deja repetición, registro e informe.
+# Smoke: the executable starts, reads data/ and simulates a minute of play without a window.
+add_test(NAME headless_smoke COMMAND realms --headless --ticks 1200)
+
+# Error report (G3): a provoked crash leaves a replay, a log and a report.
 add_test(NAME crash_report
-    COMMAND ${CMAKE_COMMAND} -DRTS=$<TARGET_FILE:rts> -DDATA=${PROJECT_SOURCE_DIR}/data
-            -DREPORT_DIR=${CMAKE_CURRENT_BINARY_DIR}/informes_prueba
+    COMMAND ${CMAKE_COMMAND} -DREALMS=$<TARGET_FILE:realms> -DDATA=${PROJECT_SOURCE_DIR}/data
+            -DREPORT_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_reports
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckCrashReport.cmake)

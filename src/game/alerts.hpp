@@ -1,9 +1,9 @@
 #pragma once
 
-// Avisos al jugador: comparan el estado anterior con el actual y dicen lo que merece
-// su atención (le atacan, algo arde, sus tropas pasan hambre, no queda comida para
-// las raciones, una unidad nueva está lista). Cada clase de aviso tiene una espera
-// mínima por zona para no inundar la pantalla. Es presentación: no toca la simulación.
+// Alerts to the player: they compare the previous state with the current one and say what deserves
+// their attention (they are being attacked, something is burning, their troops are going hungry, there is no food left for
+// rations, a new unit is ready). Each kind of alert has a minimum wait
+// per zone so as not to flood the screen. It is presentation: it does not touch the simulation.
 
 #include <cstdint>
 #include <string>
@@ -12,13 +12,13 @@
 #include "game/config.hpp"
 #include "sim/world.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
-enum class AlertKind : std::uint8_t { UnderAttack, Fire, Hunger, NoFood, UnitReady, Rout, Count };
+enum class AlertKind : std::uint8_t { UnderAttack, Fire, Hunger, NoFood, UnitReady, Rout, Sickness, Count };
 
 struct Alert {
     AlertKind kind = AlertKind::UnderAttack;
-    sim::TileCoord where;  // para llevar la cámara
+    sim::TileCoord where;  // to move the camera
     sim::Tick tick = 0;
 };
 
@@ -26,10 +26,10 @@ class AlertTracker {
 public:
     explicit AlertTracker(const AlertParams& params) : params_(params) {}
 
-    // Avisos nuevos para el jugador me entre prev y curr (ticks consecutivos o no).
+    // New alerts for player me between prev and curr (consecutive ticks or not).
     std::vector<Alert> update(const sim::Snapshot& prev, const sim::Snapshot& curr, sim::PlayerId me);
 
-    // Los avisos aún en pantalla en el tick dado, el más reciente primero.
+    // The alerts still on screen at the given tick, the most recent first.
     [[nodiscard]] std::vector<Alert> shown(sim::Tick now) const;
 
 private:
@@ -45,4 +45,4 @@ private:
     std::vector<Alert> recent_;
 };
 
-}  // namespace rts::game
+}  // namespace realms::game

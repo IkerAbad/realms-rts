@@ -1,13 +1,13 @@
 #pragma once
 
-// Escalas de asedio (B4). La infantería que sabe escalar (UnitType::climbs) puede tomar
-// un tramo de muro enemigo (BuildingType::climbable) con la orden Climb: paga la escala
-// (ladder_cost, del almacén del jugador), va al pie del muro, sube durante climb_ticks
-// —sin pelear y más expuesta: el daño que recibe sube a exposed_percent— y baja por el
-// otro lado, a la casilla opuesta a la que subió. Si esa casilla está ocupada o cerrada,
-// la escalada fracasa y se queda al pie del muro.
+// Siege ladders (B4). Infantry able to climb (UnitType::climbs) can take
+// a stretch of enemy wall (BuildingType::climbable) with the Climb order: it pays for the ladder
+// (ladder_cost, from the player's store), goes to the foot of the wall, climbs for climb_ticks
+// —without fighting and more exposed: the damage it takes rises to exposed_percent— and comes down on the
+// other side, on the tile opposite the one it climbed from. If that tile is occupied or closed,
+// the climb fails and it stays at the foot of the wall.
 //
-// Determinismo: recorrido en el orden de la vista, con las llegadas ordenadas por entidad.
+// Determinism: iterated in view order, with arrivals sorted by entity.
 
 #include <cstdint>
 #include <span>
@@ -20,39 +20,39 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher;
 
-// Unidad que escala un tramo de muro: camino de él (timer < 0) o subiendo.
+// Unit climbing a stretch of wall: on its way to it (timer < 0) or climbing.
 struct Climbing {
     entt::entity wall = entt::null;
     TileCoord wall_tile;
-    TileCoord from;                // casilla desde la que sube
-    std::int32_t timer = -1;       // ticks subiendo (-1: aún no ha llegado)
+    TileCoord from;                // tile it climbs from
+    std::int32_t timer = -1;       // ticks climbing (-1: not there yet)
     std::uint32_t move_order = 0;
-    std::int32_t approaches = 0;   // llegadas sin alcanzarlo (a la segunda, desiste)
+    std::int32_t approaches = 0;   // arrivals without reaching it (on the second, it gives up)
 };
 
-// data/config/engine.toml, sección [climb].
+// data/config/engine.toml, section [climb].
 struct ClimbParams {
     Stock ladder_cost{};
     std::int32_t climb_ticks = 1;
-    Fixed reach;                   // holgura entre la unidad y el muro para empezar a subir
+    Fixed reach;                   // clearance between the unit and the wall to start climbing
     std::int32_t exposed_percent = 100;
 };
 
 struct ClimbTickStats {
-    std::int32_t climbed = 0;  // escaladas logradas este tick
-    std::int32_t failed = 0;   // escaladas fallidas (no había dónde bajar)
+    std::int32_t climbed = 0;  // climbs achieved this tick
+    std::int32_t failed = 0;   // failed climbs (there was nowhere to come down)
 };
 
 class ClimbSystem {
 public:
     ClimbSystem(const ClimbParams& params, std::vector<UnitType> units, std::vector<BuildingType> buildings);
 
-    // Climb: quienes saben escalar van al muro, si el jugador paga sus escalas. Cualquier
-    // otra orden (salvo la postura) anula la escalada en curso.
+    // Climb: those able to climb go to the wall, if the player pays for their ladders. Any
+    // other order (except the stance) cancels the climb in progress.
     void apply(entt::registry& registry, MovementSystem& movement, EconomySystem& economy, const Command& command,
                std::span<const entt::entity> units, std::uint32_t& next_order_id, Tick tick);
     void update(entt::registry& registry, MovementSystem& movement, const EconomySystem& economy,
@@ -70,4 +70,4 @@ private:
     ClimbTickStats stats_;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

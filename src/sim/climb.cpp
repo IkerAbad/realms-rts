@@ -5,7 +5,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -32,13 +32,13 @@ void ClimbSystem::apply(entt::registry& registry, MovementSystem& movement, Econ
         return;
     }
     for (const entt::entity e : units) {
-        registry.remove<Climbing>(e);  // otra orden: deja la escalada
+        registry.remove<Climbing>(e);  // another order: it leaves the climb
     }
     const auto wall = static_cast<entt::entity>(command.object);
     if (command.type != CommandType::Climb || !is_climbable(registry, wall, command.player)) {
         return;
     }
-    // Cada escalador lleva su escala, pagada al dar la orden; sin madera, no va.
+    // Each climber carries their ladder, paid for when the order is given; with no wood, they do not go.
     Stock& stock = economy.player_state(command.player).stock;
     const TileCoord wall_tile = registry.get<Footprint>(wall).origin;
     std::vector<entt::entity> climbers;
@@ -82,7 +82,7 @@ void ClimbSystem::update(entt::registry& registry, MovementSystem& movement, con
         Climbing& c = registry.get<Climbing>(e);
         const PlayerId owner = registry.get<Owner>(e).player;
         if (!is_climbable(registry, c.wall, owner)) {
-            registry.remove<Climbing>(e);  // el muro cayó o cambió: ya no hace falta
+            registry.remove<Climbing>(e);  // the wall fell or changed: no longer needed
             continue;
         }
         Position& p = registry.get<Position>(e);
@@ -90,7 +90,7 @@ void ClimbSystem::update(entt::registry& registry, MovementSystem& movement, con
             if (++c.timer < params_.climb_ticks) {
                 continue;
             }
-            // Arriba: baja al lado opuesto, si está libre y se puede pisar.
+            // At the top: climb down on the opposite side, if it is free and walkable.
             const TileCoord land{c.wall_tile.x + sign(c.wall_tile.x - c.from.x),
                                  c.wall_tile.y + sign(c.wall_tile.y - c.from.y)};
             registry.remove<Climbing>(e);
@@ -109,7 +109,7 @@ void ClimbSystem::update(entt::registry& registry, MovementSystem& movement, con
         const bool near = distance_sq_to(f, FVec2{p.x, p.y}) <= mul_wide(reach, reach);
         const TileCoord at = tile_of(p);
         if (near && at != c.wall_tile) {
-            // Al pie del muro: planta la escala y sube.
+            // At the foot of the wall: set up the ladder and climb.
             c.from = at;
             c.timer = 0;
             registry.remove<MoveGoal, PathFollow, Waypoints>(e);
@@ -122,7 +122,7 @@ void ClimbSystem::update(entt::registry& registry, MovementSystem& movement, con
         const bool stopped = goal == nullptr || goal->order_id != c.move_order || goal->arrived;
         if (stopped) {
             if (++c.approaches >= 2) {
-                registry.remove<Climbing>(e);  // no llega al pie del muro: desiste
+                registry.remove<Climbing>(e);  // cannot reach the foot of the wall: gives up
                 continue;
             }
             c.move_order = next_order_id++;
@@ -144,4 +144,4 @@ void ClimbSystem::hash_into(StateHasher& h, const entt::registry& registry) cons
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

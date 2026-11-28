@@ -1,26 +1,26 @@
 #pragma once
 
-// Moral y desbandada (B1). Las batallas antiguas y medievales se decidían más por la
-// huida que por la muerte de todos: el vencido sufría casi todas sus bajas en la
-// persecución, y lo que provocaba la huida era el miedo, sobre todo a un ataque por el
-// flanco o la retaguardia (Ardant du Picq, «Battle Studies»).
+// Morale and rout (B1). Ancient and medieval battles were decided more by
+// flight than by the death of everyone: the loser suffered almost all its casualties in the
+// pursuit, and what caused the flight was fear, above all of an attack on the
+// flank or the rear (Ardant du Picq, "Battle Studies").
 //
-// Cada unidad combatiente con firmeza (UnitType::morale_resolve > 0) tiene una moral de
-// 0 a kFullMorale. Baja con las bajas propias cercanas, los golpes recibidos (mucho más
-// si vienen del flanco o la retaguardia, es decir, de quien no tiene delante), los
-// compañeros que huyen cerca (el pánico se contagia), verse superada en número, el
-// hambre y la muerte de un héroe; de noche, todo pesa más. Sube con la calma, con los
-// compañeros alrededor, con un héroe cerca y con las bajas del enemigo. La firmeza del
-// tipo escala las pérdidas: la leva cede antes que el caballero.
+// Each combat unit with resolve (UnitType::morale_resolve > 0) has a morale from
+// 0 to kFullMorale. It falls with nearby own casualties, the blows taken (much more
+// if they come from the flank or the rear, that is, from someone not in front), the
+// comrades fleeing nearby (panic is contagious), being outnumbered,
+// hunger and the death of a hero; at night, everything weighs more. It rises with calm, with
+// comrades around, with a hero nearby and with enemy casualties. The resolve of the
+// type scales the losses: the levy gives way before the knight.
 //
-// Por debajo de rout_below la unidad se desbanda (Routing): deja de pelear, huye lejos
-// del enemigo y no obedece órdenes. Se rehace cuando su moral vuelve a rally_above y no
-// tiene enemigos a rally_safe_tiles; entonces se reorganiza un rato (Reorganizing).
+// Below rout_below the unit routs (Routing): it stops fighting, flees far
+// from the enemy and does not obey orders. It rallies when its morale returns to rally_above and it has no
+// enemies within rally_safe_tiles; then it regroups for a while (Reorganizing).
 //
-// Determinismo: los sucesos del tick (golpes y bajas) se aplican en el orden en que los
-// deja el combate (ordenados); la revisión periódica, de todas las unidades a la vez
-// cada interval_ticks, recorre una rejilla espacial ordenada por conteo. Los ticks sin
-// sucesos ni revisión no cuestan nada.
+// Determinism: the events of the tick (blows and casualties) are applied in the order in which
+// combat leaves them (sorted); the periodic review, of all units at once
+// every interval_ticks, iterates a spatial grid ordered by counting sort. Ticks with no
+// events or review cost nothing.
 
 #include <cstdint>
 #include <span>
@@ -35,47 +35,47 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher;
 
 inline constexpr std::int32_t kFullMorale = 1000;
 
-// data/config/engine.toml, sección [morale]. Las pérdidas y ganancias son milésimas de
-// moral; las pérdidas se escalan por 100 / morale_resolve del tipo.
+// data/config/engine.toml, section [morale]. Losses and gains are thousandths of
+// morale; losses are scaled by 100 / morale_resolve of the type.
 struct MoraleParams {
     bool enabled = false;
-    std::int32_t interval_ticks = 1;  // revisión de todas las unidades cada tantos ticks
+    std::int32_t interval_ticks = 1;  // review of all units every so many ticks
     std::int32_t rout_below = 0;
     std::int32_t rally_above = 0;
-    Fixed awareness_radius;           // casillas: bajas, compañeros y enemigos que cuentan
-    Fixed rally_safe_radius;          // sin enemigos a esta distancia se puede rehacer
-    // Sucesos.
-    std::int32_t casualty_loss = 0;       // por cada baja propia cercana
-    std::int32_t enemy_casualty_gain = 0; // por cada baja enemiga cercana
-    std::int32_t hit_loss = 0;            // por golpe recibido de frente
-    std::int32_t flank_hit_loss = 0;      // por golpe recibido de flanco o retaguardia
-    std::int32_t hero_death_loss = 0;     // muere un héroe propio
+    Fixed awareness_radius;           // tiles: casualties, comrades and enemies that count
+    Fixed rally_safe_radius;          // with no enemies at this distance it can rally
+    // Events.
+    std::int32_t casualty_loss = 0;       // per nearby own casualty
+    std::int32_t enemy_casualty_gain = 0; // per nearby enemy casualty
+    std::int32_t hit_loss = 0;            // per blow taken from the front
+    std::int32_t flank_hit_loss = 0;      // per blow taken from the flank or rear
+    std::int32_t hero_death_loss = 0;     // an own hero dies
     Fixed hero_death_radius;
-    // Revisión periódica.
-    std::int32_t contagion_loss = 0;      // por cada compañero cercano en desbandada
-    std::int32_t outnumbered_loss = 0;    // más enemigos que compañeros cerca
+    // Periodic review.
+    std::int32_t contagion_loss = 0;      // per nearby routing comrade
+    std::int32_t outnumbered_loss = 0;    // more enemies than comrades nearby
     std::int32_t hungry_loss = 0;
-    std::int32_t calm_ticks = 0;          // sin recibir daño: en calma
+    std::int32_t calm_ticks = 0;          // taking no damage: calm
     std::int32_t calm_gain = 0;
-    std::int32_t comrade_gain = 0;        // por compañero cercano (hasta comrade_cap), en calma
+    std::int32_t comrade_gain = 0;        // per nearby comrade (up to comrade_cap), when calm
     std::int32_t comrade_cap = 0;
-    std::int32_t hero_gain = 0;           // héroe propio cerca (aura), en calma
-    std::int32_t hero_loss_percent = 100; // con un héroe cerca, las pérdidas a este %
+    std::int32_t hero_gain = 0;           // own hero nearby (aura), when calm
+    std::int32_t hero_loss_percent = 100; // with a hero nearby, losses at this %
     std::int32_t night_loss_percent = 100;
-    std::int32_t routing_gain = 0;        // huyendo, sin enemigos cerca
-    // Huida.
+    std::int32_t routing_gain = 0;        // fleeing, with no enemies near
+    // Flight.
     std::int32_t flee_tiles = 0;
     std::int32_t flee_repath_ticks = 1;
     std::int32_t rally_reorganize_ticks = 0;
 };
 
-// Suceso de combate que pesa en la moral.
+// Combat event that weighs on morale.
 struct MoraleHit {
     entt::entity target = entt::null;
     entt::entity attacker = entt::null;
@@ -88,9 +88,9 @@ struct MoraleDeath {
 };
 
 struct MoraleTickStats {
-    std::int32_t routed = 0;   // desbandadas este tick
-    std::int32_t rallied = 0;  // se rehacen este tick
-    std::int32_t routing = 0;  // en desbandada ahora
+    std::int32_t routed = 0;   // routs this tick
+    std::int32_t rallied = 0;  // rally this tick
+    std::int32_t routing = 0;  // routing now
 };
 
 class MoraleSystem {
@@ -98,7 +98,7 @@ public:
     MoraleSystem(std::int32_t width, std::int32_t height, const MoraleParams& params, std::vector<UnitType> units,
                  Fixed hero_aura_radius);
 
-    // hits y deaths: los del combate de este tick. daylight: % de luz (100 de día).
+    // hits and deaths: those of this tick's combat. daylight: % of light (100 by day).
     void update(entt::registry& registry, MovementSystem& movement, std::span<const MoraleHit> hits,
                 std::span<const MoraleDeath> deaths, std::int32_t daylight, std::uint32_t& next_order_id,
                 Tick tick);
@@ -106,7 +106,7 @@ public:
     [[nodiscard]] bool enabled() const noexcept { return params_.enabled; }
     [[nodiscard]] const MoraleParams& params() const noexcept { return params_; }
     [[nodiscard]] const MoraleTickStats& last_stats() const noexcept { return stats_; }
-    // Desbandadas acumuladas por jugador (estadística, no forma parte del estado).
+    // Accumulated routs per player (statistic, not part of the state).
     [[nodiscard]] std::int32_t routs_of(PlayerId p) const noexcept {
         return p < routs_.size() ? routs_[p] : 0;
     }
@@ -117,7 +117,7 @@ private:
         std::vector<entt::entity> entity;
         std::vector<FVec2> pos;
         std::vector<PlayerId> owner;
-        std::vector<std::uint8_t> armed;    // combatiente que puede herir a la tropa
+        std::vector<std::uint8_t> armed;    // combatant that can hurt troops
         std::vector<std::uint8_t> routing;
         std::vector<std::uint8_t> hero;
         std::vector<std::uint32_t> cell_start;
@@ -129,7 +129,7 @@ private:
     [[nodiscard]] std::size_t cell_of(FVec2 p) const noexcept;
     template <typename Fn>
     void for_each_near(FVec2 center, Fixed radius, Fn&& fn) const;
-    // Pérdida escalada por la firmeza del tipo, la noche y el héroe cercano.
+    // Loss scaled by the type's resolve, the night and a nearby hero.
     [[nodiscard]] std::int32_t scaled_loss(const entt::registry& registry, entt::entity e, std::int32_t loss,
                                            bool hero_near) const;
     void lose(entt::registry& registry, entt::entity e, std::int32_t loss, bool hero_near);
@@ -147,9 +147,9 @@ private:
     Fixed hero_aura_radius_;
     std::int32_t daylight_ = 100;
     Scratch s_;
-    std::vector<std::int32_t> index_of_;  // entidad -> índice en s_ (por id, -1 = no está)
+    std::vector<std::int32_t> index_of_;  // entity -> index in s_ (by id, -1 = not there)
     std::vector<std::int32_t> routs_;
     MoraleTickStats stats_;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

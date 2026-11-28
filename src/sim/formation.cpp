@@ -6,7 +6,7 @@
 #include "sim/economy.hpp"
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -41,14 +41,14 @@ std::vector<TileCoord> FormationSystem::slots(FormationKind kind, std::size_t n,
     const Fixed s = params_.spacing;
     FVec2 f = with_length(dir, Fixed::from_int(1));
     if (f.x.raw() == 0 && f.y.raw() == 0) {
-        f = {Fixed{}, Fixed::from_int(-1)};  // sin dirección: mirando al norte
+        f = {Fixed{}, Fixed::from_int(-1)};  // no direction: facing north
     }
     const FVec2 r{-f.y, f.x};
     const auto count = static_cast<std::int32_t>(n);
     std::int32_t width = 1;
     switch (kind) {
         case FormationKind::Line:
-            width = count > 8 ? ceil_div(count, 2) : count;  // dos filas si son muchos
+            width = count > 8 ? ceil_div(count, 2) : count;  // two rows if there are many
             break;
         case FormationKind::Column:
             width = std::min(count, 2);
@@ -69,7 +69,7 @@ std::vector<TileCoord> FormationSystem::slots(FormationKind kind, std::size_t n,
     for (std::int32_t i = 0; i < count; ++i) {
         const std::int32_t col = i % width;
         const std::int32_t row = i / width;
-        // Centrado a lo ancho; las filas, hacia atrás desde el destino.
+        // Centred across; the rows, backwards from the destination.
         const Fixed across = s * Fixed::from_ratio(2 * col - (width - 1), 2);
         const Fixed back = s * row;
         const FVec2 p = center + r * across - f * back;
@@ -101,7 +101,7 @@ std::vector<entt::entity> FormationSystem::apply(entt::registry& registry, Movem
     if (command.type != CommandType::Move || command.kind == kQueueMove) {
         return handled;
     }
-    // Las que van en la misma formación (la de la primera), cada una a su puesto.
+    // Those in the same formation (that of the first one), each to its place.
     FormationKind kind = FormationKind::None;
     for (const entt::entity e : units) {
         if (const Formation* f = registry.try_get<Formation>(e); f != nullptr && f->kind != FormationKind::None) {
@@ -176,7 +176,7 @@ void FormationSystem::update(entt::registry& registry) {
             near += m.owner == owner && m.kind == f.kind && length_sq_wide(m.pos - FVec2{p.x, p.y}) <= r_sq ? 1 : 0;
         }
         if (near < params_.min_members) {
-            continue;  // pocos para formar: como si nada
+            continue;  // too few to form up: as if nothing
         }
         const FormationEffect& fx = effect(f.kind);
         const bool ranged = units_[registry.get<Unit>(e).type].combat.projectile_speed.raw() != 0;
@@ -199,4 +199,4 @@ void FormationSystem::hash_into(StateHasher& h, const entt::registry& registry) 
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

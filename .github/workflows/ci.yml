@@ -32,28 +32,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dependencias del sistema (Linux)
+      - name: System dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          # Clang 18 (el de serie en 24.04) define __cpp_concepts = 201907L y libstdc++
-          # solo expone std::expected con >= 202002L: hace falta Clang >= 19.
-          # clang-20 y g++-14 vienen de los repositorios oficiales de Ubuntu 24.04.
+          # Clang 18 (the default on 24.04) defines __cpp_concepts = 201907L and libstdc++
+          # only exposes std::expected with >= 202002L: Clang >= 19 is needed.
+          # clang-20 and g++-14 come from the official Ubuntu 24.04 repositories.
           sudo apt-get install -y ninja-build clang-20 g++-14 pkg-config \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev \
             libxfixes-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
             libdbus-1-dev libibus-1.0-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdecor-0-dev \
             xvfb mesa-vulkan-drivers
 
-      - name: Entorno de MSVC (Windows)
+      - name: MSVC environment (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: vcpkg en el commit del baseline
-        # VCPKG_ROOT se fija aquí y no en env: del trabajo porque el entorno de
-        # Visual Studio (paso anterior) lo redefine apuntando a su vcpkg integrado.
+      # The Visual Studio STL only supports the Clang that ships with it (that of VS 2026,
+      # MSVC 14.52, requires Clang 22 or later), but the runner's PATH has an older standalone
+      # LLVM first: the Visual Studio clang-cl is used, with its full path.
+      - name: Visual Studio clang-cl (Windows)
+        if: matrix.name == 'windows-clang-cl'
+        run: |
+          vc="$(cygpath -m "${VCINSTALLDIR%\\}")"  # VCINSTALLDIR ends in "\"
+          clang_cl="$vc/Tools/Llvm/x64/bin/clang-cl.exe"
+          if [ ! -f "$clang_cl" ]; then
+            echo "::error::$clang_cl is missing (Visual Studio component \"C++ Clang tools\")"
+            exit 1
+          fi
+          "$clang_cl" --version
+          echo "CLANG_CL=$clang_cl" >> "$GITHUB_ENV"
+
+      - name: vcpkg at the baseline commit
+        # VCPKG_ROOT is set here and not in the job's env: because the Visual Studio
+        # environment (previous step) redefines it to point at its built-in vcpkg.
         run: |
           VCPKG_ROOT="$GITHUB_WORKSPACE/vcpkg"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
@@ -67,11 +83,11 @@ jobs:
             "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
           fi
 
-      # La caché se restaura antes de configurar y se guarda justo después, aunque
-      # la compilación falle luego: vcpkg instala las dependencias en la
-      # configuración. La clave incluye un resumen de los paquetes presentes, así
-      # que solo se guarda de nuevo cuando vcpkg ha compilado algo.
-      - name: Restaurar caché binaria de vcpkg
+      # The cache is restored before configuring and saved right after, even if
+      # the build fails later: vcpkg installs the dependencies during
+      # configuration. The key includes a digest of the packages present, so
+      # it is only saved again when vcpkg has built something.
+      - name: Restore the vcpkg binary cache
         id: vcpkg-cache
         uses: actions/cache/restore@v4
         with:
@@ -81,19 +97,24 @@ jobs:
             vcpkg-${{ matrix.name }}-${{ hashFiles('vcpkg.json') }}-
             vcpkg-${{ matrix.name }}-
 
-      - name: Configurar
+      - name: Configure
         id: configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: |
+          args=()
+          if [ -n "${CLANG_CL:-}" ]; then
+            args=(-DCMAKE_CXX_COMPILER="$CLANG_CL")
+          fi
+          bash .github/scripts/configure.sh ${{ matrix.preset }} "${args[@]}"
 
-      - name: Clave de la caché según su contenido
+      - name: Cache key from its contents
         id: cache-key
         if: always() && steps.configure.outcome != 'skipped'
         run: |
-          # Python y no find/sort: en Windows, System32 trae find.exe y sort.exe.
+          # Python and not find/sort: on Windows, System32 has its own find.exe and sort.exe.
           digest=$(python -c "import hashlib, pathlib, sys; names = sorted(p.name for p in pathlib.Path(sys.argv[1]).rglob('*.zip')); print(hashlib.sha256(chr(10).join(names).encode()).hexdigest()[:16])" "$VCPKG_DEFAULT_BINARY_CACHE")
           echo "key=vcpkg-${{ matrix.name }}-${{ hashFiles('vcpkg.json') }}-$digest" >> "$GITHUB_OUTPUT"
 
-      - name: Guardar caché binaria de vcpkg
+      - name: Save the vcpkg binary cache
         if: >-
           always() && steps.cache-key.outputs.key != '' &&
           steps.cache-key.outputs.key != steps.vcpkg-cache.outputs.cache-matched-key
@@ -102,96 +123,96 @@ jobs:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           key: ${{ steps.cache-key.outputs.key }}
 
-      - name: Compilar
+      - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
-      - name: Pruebas
+      - name: Tests
         run: ctest --preset ${{ matrix.preset }}
 
-      # Render real sin GPU: Xvfb como servidor X y lavapipe (Vulkan por software de
-      # Mesa). Crea el dispositivo SDL_GPU, compila el pipeline con los shaders SPIR-V,
-      # sube el atlas y presenta 120 fotogramas. En Windows no hay equivalente fiable.
-      - name: Humo con ventana (Vulkan por software)
+      # Real rendering without a GPU: Xvfb as the X server and lavapipe (Mesa's software
+      # Vulkan). It creates the SDL_GPU device, builds the pipeline with the SPIR-V shaders,
+      # uploads the atlas and presents 120 frames. On Windows there is no reliable equivalent.
+      - name: Windowed smoke test (software Vulkan)
         if: runner.os == 'Linux'
         env:
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
           SDL_VIDEO_DRIVER: x11
-        run: xvfb-run -a -s "-screen 0 1600x900x24" "build/${{ matrix.preset }}/src/rts" --frames 120
+        run: xvfb-run -a -s "-screen 0 1600x900x24" "build/${{ matrix.preset }}/src/realms" --frames 120
 
-      # E2: la partida en red con ventana (sin pasar por el menú), anfitrión e invitado.
-      - name: Humo en red con ventana (Vulkan por software)
+      # E2: the networked match with a window (without going through the menu), host and guest.
+      - name: Windowed network smoke test (software Vulkan)
         if: runner.os == 'Linux'
         env:
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
           SDL_VIDEO_DRIVER: x11
         run: |
-          exe="build/${{ matrix.preset }}/src/rts"
+          exe="build/${{ matrix.preset }}/src/realms"
           xvfb-run -a -s "-screen 0 1280x720x24" "$exe" --host 47100 --frames 300 > net-win-host.log 2>&1 &
           host_pid=$!
           xvfb-run -a -s "-screen 0 1280x720x24" "$exe" --join 127.0.0.1:47100 --frames 300 | tee net-win-guest.log
           wait "$host_pid" || { cat net-win-host.log; exit 1; }
           cat net-win-host.log
-          grep -q "red: jugador 0, tick" net-win-host.log
-          grep -q "red: jugador 1, tick" net-win-guest.log
+          grep -q "network: player 0, tick" net-win-host.log
+          grep -q "network: player 1, tick" net-win-guest.log
 
-      # 2 minutos de juego: cubre todas las órdenes de data/scenarios/headless.toml
-      # (la última, en el tick 1500): recogida, construcción, colas de producción y
-      # los cambios de ocupación que rehacen el pathfinding.
-      # Además se graba la partida: la de linux-gcc se verifica en las cuatro
-      # plataformas (trabajo replay-cross).
-      - name: Hash de estado (2 minutos de juego sin ventana)
+      # 2 minutes of play: it covers all the orders of data/scenarios/headless.toml
+      # (the last one, at tick 1500): gathering, construction, production queues and
+      # the occupancy changes that redo the pathfinding.
+      # The match is also recorded: the linux-gcc one is verified on all four
+      # platforms (replay-cross job).
+      - name: State hash (2 minutes of play without a window)
         run: |
-          exe="build/${{ matrix.preset }}/src/rts"
+          exe="build/${{ matrix.preset }}/src/realms"
           [ "$RUNNER_OS" = "Windows" ] && exe="$exe.exe"
-          "$exe" --headless --ticks 2400 --record replay-${{ matrix.name }}.rtsrep | tee headless.log
+          "$exe" --headless --ticks 2400 --record replay-${{ matrix.name }}.rep | tee headless.log
           grep -o 'state_hash=[0-9a-f]*' headless.log > hash-${{ matrix.name }}.txt
           cat hash-${{ matrix.name }}.txt
-          # La repetición recién grabada se reproduce igual en la misma máquina.
-          "$exe" --verify-replay replay-${{ matrix.name }}.rtsrep
+          # The replay just recorded plays back the same on the same machine.
+          "$exe" --verify-replay replay-${{ matrix.name }}.rep
 
       - uses: actions/upload-artifact@v4
         with:
           name: hash-${{ matrix.name }}
           path: hash-${{ matrix.name }}.txt
 
-      # E1: dos procesos juegan por la red (bucle local) con órdenes que solo conoce cada
-      # uno; la sesión compara hashes cada segundo y al final. Las dos repeticiones deben
-      # ser idénticas byte a byte y verificarse solas.
-      - name: Partida en red (anfitrión e invitado por bucle local)
+      # E1: two processes play over the network (loopback) with orders only each one
+      # knows; the session compares hashes every second and at the end. The two replays must
+      # be identical byte for byte and verify on their own.
+      - name: Networked match (host and guest over loopback)
         run: |
-          exe="build/${{ matrix.preset }}/src/rts"
-          "$exe" --headless --ticks 2400 --host 47000 --record net-host.rtsrep > net-host.log 2>&1 &
+          exe="build/${{ matrix.preset }}/src/realms"
+          "$exe" --headless --ticks 2400 --host 47000 --record net-host.rep > net-host.log 2>&1 &
           host_pid=$!
-          "$exe" --headless --join 127.0.0.1:47000 --record net-guest.rtsrep | tee net-guest.log
+          "$exe" --headless --join 127.0.0.1:47000 --record net-guest.rep | tee net-guest.log
           wait "$host_pid" || { cat net-host.log; exit 1; }
           cat net-host.log
           h1=$(grep -o 'state_hash=[0-9a-f]*' net-host.log)
           h2=$(grep -o 'state_hash=[0-9a-f]*' net-guest.log)
-          echo "anfitrión $h1, invitado $h2"
+          echo "host $h1, guest $h2"
           test -n "$h1" && test "$h1" = "$h2"
-          cmp net-host.rtsrep net-guest.rtsrep
-          "$exe" --verify-replay net-guest.rtsrep
+          cmp net-host.rep net-guest.rep
+          "$exe" --verify-replay net-guest.rep
 
-      - name: Subir la repetición grabada en Linux
+      - name: Upload the replay recorded on Linux
         if: matrix.name == 'linux-gcc'
         uses: actions/upload-artifact@v4
         with:
           name: replay-linux
-          path: replay-linux-gcc.rtsrep
+          path: replay-linux-gcc.rep
 
-      # Solo el ejecutable: en Linux, vcpkg enlaza estático; en Windows, el triplet es
-      # x64-windows-static-md. Lo usa replay-cross sin volver a compilar.
+      # Only the executable: on Linux, vcpkg links statically; on Windows, the triplet is
+      # x64-windows-static-md. replay-cross uses it without building again.
       - uses: actions/upload-artifact@v4
         with:
           name: exe-${{ matrix.name }}
           path: |
-            build/${{ matrix.preset }}/src/rts
-            build/${{ matrix.preset }}/src/rts.exe
+            build/${{ matrix.preset }}/src/realms
+            build/${{ matrix.preset }}/src/realms.exe
           if-no-files-found: error
           retention-days: 3
 
   bench:
-    name: Banco de rendimiento (Release, movimiento, batalla e IA contra IA)
+    name: Performance bench (Release, movement, battle and AI against AI)
     runs-on: ubuntu-24.04
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
@@ -201,15 +222,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dependencias del sistema
+      - name: System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build clang-20 g++-14 pkg-config \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev \
             libxfixes-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
-            libdbus-1-dev libibus-1.0-dev
+            libdbus-1-dev libibus-1.0-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdecor-0-dev
 
-      - name: vcpkg en el commit del baseline
+      - name: vcpkg at the baseline commit
         run: |
           VCPKG_ROOT="$GITHUB_WORKSPACE/vcpkg"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
@@ -219,8 +241,8 @@ jobs:
           mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
 
-      # Mismo triplet que el trabajo linux-clang: reutiliza su caché binaria.
-      - name: Restaurar caché binaria de vcpkg
+      # Same triplet as the linux-clang job: it reuses its binary cache.
+      - name: Restore the vcpkg binary cache
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
@@ -229,74 +251,74 @@ jobs:
             vcpkg-linux-clang-${{ hashFiles('vcpkg.json') }}-
             vcpkg-linux-clang-
 
-      - name: Configurar y compilar (RelWithDebInfo)
+      - name: Configure and build (RelWithDebInfo)
         run: |
-          cmake --preset linux-clang-release
-          cmake --build --preset linux-clang-release --target rts_bench rts_ai_match rts_tests rts_fuzz
+          bash .github/scripts/configure.sh linux-clang-release
+          cmake --build --preset linux-clang-release --target realms_bench realms_ai_match realms_tests realms_fuzz
 
-      # Criterio de M2: ningún tick por encima de 50 ms (el presupuesto de un tick a
-      # 20 Hz). El runner es compartido: un fallo aislado se reproduce antes de culpar
-      # al código, pero el umbral es el máximo, no un percentil.
-      - name: 1000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 1000 --ticks 1200 --max-ms 50
+      # M2 criterion: no tick above 50 ms (the budget of one tick at
+      # 20 Hz). The runner is shared: an isolated failure is reproduced before blaming
+      # the code, but the threshold is the maximum, not a percentile.
+      - name: 1000 units
+        run: build/linux-clang-release/bench/realms_bench --units 1000 --ticks 1200 --max-ms 50
 
-      - name: 2000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 2000 --ticks 1200 --max-ms 50
+      - name: 2000 units
+        run: build/linux-clang-release/bench/realms_bench --units 2000 --ticks 1200 --max-ms 50
 
-      # Criterio de M4: batalla de dos ejércitos (500 contra 500 y 1000 contra 1000) en
-      # ataque-movimiento, con el mismo umbral de 50 ms por tick.
-      - name: Batalla de 1000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 1000 --ticks 1200 --max-ms 50 --combat 1
+      # M4 criterion: a battle of two armies (500 against 500 and 1000 against 1000) in
+      # attack-move, with the same threshold of 50 ms per tick.
+      - name: Battle of 1000 units
+        run: build/linux-clang-release/bench/realms_bench --units 1000 --ticks 1200 --max-ms 50 --combat 1
 
-      - name: Batalla de 2000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 2000 --ticks 1200 --max-ms 50 --combat 1
+      - name: Battle of 2000 units
+        run: build/linux-clang-release/bench/realms_bench --units 2000 --ticks 1200 --max-ms 50 --combat 1
 
-      # Criterio de G1: 4000 unidades (movimiento y batalla de 2000 contra 2000), mismo
-      # umbral de 50 ms por tick.
-      - name: 4000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 4000 --ticks 1200 --max-ms 50
+      # G1 criterion: 4000 units (movement, and a battle of 2000 against 2000), same
+      # threshold of 50 ms per tick.
+      - name: 4000 units
+        run: build/linux-clang-release/bench/realms_bench --units 4000 --ticks 1200 --max-ms 50
 
-      - name: Batalla de 4000 unidades
-        run: build/linux-clang-release/bench/rts_bench --units 4000 --ticks 1200 --max-ms 50 --combat 1
+      - name: Battle of 4000 units
+        run: build/linux-clang-release/bench/realms_bench --units 4000 --ticks 1200 --max-ms 50 --combat 1
 
-      # 30 minutos de partida por defecto con la IA en todos los jugadores.
-      - name: IA contra IA, 30 minutos
-        run: build/linux-clang-release/bench/rts_bench --ticks 36000 --max-ms 50 --ai-data data
+      # 30 minutes of the default match with the AI on every player.
+      - name: AI against AI, 30 minutes
+        run: build/linux-clang-release/bench/realms_bench --ticks 36000 --max-ms 50 --ai-data data
 
-      # Órdenes al azar (G2): 3 semillas x 6000 ticks en partidas de 2 y 4 jugadores,
-      # con y sin niebla, y en cada capítulo; sin caídas, invariantes rotas ni divergencias.
-      - name: Órdenes al azar
-        run: build/linux-clang-release/bench/rts_fuzz --data data --seeds 3 --ticks 6000
+      # Random orders (G2): 3 seeds x 6000 ticks in matches of 2 and 4 players,
+      # with and without fog, and in each chapter; no crashes, broken invariants or divergences.
+      - name: Random orders
+        run: build/linux-clang-release/bench/realms_fuzz --data data --seeds 3 --ticks 6000
 
-      # Equilibrio de la campaña (F4): lo que es lento sin optimizar, aquí.
-      - name: Campaña (equilibrio de Las Navas)
-        run: build/linux-clang-release/tests/rts_tests -tc="Campaña*"
+      # Campaign balance (F4): what is slow without optimisation, here.
+      - name: Campaign (balance of Las Navas)
+        run: build/linux-clang-release/tests/realms_tests -tc="Campaign*"
 
-      # Cada nivel contra el de debajo en 40 partidas de 30 minutos (20 mapas, cada uno
-      # desde los dos lados). Determinista: no hay suerte, pero cada partida es caótica y
-      # con 20 partidas el ruido (unos 11 puntos) tapaba diferencias reales. Medido: normal
-      # 77 % (12 mapas a 1), difícil 65 % (9 a 3), experto 67 % (7 a 0).
-      - name: Torneo de IA (cada nivel contra el de debajo, D4)
+      # Each level against the one below in 40 matches of 30 minutes (20 maps, each one
+      # from both sides). Deterministic: there is no luck, but each match is chaotic and
+      # with 20 matches the noise (about 11 points) hid real differences. Measured: normal
+      # 77 % (12 maps to 1), hard 65 % (9 to 3), expert 67 % (7 to 0).
+      - name: AI tourney (each level against the one below, D4)
         run: |
-          build/linux-clang-release/bench/rts_ai_match --data data --a normal --b facil --games 40 --min-win-percent 70 --min-both-sides 6
-          build/linux-clang-release/bench/rts_ai_match --data data --a dificil --b normal --games 40 --min-win-percent 60 --min-both-sides 4
-          build/linux-clang-release/bench/rts_ai_match --data data --a experto --b dificil --games 40 --min-win-percent 60 --min-both-sides 4
+          build/linux-clang-release/bench/realms_ai_match --data data --a normal --b easy --games 40 --min-win-percent 70 --min-both-sides 6
+          build/linux-clang-release/bench/realms_ai_match --data data --a hard --b normal --games 40 --min-win-percent 60 --min-both-sides 4
+          build/linux-clang-release/bench/realms_ai_match --data data --a expert --b hard --games 40 --min-win-percent 60 --min-both-sides 4
 
-      # Criterio de M5: una partida de 30 minutos grabada se reproduce con los mismos
-      # 180 hashes intermedios y el mismo hash final.
-      - name: Repetición de 30 minutos
+      # M5 criterion: a recorded 30-minute match plays back with the same
+      # 180 intermediate hashes and the same final hash.
+      - name: 30-minute replay
         run: |
-          cmake --build --preset linux-clang-release --target rts
-          exe=build/linux-clang-release/src/rts
-          "$exe" --headless --ticks 36000 --record r30.rtsrep | tee record.log
-          "$exe" --verify-replay r30.rtsrep | tee verify.log
+          cmake --build --preset linux-clang-release --target realms
+          exe=build/linux-clang-release/src/realms
+          "$exe" --headless --ticks 36000 --record r30.rep | tee record.log
+          "$exe" --verify-replay r30.rep | tee verify.log
           recorded=$(grep -o 'state_hash=[0-9a-f]*' record.log)
           verified=$(grep -o 'state_hash=[0-9a-f]*' verify.log)
-          echo "grabada: $recorded · reproducida: $verified"
+          echo "recorded: $recorded · played back: $verified"
           [ "$recorded" = "$verified" ]
 
   determinism:
-    name: Mismo hash en todas las plataformas
+    name: Same hash on every platform
     needs: build
     runs-on: ubuntu-24.04
     steps:
@@ -304,19 +326,19 @@ jobs:
         with:
           pattern: hash-*
           merge-multiple: true
-      - name: Comparar
+      - name: Compare
         run: |
           for f in hash-*.txt; do echo "$f: $(cat "$f")"; done
           distinct=$(cat hash-*.txt | sort -u | wc -l)
           if [ "$distinct" -ne 1 ]; then
-            echo "::error::La simulación diverge entre plataformas ($distinct hashes distintos)"
+            echo "::error::The simulation diverges across platforms ($distinct different hashes)"
             exit 1
           fi
 
-  # Criterio de M5: la repetición grabada en Linux (GCC) se reproduce con los mismos
-  # hashes con los cuatro compiladores y en los dos sistemas.
+  # M5 criterion: the replay recorded on Linux (GCC) plays back with the same
+  # hashes with all four compilers and on both systems.
   replay-cross:
-    name: Repetición de Linux en ${{ matrix.name }}
+    name: Linux replay on ${{ matrix.name }}
     needs: build
     runs-on: ${{ matrix.os }}
     strategy:
@@ -338,17 +360,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: replay-linux
-      - name: Verificar
+      - name: Verify
         run: |
-          exe=exe/rts
+          exe=exe/realms
           [ "$RUNNER_OS" = "Windows" ] && exe="$exe.exe"
           chmod +x "$exe"
-          "$exe" --verify-replay replay-linux-gcc.rtsrep
+          "$exe" --verify-replay replay-linux-gcc.rep
 
-  # Paquete listo para jugar en Windows: rts.exe (Release) y data/ en un zip. Se
-  # descarga desde la pestaña Actions de la ejecución, apartado Artifacts.
-  paquete-windows:
-    name: Paquete para jugar en Windows
+  # Ready-to-play package for Windows: realms.exe (Release) and data/ in a zip. It is
+  # downloaded from the run's Actions tab, Artifacts section.
+  package-windows:
+    name: Package to play on Windows
     runs-on: windows-2025
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
@@ -358,12 +380,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Entorno de MSVC
+      - name: MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: vcpkg en el commit del baseline
+      - name: vcpkg at the baseline commit
         run: |
           VCPKG_ROOT="$GITHUB_WORKSPACE/vcpkg"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
@@ -373,8 +395,8 @@ jobs:
           mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
 
-      # Mismo triplet que el trabajo windows-msvc: reutiliza su caché binaria.
-      - name: Restaurar caché binaria de vcpkg
+      # Same triplet as the windows-msvc job: it reuses its binary cache.
+      - name: Restore the vcpkg binary cache
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
@@ -383,27 +405,108 @@ jobs:
             vcpkg-windows-msvc-${{ hashFiles('vcpkg.json') }}-
             vcpkg-windows-msvc-
 
-      - name: Compilar (Release)
+      - name: Build (Release)
         run: |
-          cmake --preset windows-msvc-release -DRTS_BUILD_TESTS=OFF -DRTS_BUILD_BENCH=OFF
-          cmake --build --preset windows-msvc-release --target rts
+          bash .github/scripts/configure.sh windows-msvc-release -DREALMS_BUILD_TESTS=OFF -DREALMS_BUILD_BENCH=OFF
+          cmake --build --preset windows-msvc-release --target realms
 
-      - name: Preparar la carpeta
+      - name: Prepare the folder
         run: |
-          mkdir -p paquete/rts
-          cp build/windows-msvc-release/src/rts.exe paquete/rts/
-          cp -r data paquete/rts/data
-          cat > paquete/rts/LEEME.txt <<'TXT'
-          Doble clic en rts.exe para jugar (tú eres el jugador azul contra la IA).
-          Las partidas se graban solas en la carpeta replays.
-          Para ver una repetición: arrastra el fichero .rtsrep sobre rts.exe o
-          ejecuta en una consola: rts.exe --replay replays\partida-....rtsrep
-          Si Windows dice que falta VCRUNTIME140.dll, instala el "Microsoft Visual
-          C++ Redistributable" (x64) desde la web de Microsoft.
+          mkdir -p package/realms
+          cp build/windows-msvc-release/src/realms.exe package/realms/
+          cp -r data package/realms/data
+          cat > package/realms/README.txt <<'TXT'
+          Double-click realms.exe to play (you are the blue player against the AI).
+          Matches are recorded automatically in the replays folder.
+          To watch a replay: drag the .rep file onto realms.exe or
+          run in a console: realms.exe --replay replays\match-....rep
+          If Windows says that VCRUNTIME140.dll is missing, install the "Microsoft Visual
+          C++ Redistributable" (x64) from Microsoft's website.
           TXT
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rts-windows
-          path: paquete
+          name: realms-windows
+          path: package
+          retention-days: 30
+
+  # The same for Linux: a .tar.gz (it keeps the execute permission, which the artifact's
+  # zip would lose) that is unpacked and played. Built on Ubuntu 24.04: its
+  # glibc 2.39 works for Arch and for any distribution from 2024 onwards.
+  package-linux:
+    name: Package to play on Linux
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-20 pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev \
+            libxfixes-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
+            libdbus-1-dev libibus-1.0-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdecor-0-dev
+
+      - name: vcpkg at the baseline commit
+        run: |
+          VCPKG_ROOT="$GITHUB_WORKSPACE/vcpkg"
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          baseline=$(python3 -c "import json; print(json.load(open('vcpkg.json'))['builtin-baseline'])")
+          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" checkout "$baseline"
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+
+      # Same triplet as the linux-clang job: it reuses its binary cache.
+      - name: Restore the vcpkg binary cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-linux-clang-${{ hashFiles('vcpkg.json') }}-
+          restore-keys: |
+            vcpkg-linux-clang-${{ hashFiles('vcpkg.json') }}-
+            vcpkg-linux-clang-
+
+      - name: Build (linux-clang-release)
+        run: |
+          bash .github/scripts/configure.sh linux-clang-release -DREALMS_BUILD_TESTS=OFF -DREALMS_BUILD_BENCH=OFF
+          cmake --build --preset linux-clang-release --target realms
+
+      # That it carries Linux sound and windowing (SDL loads them at start-up: without them the
+      # game would be silent), that it asks for no unusual libraries and that it plays.
+      - name: Check the executable
+        run: |
+          exe=build/linux-clang-release/src/realms
+          for lib in libpipewire-0.3.so.0 libpulse.so.0 libasound.so.2 libdecor-0.so.0 \
+                     libwayland-client.so.0 libX11.so.6 libvulkan.so.1; do
+            grep -q "$lib" "$exe" || { echo "SDL3 cannot load $lib"; exit 1; }
+          done
+          ldd "$exe"
+          if ldd "$exe" | grep -q "not found"; then exit 1; fi
+          "$exe" --data data --headless --ticks 2400
+
+      - name: Prepare the package
+        run: |
+          r=package/realms
+          mkdir -p "$r/licenses"
+          cp build/linux-clang-release/src/realms "$r/"
+          strip "$r/realms"
+          cp -r data "$r/data"
+          cp LICENSE packaging/linux/create-shortcut.sh "$r/"
+          sed "s/@VERSION@/commit ${GITHUB_SHA::7}/" packaging/linux/README.txt > "$r/README.txt"
+          # The licences of everything vcpkg brings (what goes inside the executable).
+          for c in build/linux-clang-release/vcpkg_installed/x64-linux/share/*/copyright; do
+            cp "$c" "$r/licenses/$(basename "$(dirname "$c")").txt"
+          done
+          chmod +x "$r/realms" "$r/create-shortcut.sh"
+          tar -C package -czf realms-linux-x86_64.tar.gz --owner=0 --group=0 realms
+          ls -l realms-linux-x86_64.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realms-linux
+          path: realms-linux-x86_64.tar.gz
           retention-days: 30
