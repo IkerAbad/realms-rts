@@ -53,9 +53,9 @@ std::expected<Translations, std::string> Translations::parse(std::string_view te
     return t;
 }
 
-const char* Translations::text(const char* es) const {
-    const auto it = texts_.find(es);
-    return it != texts_.end() ? it->second.c_str() : es;
+const char* Translations::text(const char* source) const {
+    const auto it = texts_.find(source);
+    return it != texts_.end() ? it->second.c_str() : source;
 }
 
 const char* Translations::name(const std::string& id) const {
@@ -107,7 +107,7 @@ std::string_view current_language_code() {
     return c.empty() ? kDefaultLanguage : std::string_view(c);
 }
 
-const std::string& LocalizedText::es() const {
+const std::string& LocalizedText::base() const {
     static const std::string kEmpty;
     const auto it = by_lang_.find(kDefaultLanguage);
     return it != by_lang_.end() ? it->second : kEmpty;
@@ -115,7 +115,7 @@ const std::string& LocalizedText::es() const {
 
 const std::string& LocalizedText::get() const {
     const auto it = by_lang_.find(current_language_code());
-    return it != by_lang_.end() && !it->second.empty() ? it->second : es();
+    return it != by_lang_.end() && !it->second.empty() ? it->second : base();
 }
 
 const Translations& current_translations() {

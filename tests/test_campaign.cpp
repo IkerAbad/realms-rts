@@ -970,26 +970,30 @@ TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" *
     CHECK(world.tick() < kLimit);
 }
 
-TEST_CASE("Campaña: los textos se ven en el idioma elegido") {
-    realms::game::LocalizedText t("Hola");
-    t.set("en", "Hello");
+TEST_CASE("Campaign: texts show in the chosen language, or in English") {
+    // A made-up language in a temporary data folder.
+    const auto dir = std::filesystem::temp_directory_path() / "realms_test_lang";
+    std::filesystem::create_directories(dir / realms::game::kLangDir);
+    std::ofstream(dir / realms::game::kLangDir / "xx.toml") << "language = \"Test\"\n";
+    realms::game::LocalizedText t("Hello");
+    t.set("xx", "HELLO");
+    REQUIRE(realms::game::set_language(dir, "xx").has_value());
+    CHECK(t.get() == "HELLO");
+    CHECK(realms::game::LocalizedText("English only").get() == "English only");
     REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "en").has_value());
     CHECK(t.get() == "Hello");
-    CHECK(realms::game::LocalizedText("Solo español").get() == "Solo español");
-    REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "es").has_value());
-    CHECK(t.get() == "Hola");
-    // Ida y vuelta por el formato de escenario, con los dos idiomas.
+    // Round trip through the scenario format, with two languages.
     realms::game::ScenarioDoc doc = parse(R"(
-name = { es = "Prueba", en = "Test" }
+name = { en = "Test", xx = "TEST" }
 players = 2
 width = 8
 height = 8
 base = "grassland"
-briefing.es = "Uno"
 briefing.en = "One"
+briefing.xx = "ONE"
 )");
-    CHECK(doc.name.es() == "Prueba");
-    CHECK(doc.briefing.all().at("en") == "One");
+    CHECK(doc.name.base() == "Test");
+    CHECK(doc.briefing.all().at("xx") == "ONE");
     const auto back = parse(realms::game::scenario_doc_toml(doc, game_data()));
     CHECK(back.name == doc.name);
     CHECK(back.briefing == doc.briefing);

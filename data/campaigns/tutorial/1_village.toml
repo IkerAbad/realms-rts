@@ -2,27 +2,14 @@
 # src/game/scenario.hpp). La puebla al oeste, con bosque y bayas a mano; al este, el
 # real de una algara enemiga: su cuartel (que la abastece de su propio almacén) y una
 # torre de madera. El rival usa el perfil «guarnicion»: solo se defiende.
-name.es = "Una puebla en la frontera"
-name.en = "A settlement on the frontier"
+name = "A settlement on the frontier"
 players = 2
 width = 64
 height = 48
 base = "grassland"
 base_level = 2
 objectives_in_order = true
-briefing.es = """
-El señor de estas tierras os ha dado carta puebla: tierra y fueros a cambio de poblarla y defenderla. Llegáis cuatro aldeanos con lo puesto. Al este ha acampado una algara enemiga.
-
-Cómo se juega:
-- Elegir: clic sobre una unidad o arrastrar un recuadro con el botón izquierdo. Mayús añade a la selección; Esc la vacía.
-- Ordenar: clic derecho. Sobre un árbol o unas bayas, recoger; sobre el suelo, ir; sobre un enemigo, atacar; sobre una obra propia, construir.
-- Construir: con aldeanos elegidos, botón del edificio en el panel «Selección» y clic en el suelo.
-- Adiestrar: clic sobre un edificio propio y los botones de su panel.
-- Cámara: flechas o WASD, o el ratón en el borde de la ventana. F2 abre la ayuda.
-
-Los objetivos aparecen de uno en uno, arriba a la derecha.
-"""
-briefing.en = """
+briefing = """
 The lord of these lands has granted you a "carta puebla": land and rights in exchange for settling and defending it. You arrive as four villagers with nothing but what you carry. To the east, an enemy raiding party has made camp.
 
 How to play:
@@ -118,67 +105,58 @@ stock = { food = 400, wood = 0, stone = 0, gold = 0, iron = 0 }
 [[objective]]
 player = 0
 kind = "gather"
-text.es = "Tala: elige a los aldeanos y haz clic derecho en un árbol. Recoge 60 de madera"
-text.en = "Chop wood: select the villagers and right-click a tree. Gather 60 wood"
+text = "Chop wood: select the villagers and right-click a tree. Gather 60 wood"
 resource = "wood"
 count = 60
 
 [[objective]]
 player = 0
 kind = "have"
-text.es = "Construye una casa (30 de madera): da 5 plazas de población"
-text.en = "Build a house (30 wood): it gives 5 population places"
+text = "Build a house (30 wood): it gives 5 population places"
 building = "house"
 
 [[objective]]
 player = 0
 kind = "gather"
-text.es = "Recoge bayas: clic derecho en un arbusto de bayas. Recoge 100 de comida"
-text.en = "Gather berries: right-click a berry bush. Gather 100 food"
+text = "Gather berries: right-click a berry bush. Gather 100 food"
 resource = "food"
 count = 100
 
 [[objective]]
 player = 0
 kind = "have"
-text.es = "Adiestra aldeanos en el centro urbano hasta tener 6"
-text.en = "Train villagers at the town centre until you have 6"
+text = "Train villagers at the town centre until you have 6"
 unit = "villager"
 count = 6
 
 [[objective]]
 player = 0
 kind = "have"
-text.es = "Construye una granja (60 de madera): da 250 de comida sin salir de la puebla"
-text.en = "Build a farm (60 wood): it yields 250 food without leaving the settlement"
+text = "Build a farm (60 wood): it yields 250 food without leaving the settlement"
 building = "farm"
 
 [[objective]]
 player = 0
 kind = "have"
-text.es = "Construye un cuartel (175 de madera)"
-text.en = "Build barracks (175 wood)"
+text = "Build barracks (175 wood)"
 building = "barracks"
 
 [[objective]]
 player = 0
 kind = "have"
-text.es = "Adiestra 5 soldados en el cuartel (la leva es la más barata)"
-text.en = "Train 5 soldiers at the barracks (the levy is the cheapest)"
+text = "Train 5 soldiers at the barracks (the levy is the cheapest)"
 unit = "*"
 count = 5
 
 [[objective]]
 player = 0
 kind = "destroy"
-text.es = "Destruye el cuartel de la algara, al este: elige la tropa y clic derecho sobre él"
-text.en = "Destroy the raiders' barracks, to the east: select the troops and right-click it"
+text = "Destroy the raiders' barracks, to the east: select the troops and right-click it"
 target = 1
 building = "barracks"
 
 [[objective]]
 player = 0
 kind = "keep"
-text.es = "El centro urbano no puede caer"
-text.en = "The town centre must not fall"
+text = "The town centre must not fall"
 building = "town_centre"

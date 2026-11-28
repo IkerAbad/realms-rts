@@ -59,7 +59,7 @@ namespace realms::game {
 // Como se lee: cadena si solo hay español; si no, tabla en línea.
 [[nodiscard]] inline std::string localized_toml(const LocalizedText& t) {
     if (t.all().size() <= 1) {
-        return toml_quote(t.es());
+        return toml_quote(t.base());
     }
     std::string out = "{ ";
     bool first = true;

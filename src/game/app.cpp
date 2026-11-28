@@ -109,7 +109,7 @@ std::string cost_text(const sim::Stock& cost) {
             out += std::format("{}{} {}", out.empty() ? "" : ", ", T(resource_key(static_cast<sim::Resource>(r)).data()), cost[r]);
         }
     }
-    return out.empty() ? T("gratis") : out;
+    return out.empty() ? T("free") : out;
 }
 
 bool affordable(const sim::Stock& stock, const sim::Stock& cost) noexcept {
@@ -124,17 +124,17 @@ bool affordable(const sim::Stock& stock, const sim::Stock& cost) noexcept {
 const char* task_name(sim::WorkerTask t) noexcept {
     switch (t) {
         case sim::WorkerTask::Idle:
-            return T("ocioso");
+            return T("idle");
         case sim::WorkerTask::Gather:
-            return T("recogiendo");
+            return T("gathering");
         case sim::WorkerTask::Deliver:
-            return T("llevando al almacén");
+            return T("carrying to the store");
         case sim::WorkerTask::Build:
-            return T("construyendo");
+            return T("building");
         case sim::WorkerTask::Demolish:
-            return T("desmontando");
+            return T("dismantling");
         case sim::WorkerTask::Nurse:
-            return T("de enfermero");
+            return T("nursing");
     }
     return "?";
 }
@@ -416,8 +416,8 @@ void draw_chat(LockstepSession& net, const GameData& data, std::string& input) {
                                                                                                      kOpaque};
         ImGui::TextColored({static_cast<float>(c[0]) / kOpaque, static_cast<float>(c[1]) / kOpaque,
                             static_cast<float>(c[2]) / kOpaque, 1.0f},
-                           T("Jugador %u%s:"), static_cast<unsigned>(line.player),
-                           line.player == net.local_player() ? T(" (tú)") : "");
+                           T("Player %u%s:"), static_cast<unsigned>(line.player),
+                           line.player == net.local_player() ? T(" (you)") : "");
         ImGui::SameLine();
         ImGui::TextWrapped("%s", line.text.c_str());
     }
@@ -1380,62 +1380,62 @@ private:
     // Paneles de depuración (F1): rendimiento, movimiento, combate y la casilla bajo el ratón.
     void draw_debug(const ImVec2& display, const std::optional<sim::TileCoord>& hover) {
         ImGui::SetNextWindowPos({kPanelMarginPx, kPanelMarginPx}, ImGuiCond_FirstUseEver);
-        ImGui::Begin(T("Depuración"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::Text(T("Backend GPU: %s"), renderer_.driver_name());
-        ImGui::Text(T("Fotograma: %.2f ms (%.0f FPS)"), stats_.frame_ms,
+        ImGui::Begin(T("Debug"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Text(T("GPU backend: %s"), renderer_.driver_name());
+        ImGui::Text(T("Frame: %.2f ms (%.0f FPS)"), stats_.frame_ms,
                     stats_.frame_ms > 0.0 ? 1000.0 / stats_.frame_ms : 0.0);
-        ImGui::Text(T("Escena: %.3f ms · envío: %.3f ms (incluye vsync)"), stats_.scene_ms, stats_.submit_ms);
-        ImGui::Text(T("Sprites: %zu (%d casillas, %d objetos, %d marcadores), 1 llamada de dibujo"),
+        ImGui::Text(T("Scene: %.3f ms · submit: %.3f ms (includes vsync)"), stats_.scene_ms, stats_.submit_ms);
+        ImGui::Text(T("Sprites: %zu (%d tiles, %d objects, %d markers), 1 draw call"),
                     renderer_.sprites_last_frame(), stats_.scene.tiles_drawn, stats_.scene.objects_drawn,
                     stats_.scene.markers_drawn);
         ImGui::Separator();
         ImGui::Text(T("Tick: %u"), curr_.tick);
-        ImGui::Text(T("Ticks en este fotograma: %d"), stats_.ticks_this_frame);
-        ImGui::Text(T("Simulación: %.3f ms/tick (media)"), stats_.sim_ms_per_tick);
-        ImGui::Text(T("Ticks descartados (total): %lld"), static_cast<long long>(stats_.dropped_ticks_total));
+        ImGui::Text(T("Ticks this frame: %d"), stats_.ticks_this_frame);
+        ImGui::Text(T("Simulation: %.3f ms/tick (average)"), stats_.sim_ms_per_tick);
+        ImGui::Text(T("Dropped ticks (total): %lld"), static_cast<long long>(stats_.dropped_ticks_total));
         ImGui::Text(T("alpha: %.3f"), stats_.alpha);
-        ImGui::Text(T("Hash de estado: %016llx"), static_cast<unsigned long long>(stats_.state_hash));
+        ImGui::Text(T("State hash: %016llx"), static_cast<unsigned long long>(stats_.state_hash));
         ImGui::Separator();
         const sim::MovementTickStats& mv = world_->movement().last_stats();
-        ImGui::Text(T("Movimiento: %d en marcha · %d caminos resueltos, %d pendientes"), mv.moving_units, mv.paths_solved,
+        ImGui::Text(T("Movement: %d moving · %d paths solved, %d pending"), mv.moving_units, mv.paths_solved,
                     mv.paths_pending);
-        ImGui::Text(T("Nodos expandidos en el último tick: %lld · campos de flujo: %d"),
+        ImGui::Text(T("Nodes expanded last tick: %lld · flow fields: %d"),
                     static_cast<long long>(mv.nodes_expanded), mv.flow_fields_built);
-        ImGui::Text(T("HPA*: %zu nodos, %zu aristas · sectores rehechos en el último tick: %d"),
+        ImGui::Text(T("HPA*: %zu nodes, %zu edges · sectors rebuilt last tick: %d"),
                     world_->movement().hpa().node_count(), world_->movement().hpa().edge_count(), mv.sectors_rebuilt);
-        ImGui::Checkbox(T("Portales HPA*"), &show_portals_);
+        ImGui::Checkbox(T("HPA* portals"), &show_portals_);
         ImGui::SameLine();
-        ImGui::Checkbox(T("Ruta"), &show_paths_);
+        ImGui::Checkbox(T("Path"), &show_paths_);
         ImGui::SameLine();
-        ImGui::Checkbox(T("Campo de flujo"), &show_flow_);
+        ImGui::Checkbox(T("Flow field"), &show_flow_);
         const sim::CombatTickStats& cb = world_->combat().last_stats();
-        ImGui::Text(T("Combate: %d golpes, %d proyectiles (%d aciertos, %d fallos), %d bajas en el último tick"),
+        ImGui::Text(T("Combat: %d blows, %d missiles (%d hits, %d misses), %d deaths last tick"),
                     cb.melee_hits, cb.projectiles_fired, cb.projectiles_hit, cb.projectiles_missed, cb.kills);
         ImGui::End();
 
         // Arriba a la derecha, anclado por su esquina superior derecha.
         ImGui::SetNextWindowPos({display.x - kPanelMarginPx, kPanelMarginPx}, ImGuiCond_FirstUseEver, {1.0f, 0.0f});
-        ImGui::Begin(T("Casilla"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Begin(T("Tile"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         if (hover && curr_.map) {
             const sim::TileMap& map = *curr_.map;
             const sim::TerrainId id = map.terrain(*hover);
             const TerrainInfo& info = data_.terrain.types[id];
             ImGui::Text("(%d, %d)", hover->x, hover->y);
-            ImGui::Text(T("Terreno: %s (id %u)"), N(info.name), static_cast<unsigned>(id));
-            ImGui::Text(T("Transitable: %s"), info.passable ? T("sí") : T("no"));
-            ImGui::Text(T("Altura: %u"), static_cast<unsigned>(map.elevation(*hover)));
+            ImGui::Text(T("Terrain: %s (id %u)"), N(info.name), static_cast<unsigned>(id));
+            ImGui::Text(T("Passable: %s"), info.passable ? T("yes") : T("no"));
+            ImGui::Text(T("Height: %u"), static_cast<unsigned>(map.elevation(*hover)));
             if (const sim::SnapshotObject* o = object_under(*hover)) {
                 if (o->kind == sim::ObjectKind::Resource) {
                     const NodeInfo& n = data_.nodes.types[o->type];
-                    ImGui::Text(T("%s: quedan %d de %s"), N(n.name), o->amount,
+                    ImGui::Text(T("%s: %d %s left"), N(n.name), o->amount,
                                 T(resource_key(n.type.kind).data()));
                 } else {
-                    ImGui::Text(T("%s del jugador %u"), N(data_.buildings.types[o->type].name),
+                    ImGui::Text(T("%s of player %u"), N(data_.buildings.types[o->type].name),
                                 static_cast<unsigned>(o->owner));
                 }
             }
         } else {
-            ImGui::TextDisabled("%s", T("Pasa el ratón sobre el mapa"));
+            ImGui::TextDisabled("%s", T("Hover over the map"));
         }
         ImGui::End();
     }
@@ -1448,19 +1448,19 @@ private:
                 out += std::format("{}{} {}", out.empty() ? "" : " · ", T(resource_key(static_cast<sim::Resource>(r)).data()), s[r]);
             }
         }
-        return out.empty() ? std::string(T("nada")) : out;
+        return out.empty() ? std::string(T("nothing")) : out;
     }
 
     [[nodiscard]] static const char* convoy_text(sim::ConvoyTask t) {
         switch (t) {
             case sim::ConvoyTask::Load:
-                return T("va a cargar");
+                return T("going to load");
             case sim::ConvoyTask::Unload:
-                return T("lleva la carga al campamento");
+                return T("carrying the load to the camp");
             case sim::ConvoyTask::Idle:
                 break;
         }
-        return T("parada: abastece a las tropas de alrededor");
+        return T("halted: supplying nearby troops");
     }
 
     [[nodiscard]] bool out_of_ammo(const sim::SnapshotEntity& e) const {
@@ -1471,24 +1471,24 @@ private:
     void draw_supply_text(const sim::SnapshotEntity& e) const {
         const sim::SupplyStats& st = data_.units.types[e.type].type.supply;
         if (st.rations > 0) {
-            ImGui::Text(T("víveres %d/%d"), e.rations, st.rations);
+            ImGui::Text(T("rations %d/%d"), e.rations, st.rations);
             if (st.ammo > 0) {
                 ImGui::SameLine();
             }
         }
         if (st.ammo > 0) {
-            ImGui::Text(T("munición %d/%d"), e.ammo, st.ammo);
+            ImGui::Text(T("ammunition %d/%d"), e.ammo, st.ammo);
         }
         if (e.hungry) {
-            ImGui::TextColored(kWarnColor, T("con hambre: ataca y trabaja peor%s"),
-                               st.starves ? T("; acabará perdiendo vida") : "");
+            ImGui::TextColored(kWarnColor, T("hungry: fights and works worse%s"),
+                               st.starves ? T("; will start losing health") : "");
         }
         if (out_of_ammo(e)) {
-            ImGui::TextColored(kWarnColor, "%s", T("sin munición: no puede disparar"));
+            ImGui::TextColored(kWarnColor, "%s", T("out of ammunition: cannot shoot"));
         }
         if (e.sick) {
             ImGui::TextColored(kWarnColor, "%s",
-                               T("enferma: pega y marcha peor y pierde vida; en un puesto médico sana antes"));
+                               T("sick: fights and marches worse and loses health; recovers sooner at a medical post"));
         }
     }
 
@@ -1498,17 +1498,17 @@ private:
             return;
         }
         const sim::MarketParams& mp = world_->market().params();
-        ImGui::SeparatorText(TF("Mercado (lotes de {})", mp.lot).c_str());
-        ImGui::TextDisabled("%s", T("Clic derecho con bagaje: caravana desde el mercado propio más cercano"));
+        ImGui::SeparatorText(TF("Market (lots of {})", mp.lot).c_str());
+        ImGui::TextDisabled("%s", T("Right-click with baggage: caravan from your nearest market"));
         static constexpr std::array<const char*, sim::kResourceCount> kNames{TK("food"), TK("wood"), TK("stone"), TK("gold"), TK("iron")};
         for (std::size_t r = 0; r < sim::kResourceCount; ++r) {
             if (mp.base_price[r] <= 0) {
                 continue;
             }
-            ImGui::Text(T("%s: compra %d, venta %d"), T(kNames[r]), curr_.market_prices[r], world_->market().sell_price(r));
+            ImGui::Text(T("%s: buy %d, sell %d"), T(kNames[r]), curr_.market_prices[r], world_->market().sell_price(r));
             ImGui::SameLine();
             ImGui::PushID(static_cast<int>(r));
-            if (ImGui::SmallButton(T("Comprar"))) {
+            if (ImGui::SmallButton(T("Buy"))) {
                 sim::Command c = local_command(sim::CommandType::Trade);
                 c.units.clear();
                 c.object = id;
@@ -1516,7 +1516,7 @@ private:
                 issue(std::move(c));
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton(T("Vender"))) {
+            if (ImGui::SmallButton(T("Sell"))) {
                 sim::Command c = local_command(sim::CommandType::Trade);
                 c.units.clear();
                 c.object = id;
@@ -1533,7 +1533,7 @@ private:
         if (std::ranges::none_of(ups, [&](const UpgradeInfo& u) { return u.type.at == o.type; })) {
             return;
         }
-        ImGui::SeparatorText(T("Mejoras"));
+        ImGui::SeparatorText(T("Upgrades"));
         const sim::PlayerState* me = local_ < curr_.players.size() ? &curr_.players[local_] : nullptr;
         const auto done = [&](std::size_t u) {
             return me != nullptr && u < me->researched.size() && me->researched[u] != 0;
@@ -1542,7 +1542,7 @@ private:
             const UpgradeInfo& u = ups[static_cast<std::size_t>(o.research)];
             ImGui::ProgressBar(static_cast<float>(o.research_progress) / static_cast<float>(u.type.research_ticks),
                                {-1.0f, 0.0f}, N(u.name));
-            if (ImGui::SmallButton(T("Anular (se devuelve el coste)"))) {
+            if (ImGui::SmallButton(T("Cancel (cost refunded)"))) {
                 sim::Command c = local_command(sim::CommandType::CancelTrain);
                 c.units.clear();
                 c.object = id;
@@ -1555,7 +1555,7 @@ private:
                 continue;
             }
             if (done(i)) {
-                ImGui::TextDisabled(T("%s: hecha"), N(u.name));
+                ImGui::TextDisabled(T("%s: done"), N(u.name));
                 continue;
             }
             const bool ready = !u.type.requires_upgrade || done(*u.type.requires_upgrade);
@@ -1574,33 +1574,33 @@ private:
     // Estado sanitario de una unidad.
     void draw_care_text(const sim::SnapshotEntity& e) const {
         if (e.admitted) {
-            ImGui::TextColored({0.6f, 0.85f, 1.0f, 1.0f}, "%s", T("ingresado en un puesto médico: no combate"));
+            ImGui::TextColored({0.6f, 0.85f, 1.0f, 1.0f}, "%s", T("admitted to a medical post: not fighting"));
         } else if (e.care_post != sim::kNoObject) {
-            ImGui::TextDisabled("%s", T("herido, camino del puesto médico"));
+            ImGui::TextDisabled("%s", T("wounded, on the way to the medical post"));
         }
         if (e.reorganizing) {
-            ImGui::TextColored(kWarnColor, "%s", T("reorganizándose: aún no ataca"));
+            ImGui::TextColored(kWarnColor, "%s", T("regrouping: not attacking yet"));
         }
         if (e.morale >= 0) {
-            ImGui::Text(T("moral %d %%"), e.morale * kPercent / sim::kFullMorale);
+            ImGui::Text(T("morale %d %%"), e.morale * kPercent / sim::kFullMorale);
         }
         if (e.routing) {
-            ImGui::TextColored(kWarnColor, "%s", T("en desbandada: huye y no obedece hasta rehacerse"));
+            ImGui::TextColored(kWarnColor, "%s", T("routing: flees and ignores orders until it rallies"));
         }
         if (e.caravan) {
-            ImGui::TextDisabled("%s", T("caravana entre mercados: cada llegada da oro"));
+            ImGui::TextDisabled("%s", T("caravan between markets: each arrival yields gold"));
         }
         if (e.climbing) {
-            ImGui::TextColored(kWarnColor, "%s", T("subiendo por una escala: no pelea y está expuesto"));
+            ImGui::TextColored(kWarnColor, "%s", T("climbing a ladder: not fighting and exposed"));
         }
         if (e.formation != sim::FormationKind::None) {
-            static constexpr std::array<const char*, 4> kNames{"", TK("línea"), TK("columna"), TK("cuadro")};
-            ImGui::Text(T("en %s%s"), T(kNames[static_cast<std::size_t>(e.formation)]),
-                        e.formation_active ? "" : T(" (pocos para formar: sin efecto)"));
+            static constexpr std::array<const char*, 4> kNames{"", TK("line"), TK("column"), TK("square")};
+            ImGui::Text(T("in %s%s"), T(kNames[static_cast<std::size_t>(e.formation)]),
+                        e.formation_active ? "" : T(" (too few to form up: no effect)"));
         }
         if (e.fatigue >= 0) {
-            ImGui::Text(T("cansancio %d %%%s"), e.fatigue * kPercent / sim::kFullFatigue,
-                        e.forced_march ? T(" · a paso forzado") : "");
+            ImGui::Text(T("fatigue %d %%%s"), e.fatigue * kPercent / sim::kFullFatigue,
+                        e.forced_march ? T(" · forced march") : "");
         }
     }
 
@@ -1612,74 +1612,74 @@ private:
             ImGui::Begin("AyudaOculta", nullptr,
                          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoInputs);
-            ImGui::TextDisabled("%s", TF("{}: ayuda · {}: depuración", key_label(KeyAction::Help), key_label(KeyAction::Debug)).c_str());
+            ImGui::TextDisabled("%s", TF("{}: help · {}: debug", key_label(KeyAction::Help), key_label(KeyAction::Debug)).c_str());
             ImGui::End();
             return;
         }
         ImGui::SetNextWindowPos({display.x - kPanelMarginPx, display.y - kPanelMarginPx}, ImGuiCond_FirstUseEver,
                                 {1.0f, 1.0f});
-        ImGui::Begin(T("Ayuda (F2)"), &show_help_, ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::SeparatorText(T("Ratón"));
-        ImGui::BulletText("%s", T("Clic o arrastre: seleccionar tus unidades (Mayús: añadir)"));
-        ImGui::BulletText("%s", T("Clic en un edificio tuyo: ver su panel y entrenar unidades"));
-        ImGui::BulletText("%s", T("Clic derecho en el suelo: mover"));
-        ImGui::BulletText("%s", T("Clic derecho en un enemigo: atacar (sin asedio, a un edificio se le prende fuego)"));
-        ImGui::BulletText("%s", T("Clic derecho en un recurso o granja: recoger (aldeanos)"));
-        ImGui::BulletText("%s", T("Clic derecho en un edificio tuyo: construir, reparar o descargar"));
-        ImGui::BulletText("%s", T("Clic derecho en un edificio tuyo en llamas: apagarlo"));
-        ImGui::BulletText("%s", T("Ctrl + clic derecho: avanzar atacando lo que salga"));
-        ImGui::BulletText("%s", T("Mayús + clic derecho en un edificio tuyo: desmontarlo"));
-        ImGui::BulletText("%s", T("Mayús + clic derecho en el suelo: añadir un punto de paso"));
-        ImGui::BulletText("%s", T("Edificio seleccionado + clic derecho: punto de reunión"));
-        ImGui::BulletText("%s", T("Doble clic en una unidad: todas las de su tipo en pantalla"));
-        ImGui::SeparatorText(T("Teclado"));
-        ImGui::BulletText("%s", TF("{}, {}, {}, {} o {}, {}, {}, {}, o borde de la ventana: mover la cámara",
+        ImGui::Begin(T("Help (F2)"), &show_help_, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::SeparatorText(T("Mouse"));
+        ImGui::BulletText("%s", T("Click or drag: select your units (Shift: add)"));
+        ImGui::BulletText("%s", T("Click one of your buildings: see its panel and train units"));
+        ImGui::BulletText("%s", T("Right-click the ground: move"));
+        ImGui::BulletText("%s", T("Right-click an enemy: attack (without siege engines, buildings are set on fire)"));
+        ImGui::BulletText("%s", T("Right-click a resource or farm: gather (villagers)"));
+        ImGui::BulletText("%s", T("Right-click one of your buildings: build, repair or unload"));
+        ImGui::BulletText("%s", T("Right-click one of your burning buildings: put it out"));
+        ImGui::BulletText("%s", T("Ctrl + right-click: attack-move"));
+        ImGui::BulletText("%s", T("Shift + right-click one of your buildings: dismantle it"));
+        ImGui::BulletText("%s", T("Shift + right-click the ground: add a waypoint"));
+        ImGui::BulletText("%s", T("Selected building + right-click: rally point"));
+        ImGui::BulletText("%s", T("Double-click a unit: all of its type on screen"));
+        ImGui::SeparatorText(T("Keyboard"));
+        ImGui::BulletText("%s", TF("{}, {}, {}, {} or {}, {}, {}, {}, or the window edge: move the camera",
                                    key_label(KeyAction::CameraLeft), key_label(KeyAction::CameraRight),
                                    key_label(KeyAction::CameraUp), key_label(KeyAction::CameraDown),
                                    key_label(KeyAction::CameraLeftAlt), key_label(KeyAction::CameraRightAlt),
                                    key_label(KeyAction::CameraUpAlt), key_label(KeyAction::CameraDownAlt))
                                     .c_str());
-        ImGui::BulletText("%s", T("Esc: cancelar colocación o soltar la selección"));
-        ImGui::BulletText("%s", T("Ctrl + 1-9: guardar grupo; 1-9: seleccionarlo"));
-        ImGui::BulletText("%s", TF("{}: ir al último aviso · {}: guardar la partida", key_label(KeyAction::LastAlert),
+        ImGui::BulletText("%s", T("Esc: cancel placement or clear the selection"));
+        ImGui::BulletText("%s", T("Ctrl + 1-9: store group; 1-9: select it"));
+        ImGui::BulletText("%s", TF("{}: go to the last alert · {}: save the game", key_label(KeyAction::LastAlert),
                                    key_label(KeyAction::QuickSave))
                                     .c_str());
-        ImGui::BulletText("%s", TF("{}: volver al menú (la partida queda grabada)", key_label(KeyAction::Menu)).c_str());
-        ImGui::BulletText("%s", TF("{}: datos de depuración · {}: esta ayuda", key_label(KeyAction::Debug),
+        ImGui::BulletText("%s", TF("{}: back to the menu (the game is recorded)", key_label(KeyAction::Menu)).c_str());
+        ImGui::BulletText("%s", TF("{}: debug data · {}: this help", key_label(KeyAction::Debug),
                                    key_label(KeyAction::Help))
                                     .c_str());
-        ImGui::SeparatorText(T("Leyenda"));
-        ImGui::BulletText("%s", T("Cada figura viste el color de su jugador; la inicial sale solo como aviso"));
-        ImGui::BulletText("%s", T("Punto de color: lo que lleva un aldeano"));
-        ImGui::BulletText("%s", T("Inicial en rojo: con hambre o sin munición"));
-        ImGui::BulletText("%s", T("Inicial en amarillo: en desbandada (huye y no obedece)"));
-        ImGui::BulletText("%s", T("Ctrl + clic derecho en un muro enemigo: escalarlo (leva y hombres de armas)"));
-        ImGui::BulletText("%s", T("Clic derecho en una torre propia con tropas: guarnecerla"));
-        ImGui::SeparatorText(T("Logística"));
-        ImGui::BulletText("%s", T("Las tropas gastan víveres; los tiradores, munición"));
-        ImGui::BulletText("%s", T("Se reponen junto al centro urbano, el molino, el cuartel o un campamento"));
-        ImGui::BulletText("%s", T("Cada ración cuesta comida; la munición, madera (y hierro)"));
-        ImGui::BulletText("%s", T("Campamento: almacén avanzado que llenan acémilas y carretas"));
-        ImGui::BulletText("%s", T("Bagaje + clic derecho en un campamento: ruta de convoy"));
-        ImGui::BulletText("%s", T("Bagaje cargado y parado: abastece a las tropas de alrededor"));
-        ImGui::BulletText("%s", T("Trabuquete: se monta en un campamento con lo traído en convoy"));
-        ImGui::SeparatorText(T("Sanidad"));
-        ImGui::BulletText("%s", T("Heridos + clic derecho en un puesto médico: ingresan"));
-        ImGui::BulletText("%s", T("Aldeanos o cirujanos + clic derecho en él: atienden (el cirujano cura mejor)"));
-        ImGui::BulletText("%s", T("Socorro estabiliza; hospital de campaña y hospital curan del todo"));
-        ImGui::BulletText(T("Solo lo leve (%d %% de vida o más) sana solo; si cae el puesto, mueren"),
+        ImGui::SeparatorText(T("Legend"));
+        ImGui::BulletText("%s", T("Each figure wears its player's colour; the initial only shows as a warning"));
+        ImGui::BulletText("%s", T("Coloured dot: what a villager carries"));
+        ImGui::BulletText("%s", T("Red initial: hungry or out of ammunition"));
+        ImGui::BulletText("%s", T("Yellow initial: routing (flees and ignores orders)"));
+        ImGui::BulletText("%s", T("Ctrl + right-click an enemy wall: climb it (levies and men-at-arms)"));
+        ImGui::BulletText("%s", T("Right-click your own tower with troops: garrison it"));
+        ImGui::SeparatorText(T("Logistics"));
+        ImGui::BulletText("%s", T("Troops use up rations; missile troops, ammunition"));
+        ImGui::BulletText("%s", T("They resupply next to the town centre, mill, barracks or a camp"));
+        ImGui::BulletText("%s", T("Each ration costs food; ammunition, wood (and iron)"));
+        ImGui::BulletText("%s", T("Camp: forward store filled by pack mules and carts"));
+        ImGui::BulletText("%s", T("Baggage + right-click a camp: convoy route"));
+        ImGui::BulletText("%s", T("Loaded, halted baggage: supplies nearby troops"));
+        ImGui::BulletText("%s", T("Trebuchet: assembled in a camp from what the convoys bring"));
+        ImGui::SeparatorText(T("Medicine"));
+        ImGui::BulletText("%s", T("Wounded + right-click a medical post: they are admitted"));
+        ImGui::BulletText("%s", T("Villagers or surgeons + right-click it: they tend it (surgeons heal better)"));
+        ImGui::BulletText("%s", T("Aid post stabilises; field hospital and hospital heal fully"));
+        ImGui::BulletText(T("Only light wounds (%d %% health or more) heal on their own; if the post falls, the patients die"),
                           data_.engine.world.medicine.light_wound_percent);
-        ImGui::SeparatorText(T("Niebla de guerra"));
-        ImGui::BulletText("%s", T("Negro: sin explorar; oscuro: explorado, sin vista ahora"));
-        ImGui::BulletText("%s", T("Los árboles tapan la vista; desde una loma se ve más lejos"));
-        ImGui::BulletText("%s", T("De noche se ve la mitad; los edificios enemigos se recuerdan"));
-        ImGui::BulletText("%s", T("Pasa el ratón sobre algo para ver qué es"));
+        ImGui::SeparatorText(T("Fog of war"));
+        ImGui::BulletText("%s", T("Black: unexplored; dark: explored, not in sight now"));
+        ImGui::BulletText("%s", T("Trees block sight; you see further from high ground"));
+        ImGui::BulletText("%s", T("At night you see half as far; enemy buildings are remembered"));
+        ImGui::BulletText("%s", T("Hover over something to see what it is"));
         ImGui::End();
     }
 
     // Texto del dueño visto por el jugador local.
     [[nodiscard]] std::string owner_text(sim::PlayerId owner) const {
-        return owner == local_ ? std::string(T("tuyo")) : TF("enemigo (jugador {})", owner);
+        return owner == local_ ? std::string(T("yours")) : TF("enemy (player {})", owner);
     }
 
     // Nombre de lo que hay bajo el ratón: la unidad más cercana dentro del radio de clic
@@ -1705,13 +1705,13 @@ private:
             const UnitInfo& u = data_.units.types[best->type];
             ImGui::BeginTooltip();
             ImGui::Text("%s · %s", N(u.name), owner_text(best->owner).c_str());
-            ImGui::Text(T("vida %d/%d · nivel %d"), best->hp, best->max_hp, best->level);
+            ImGui::Text(T("health %d/%d · level %d"), best->hp, best->max_hp, best->level);
             if (best->owner == local_) {
                 draw_supply_text(*best);
             }
             draw_care_text(*best);
             if (best->carried > 0) {
-                ImGui::Text(T("lleva %d de %s"), best->carried, T(resource_key(best->carry_kind).data()));
+                ImGui::Text(T("carrying %d %s"), best->carried, T(resource_key(best->carry_kind).data()));
             }
             ImGui::EndTooltip();
             return;
@@ -1723,16 +1723,16 @@ private:
         ImGui::BeginTooltip();
         if (o->kind == sim::ObjectKind::Resource) {
             const NodeInfo& n = data_.nodes.types[o->type];
-            ImGui::Text(T("%s: quedan %d de %s"), N(n.name), o->amount,
+            ImGui::Text(T("%s: %d %s left"), N(n.name), o->amount,
                         T(resource_key(n.type.kind).data()));
         } else {
             const BuildingInfo& b = data_.buildings.types[o->type];
             ImGui::Text("%s · %s", N(b.name), owner_text(o->owner).c_str());
-            ImGui::Text(T("vida %d/%d%s"), o->hp, b.type.hp, o->complete ? "" : " · en obra");
+            ImGui::Text(T("health %d/%d%s"), o->hp, b.type.hp, o->complete ? "" : " · en obra");
             if (o->fire > 0) {
-                ImGui::TextColored({1.0f, 0.5f, 0.1f, 1.0f}, "%s", T("en llamas"));
+                ImGui::TextColored({1.0f, 0.5f, 0.1f, 1.0f}, "%s", T("on fire"));
             } else if (o->burned) {
-                ImGui::TextColored({0.8f, 0.6f, 0.4f, 1.0f}, "%s", T("quemado: no funciona"));
+                ImGui::TextColored({0.8f, 0.6f, 0.4f, 1.0f}, "%s", T("burnt out: not working"));
             }
         }
         ImGui::EndTooltip();
@@ -1752,7 +1752,7 @@ private:
         const auto width = static_cast<float>(view.minimap_width_px);
         const float k = width / static_cast<float>(map.width() + map.height());  // píxeles por casilla
         ImGui::SetNextWindowPos({kPanelMarginPx, kPanelMarginPx * 5.0f}, ImGuiCond_FirstUseEver);
-        ImGui::Begin(T("Mapa"), nullptr,
+        ImGui::Begin(T("Map"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse);
         const ImVec2 o = ImGui::GetCursorScreenPos();
         const auto to_mini = [&](float tx, float ty) {
@@ -1830,19 +1830,19 @@ private:
     [[nodiscard]] static const char* alert_text(AlertKind k) {
         switch (k) {
             case AlertKind::UnderAttack:
-                return T("¡Te atacan!");
+                return T("You are under attack!");
             case AlertKind::Fire:
-                return T("¡Un edificio arde!");
+                return T("A building is on fire!");
             case AlertKind::Hunger:
-                return T("Tus tropas pasan hambre");
+                return T("Your troops are hungry");
             case AlertKind::NoFood:
-                return T("Sin comida para las raciones");
+                return T("No food for rations");
             case AlertKind::UnitReady:
-                return T("Unidad lista");
+                return T("Unit ready");
             case AlertKind::Rout:
-                return T("¡Tus tropas huyen!");
+                return T("Your troops are fleeing!");
             case AlertKind::Sickness:
-                return T("Enfermedad en el real");
+                return T("Sickness in the camp");
             case AlertKind::Count:
                 break;
         }
@@ -1857,14 +1857,14 @@ private:
         }
         constexpr float kBelowBarPx = 48.0f;
         ImGui::SetNextWindowPos({display.x * 0.5f, kBelowBarPx}, ImGuiCond_Always, {0.5f, 0.0f});
-        ImGui::Begin(T("Avisos"), nullptr,
+        ImGui::Begin(T("Alerts"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground);
         for (const Alert& a : shown) {
             const bool urgent = a.kind != AlertKind::UnitReady;
             ImGui::TextColored(urgent ? kWarnColor : ImVec4{0.7f, 0.9f, 0.7f, 1.0f}, "%s", alert_text(a.kind));
         }
-        ImGui::TextDisabled("%s", TF("{}: ir allí", key_label(KeyAction::LastAlert)).c_str());
+        ImGui::TextDisabled("%s", TF("{}: go there", key_label(KeyAction::LastAlert)).c_str());
         ImGui::End();
     }
 
@@ -1874,7 +1874,7 @@ private:
             return;
         }
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.25f}, ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::Begin(T("Aviso"), nullptr,
+        ImGui::Begin(T("Notice"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoInputs);
         ImGui::TextUnformatted(notice_.c_str());
@@ -1885,24 +1885,24 @@ private:
     void draw_net(const ImVec2& display) {
         ImGui::SetNextWindowPos({kPanelMarginPx, display.y * 0.5f}, ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize({display.x * 0.3f, display.y * 0.25f}, ImGuiCond_FirstUseEver);
-        ImGui::Begin(T("Charla"));
+        ImGui::Begin(T("Chat"));
         draw_chat(*net_, data_, chat_input_);
         ImGui::End();
         if (net_waiting_) {
             ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.35f}, ImGuiCond_Always, {0.5f, 0.5f});
-            ImGui::Begin(T("Red"), nullptr,
+            ImGui::Begin(T("Network"), nullptr,
                          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoInputs);
-            ImGui::TextUnformatted(T("Esperando a los demás jugadores..."));
+            ImGui::TextUnformatted(T("Waiting for the other players..."));
             ImGui::End();
         }
         if (net_->state() == LockstepState::Failed) {
             ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
-            ImGui::Begin(T("Partida en red interrumpida"), nullptr,
+            ImGui::Begin(T("Network game interrupted"), nullptr,
                          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
             ImGui::TextUnformatted(net_->error().c_str());
-            ImGui::TextUnformatted(T("La repetición se guarda hasta aquí."));
-            if (ImGui::Button(T("Volver al menú"))) {
+            ImGui::TextUnformatted(T("The replay is saved up to this point."));
+            if (ImGui::Button(T("Back to menu"))) {
                 back_to_menu_ = true;
             }
             ImGui::End();
@@ -1914,10 +1914,10 @@ private:
         const auto path = save_game_path(data_);
         if (auto ok = save_replay(path, recorder_->finish(*world_)); !ok) {
             spdlog::error("No se pudo guardar: {}", ok.error());
-            notice_ = T("No se pudo guardar (detalles en realms.log)");
+            notice_ = T("Could not save (details in realms.log)");
         } else {
             spdlog::info("Partida guardada en {}", path.string());
-            notice_ = TF("Partida guardada: {}", path.filename().string());
+            notice_ = TF("Game saved: {}", path.filename().string());
         }
         notice_tick_ = curr_.tick;
     }
@@ -1979,7 +1979,7 @@ private:
             return;
         }
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y - kPanelMarginPx}, ImGuiCond_FirstUseEver, {0.5f, 1.0f});
-        ImGui::Begin(T("Repetición"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Begin(T("Replay"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         const auto clock_text = [](sim::Tick t) {
             const auto seconds = t / static_cast<sim::Tick>(sim::kTicksPerSecond);
             constexpr sim::Tick kSecondsPerMinute = 60;
@@ -1987,7 +1987,7 @@ private:
         };
         ImGui::Text("%s / %s", clock_text(world_->tick()).c_str(), clock_text(replay_end_).c_str());
         ImGui::SameLine();
-        if (ImGui::Button(paused_ ? T("Reanudar") : T("Pausa"))) {
+        if (ImGui::Button(paused_ ? T("Resume") : T("Pause"))) {
             paused_ = !paused_;
         }
         const auto& speeds = data_.engine.replay.speeds;
@@ -1999,26 +1999,26 @@ private:
             }
         }
         // Vista: todo, o lo que veía cada jugador (niebla de guerra).
-        ImGui::TextUnformatted(T("Vista:"));
+        ImGui::TextUnformatted(T("View:"));
         ImGui::SameLine();
-        if (ImGui::RadioButton(T("todo"), !view_player_)) {
+        if (ImGui::RadioButton(T("everything"), !view_player_)) {
             view_player_.reset();
         }
         for (std::size_t p = 0; p < curr_.players.size(); ++p) {
             ImGui::SameLine();
             const auto id = static_cast<sim::PlayerId>(p);
-            if (ImGui::RadioButton(TF("jugador {}", p).c_str(), view_player_ == id)) {
+            if (ImGui::RadioButton(TF("player {}", p).c_str(), view_player_ == id)) {
                 view_player_ = id;
             }
         }
         if (player_->diverged()) {
-            ImGui::TextColored({1.0f, 0.35f, 0.3f, 1.0f}, T("Divergencia en el tick %u: la partida ya no es la grabada"),
+            ImGui::TextColored({1.0f, 0.35f, 0.3f, 1.0f}, T("Divergence at tick %u: the game no longer matches the recording"),
                                player_->diverged_at());
         } else {
-            ImGui::TextDisabled(T("%zu comprobaciones de hash correctas%s"), player_->checkpoints_checked(),
-                                player_->finished(*world_) ? T(" · fin") : "");
+            ImGui::TextDisabled(T("%zu hash checks passed%s"), player_->checkpoints_checked(),
+                                player_->finished(*world_) ? T(" · end") : "");
         }
-        ImGui::TextDisabled(T("Espacio: pausa · 1-%zu: velocidad · sin órdenes"), speeds.size());
+        ImGui::TextDisabled(T("Space: pause · 1-%zu: speed · no orders"), speeds.size());
         ImGui::End();
     }
 
@@ -2034,11 +2034,11 @@ private:
         constexpr float kMargin = 10.0f;
         constexpr float kTop = 40.0f;  // debajo de la barra de recursos
         ImGui::SetNextWindowPos({display.x - kMargin, kTop}, ImGuiCond_Always, {1.0f, 0.0f});
-        ImGui::Begin(T("Objetivos"), nullptr,
+        ImGui::Begin(T("Objectives"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoFocusOnAppearing);
         if (data_.objectives_in_order && view.steps > 0) {
             const std::size_t step = std::min(view.steps_done + 1, view.steps);
-            ImGui::TextDisabled("%s", TF("Paso {} de {}", step, view.steps).c_str());
+            ImGui::TextDisabled("%s", TF("Step {} of {}", step, view.steps).c_str());
         }
         for (const std::size_t i : view.shown) {
             const sim::Objective& o = objectives[i];
@@ -2054,7 +2054,7 @@ private:
                 const sim::Tick left = o.ticks > curr_.tick ? o.ticks - curr_.tick : 0;
                 const sim::Tick secs = left / static_cast<sim::Tick>(sim::kTicksPerSecond);
                 constexpr sim::Tick kSecondsPerMinute = 60;
-                ImGui::TextColored({1.0f, 0.8f, 0.3f, 1.0f}, T("%s · quedan %u:%02u"), text.c_str(), secs / kSecondsPerMinute,
+                ImGui::TextColored({1.0f, 0.8f, 0.3f, 1.0f}, T("%s · %u:%02u left"), text.c_str(), secs / kSecondsPerMinute,
                                    secs % kSecondsPerMinute);
             }
         }
@@ -2070,10 +2070,10 @@ private:
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
         ImGui::SetNextWindowSize({display.x * kWidthShare, 0.0f}, ImGuiCond_Always);
         ImGui::SetNextWindowFocus();
-        ImGui::Begin(data_.scenario_name.empty() ? T("Informe") : data_.scenario_name.get().c_str(), nullptr,
+        ImGui::Begin(data_.scenario_name.empty() ? T("Briefing") : data_.scenario_name.get().c_str(), nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
         ImGui::TextWrapped("%s", data_.scenario_briefing.get().c_str());
-        if (ImGui::Button(T("Empezar"))) {
+        if (ImGui::Button(T("Start"))) {
             briefing_open_ = false;
         }
         ImGui::End();
@@ -2110,15 +2110,15 @@ private:
         }
         won_ = won && !lost;
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.35f}, ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::Begin(T("Resultado"), nullptr,
+        ImGui::Begin(T("Result"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove);
         constexpr float kOutcomeScale = 3.0f;  // letra del cartel: tres veces la normal
         ImGui::SetWindowFontScale(kOutcomeScale);
         ImGui::TextColored(won ? ImVec4{0.4f, 1.0f, 0.4f, 1.0f} : ImVec4{1.0f, 0.35f, 0.3f, 1.0f}, "%s",
-                           won ? T("¡Victoria!") : T("Derrota"));
+                           won ? T("Victory!") : T("Defeat"));
         ImGui::SetWindowFontScale(1.0f);
         draw_stats_table();
-        if (ImGui::Button(T("Volver al menú"))) {
+        if (ImGui::Button(T("Back to menu"))) {
             back_to_menu_ = true;
         }
         ImGui::End();
@@ -2127,12 +2127,12 @@ private:
     // Estadísticas de la partida, por jugador.
     void draw_stats_table() const {
         const auto mins = curr_.tick / static_cast<sim::Tick>(sim::kTicksPerSecond * 60);
-        ImGui::Text(T("Duración: %u min"), mins);
+        ImGui::Text(T("Duration: %u min"), mins);
         if (!ImGui::BeginTable("estadisticas", 7, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit)) {
             return;
         }
-        for (const char* h : {TK("Jugador"), TK("Recogido"), TK("Entrenadas"), TK("Perdidas"), TK("Abatidos"),
-                              TK("Edificios perdidos"), TK("Población máx.")}) {
+        for (const char* h : {TK("Player"), TK("Gathered"), TK("Trained"), TK("Lost"), TK("Killed"),
+                              TK("Buildings lost"), TK("Peak population")}) {
             ImGui::TableSetupColumn(T(h));
         }
         ImGui::TableHeadersRow();
@@ -2144,7 +2144,7 @@ private:
             }
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::Text("%zu%s", p, p == local_ ? T(" (tú)") : "");
+            ImGui::Text("%zu%s", p, p == local_ ? T(" (you)") : "");
             for (const std::int32_t v : {gathered, s.units_trained, s.units_lost, s.enemies_killed, s.buildings_lost,
                                          s.peak_population}) {
                 ImGui::TableNextColumn();
@@ -2161,7 +2161,7 @@ private:
         }
         const sim::PlayerState& ps = curr_.players[local_];
         ImGui::SetNextWindowPos({display.x * 0.5f, kPanelMarginPx}, ImGuiCond_Always, {0.5f, 0.0f});
-        ImGui::Begin(T("Recursos"), nullptr,
+        ImGui::Begin(T("Resources"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove);
         for (std::size_t r = 0; r < sim::kResourceCount; ++r) {
             const render::Rgba& c = data_.engine.view.resource_colors[r];
@@ -2172,7 +2172,7 @@ private:
                                T(resource_key(static_cast<sim::Resource>(r)).data()), ps.stock[r]);
             ImGui::SameLine();
         }
-        ImGui::Text(T("· población %d/%d"), ps.population, ps.population_cap);
+        ImGui::Text(T("· population %d/%d"), ps.population, ps.population_cap);
         // Estación de campaña (H2).
         const auto& season_names = data_.engine.season_names;
         if (static_cast<std::size_t>(curr_.season) < season_names.size()) {
@@ -2187,7 +2187,7 @@ private:
     void draw_selection_panel(const ImVec2& display) {
         // Anclado siempre por la esquina inferior izquierda: crece hacia arriba.
         ImGui::SetNextWindowPos({kPanelMarginPx, display.y - kPanelMarginPx}, ImGuiCond_Always, {0.0f, 1.0f});
-        ImGui::Begin(T("Selección"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Begin(T("Selection"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         const sim::Stock stock =
             curr_.players.size() > local_ ? curr_.players[local_].stock : sim::Stock{};
         if (selected_building_) {
@@ -2199,12 +2199,12 @@ private:
                 if (it != curr_.entities.end() && data_.units.types[it->type].type.worker) {
                     ++workers;
                     if (selection_.selected().size() == 1) {
-                        ImGui::Text(T("Aldeano: %s, lleva %d de %s"), task_name(it->task), it->carried,
+                        ImGui::Text(T("Villager: %s, carrying %d %s"), task_name(it->task), it->carried,
                                     T(resource_key(it->carry_kind).data()));
                     }
                 }
             }
-            ImGui::Text(T("%zu unidades seleccionadas (%d aldeanos)"), selection_.selected().size(), workers);
+            ImGui::Text(T("%zu units selected (%d villagers)"), selection_.selected().size(), workers);
             std::int32_t hungry = 0;
             std::int32_t no_ammo = 0;
             for (const std::uint32_t id : selection_.selected()) {
@@ -2215,47 +2215,47 @@ private:
                 }
             }
             if (hungry > 0 || no_ammo > 0) {
-                ImGui::TextColored(kWarnColor, T("%d con hambre · %d sin munición: llévalas junto a un edificio que abastezca"),
+                ImGui::TextColored(kWarnColor, T("%d hungry · %d out of ammunition: take them next to a supplying building"),
                                    hungry, no_ammo);
             }
             if (selection_.selected().size() == 1) {
                 const auto it = std::ranges::find(curr_.entities, selection_.selected().front(), &sim::SnapshotEntity::id);
                 if (it != curr_.entities.end()) {
                     const UnitInfo& u = data_.units.types[it->type];
-                    ImGui::Text(T("%s · vida %d/%d · nivel %d (%d de experiencia)"), N(u.name), it->hp, it->max_hp,
+                    ImGui::Text(T("%s · health %d/%d · level %d (%d experience)"), N(u.name), it->hp, it->max_hp,
                                 it->level, it->xp);
                     draw_supply_text(*it);
                     draw_care_text(*it);
                     if (u.type.convoy_capacity > 0) {
-                        ImGui::Text(T("carga %s (de %d)"), stock_text(it->load).c_str(), u.type.convoy_capacity);
+                        ImGui::Text(T("load %s (of %d)"), stock_text(it->load).c_str(), u.type.convoy_capacity);
                         ImGui::TextDisabled("%s", convoy_text(it->convoy));
-                        ImGui::TextDisabled("%s", T("Clic derecho en un campamento: ruta de convoy; en otro almacén: cargar"));
+                        ImGui::TextDisabled("%s", T("Right-click a camp: convoy route; another store: load"));
                     }
                     if (it->hero_name >= 0 && !data_.engine.hero_names.empty()) {
                         const auto n = static_cast<std::size_t>(it->hero_name) % data_.engine.hero_names.size();
-                        ImGui::TextColored({1.0f, 0.8f, 0.2f, 1.0f}, T("Héroe: %s"), data_.engine.hero_names[n].c_str());
+                        ImGui::TextColored({1.0f, 0.8f, 0.2f, 1.0f}, T("Hero: %s"), data_.engine.hero_names[n].c_str());
                     }
                 }
             }
-            if (ImGui::Button(T("Agresiva"))) {
+            if (ImGui::Button(T("Aggressive"))) {
                 sim::Command c = local_command(sim::CommandType::SetStance);
                 c.kind = static_cast<std::uint8_t>(sim::Stance::Aggressive);
                 issue(std::move(c));
             }
             ImGui::SameLine();
-            if (ImGui::Button(T("Mantener posición"))) {
+            if (ImGui::Button(T("Hold position"))) {
                 sim::Command c = local_command(sim::CommandType::SetStance);
                 c.kind = static_cast<std::uint8_t>(sim::Stance::HoldGround);
                 issue(std::move(c));
             }
             if (world_->fatigue().enabled()) {
-                if (ImGui::Button(T("Paso normal"))) {
+                if (ImGui::Button(T("Normal pace"))) {
                     sim::Command c = local_command(sim::CommandType::SetStance);
                     c.kind = sim::kPaceNormal;
                     issue(std::move(c));
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(T("Paso forzado"))) {
+                if (ImGui::Button(T("Forced march"))) {
                     sim::Command c = local_command(sim::CommandType::SetStance);
                     c.kind = sim::kPaceForced;
                     issue(std::move(c));
@@ -2263,10 +2263,10 @@ private:
             }
             if (world_->formation().enabled()) {
                 constexpr std::array<std::pair<const char*, sim::FormationKind>, 4> kForms{{
-                    {TK("Sin formación"), sim::FormationKind::None},
-                    {TK("Línea"), sim::FormationKind::Line},
-                    {TK("Columna"), sim::FormationKind::Column},
-                    {TK("Cuadro"), sim::FormationKind::Square},
+                    {TK("No formation"), sim::FormationKind::None},
+                    {TK("Line"), sim::FormationKind::Line},
+                    {TK("Column"), sim::FormationKind::Column},
+                    {TK("Square"), sim::FormationKind::Square},
                 }};
                 for (std::size_t i = 0; i < kForms.size(); ++i) {
                     if (i > 0) {
@@ -2280,7 +2280,7 @@ private:
                 }
             }
             if (workers > 0) {
-                ImGui::SeparatorText(T("Construir"));
+                ImGui::SeparatorText(T("Build"));
                 for (std::size_t b = 0; b < data_.buildings.types.size(); ++b) {
                     const BuildingInfo& info = data_.buildings.types[b];
                     const auto type = static_cast<sim::BuildingTypeId>(b);
@@ -2296,15 +2296,15 @@ private:
                             needs += (needs.empty() ? "" : ", ") + data_.buildings.types[r].name;
                         }
                         ImGui::SameLine();
-                        ImGui::TextDisabled(T("requiere %s"), needs.c_str());
+                        ImGui::TextDisabled(T("requires %s"), needs.c_str());
                     }
                 }
                 if (placing_) {
-                    ImGui::TextDisabled("%s", T("Clic: colocar · Mayús+clic: varios · clic derecho o Esc: cancelar"));
+                    ImGui::TextDisabled("%s", T("Click: place · Shift+click: several · right-click or Esc: cancel"));
                 }
             }
         } else {
-            ImGui::TextDisabled("%s", T("Nada seleccionado"));
+            ImGui::TextDisabled("%s", T("Nothing selected"));
         }
         ImGui::End();
     }
@@ -2316,7 +2316,7 @@ private:
             return;
         }
         const BuildingInfo& info = data_.buildings.types[o->type];
-        ImGui::Text(T("%s · vida %d/%d"), N(info.name), o->hp, info.type.hp);
+        ImGui::Text(T("%s · health %d/%d"), N(info.name), o->hp, info.type.hp);
         if (info.type.beds > 0) {
             std::int32_t patients = 0;
             std::int32_t nurses = 0;
@@ -2327,36 +2327,36 @@ private:
             for (const sim::SnapshotEntity& e : curr_.entities) {
                 nurses += e.owner == local_ && e.tending && e.work_building == id ? 1 : 0;
             }
-            ImGui::Text(T("camas %d/%d · personal %d/%d · cura hasta el %d %%"), patients, info.type.beds, nurses,
+            ImGui::Text(T("beds %d/%d · staff %d/%d · heals up to %d %%"), patients, info.type.beds, nurses,
                         info.type.nurses, info.type.heal_to_percent);
-            ImGui::TextDisabled("%s", T("Clic derecho con heridos: ingresan; con aldeanos o cirujanos: atienden"));
+            ImGui::TextDisabled("%s", T("Right-click with wounded: they are admitted; with villagers or surgeons: they tend"));
         }
         if (info.type.store_capacity > 0) {
-            ImGui::Text(T("suministros %s (de %d)"), stock_text(o->store).c_str(), info.type.store_capacity);
-            ImGui::TextDisabled("%s", T("Se llena con acémilas o carretas: clic derecho sobre él con ellas"));
+            ImGui::Text(T("supplies %s (of %d)"), stock_text(o->store).c_str(), info.type.store_capacity);
+            ImGui::TextDisabled("%s", T("Filled by pack mules or carts: right-click it with them"));
         } else if (info.type.supplies) {
-            ImGui::TextDisabled("%s", T("Abastece a las tropas cercanas con víveres y munición"));
+            ImGui::TextDisabled("%s", T("Supplies nearby troops with rations and ammunition"));
         }
         if (o->fire > 0) {
-            ImGui::TextColored({1.0f, 0.5f, 0.1f, 1.0f}, T("En llamas (%d %%): clic derecho con unidades para apagarlo"),
+            ImGui::TextColored({1.0f, 0.5f, 0.1f, 1.0f}, T("On fire (%d %%): right-click with units to put it out"),
                                o->fire * kPercent / data_.engine.world.fire.max_intensity);
         } else if (o->burned) {
-            ImGui::TextColored({0.8f, 0.6f, 0.4f, 1.0f}, "%s", T("Quemado: no funciona hasta que lo reparen aldeanos"));
+            ImGui::TextColored({0.8f, 0.6f, 0.4f, 1.0f}, "%s", T("Burnt out: not working until villagers repair it"));
         } else if (o->complete && o->hp < info.type.hp) {
-            ImGui::TextDisabled("%s", T("Dañado: clic derecho con aldeanos para repararlo (cuesta madera)"));
+            ImGui::TextDisabled("%s", T("Damaged: right-click with villagers to repair it (costs wood)"));
         }
-        ImGui::TextDisabled("%s", T("Mayús + clic derecho con aldeanos: desmontarlo (deja escombros)"));
+        ImGui::TextDisabled("%s", T("Shift + right-click with villagers: dismantle it (leaves rubble)"));
         if (!o->complete) {
             ImGui::ProgressBar(static_cast<float>(o->progress) / static_cast<float>(info.type.build_ticks), {-1.0f, 0.0f},
-                               T("en obra"));
+                               T("under construction"));
             return;
         }
         draw_research(*o, id);
         draw_market(*o, id);
         if (info.type.garrison > 0) {
-            ImGui::Text(T("Guarnición: %d de %d"), o->garrison, info.type.garrison);
-            ImGui::TextDisabled("%s", T("Clic derecho con tropas: guarnecerla (dentro no se las puede atacar)"));
-            if (o->garrison > 0 && ImGui::SmallButton(T("Vaciar la torre"))) {
+            ImGui::Text(T("Garrison: %d of %d"), o->garrison, info.type.garrison);
+            ImGui::TextDisabled("%s", T("Right-click with troops: garrison it (they cannot be attacked inside)"));
+            if (o->garrison > 0 && ImGui::SmallButton(T("Empty the tower"))) {
                 sim::Command c = local_command(sim::CommandType::Garrison);
                 c.units.clear();
                 c.object = id;
@@ -2368,9 +2368,9 @@ private:
             return;
         }
         if (o->rally.x >= 0) {
-            ImGui::Text(T("Punto de reunión: (%d, %d)"), o->rally.x, o->rally.y);
+            ImGui::Text(T("Rally point: (%d, %d)"), o->rally.x, o->rally.y);
             ImGui::SameLine();
-            if (ImGui::SmallButton(T("Quitar"))) {
+            if (ImGui::SmallButton(T("Remove"))) {
                 sim::Command c = local_command(sim::CommandType::SetRally);
                 c.units.clear();
                 c.object = id;
@@ -2378,9 +2378,9 @@ private:
                 issue(std::move(c));
             }
         } else {
-            ImGui::TextDisabled("%s", T("Clic derecho en el mapa: punto de reunión"));
+            ImGui::TextDisabled("%s", T("Right-click the map: rally point"));
         }
-        ImGui::SeparatorText(T("Producción"));
+        ImGui::SeparatorText(T("Production"));
         for (std::size_t i = 0; i < o->queue.size(); ++i) {
             const UnitInfo& u = data_.units.types[o->queue[i]];
             if (i == 0) {
@@ -2394,7 +2394,7 @@ private:
         // Un campamento paga con su propio almacén (lo traído en convoy).
         const sim::Stock& pays = info.type.store_capacity > 0 ? o->store : stock;
         if (info.type.store_capacity > 0) {
-            ImGui::TextDisabled("%s", T("Se paga con el almacén del campamento"));
+            ImGui::TextDisabled("%s", T("Paid from the camp's store"));
         }
         for (const sim::UnitTypeId t : info.type.trains) {
             const UnitInfo& u = data_.units.types[t];
@@ -2409,7 +2409,7 @@ private:
             ImGui::EndDisabled();
         }
         ImGui::BeginDisabled(o->queue.empty());
-        if (ImGui::Button(T("Cancelar la última (reembolso íntegro)"))) {
+        if (ImGui::Button(T("Cancel the last one (full refund)"))) {
             sim::Command c = local_command(sim::CommandType::CancelTrain);
             c.units.clear();
             c.object = id;
@@ -2589,7 +2589,7 @@ private:
                 return;
         }
         if (!fits) {
-            edit_status_ = T("No cabe ahí");
+            edit_status_ = T("It does not fit there");
             return;
         }
         remember_edit();
@@ -2687,14 +2687,14 @@ private:
     void draw_editor(const ImVec2& display, const std::optional<sim::TileCoord>& hover) {
         sim::ScenarioParams& sp = editor_->params;
         if (edit_name_[0] == '\0') {
-            std::ranges::copy(editor_->name.es().substr(0, edit_name_.size() - 1), edit_name_.begin());
+            std::ranges::copy(editor_->name.base().substr(0, edit_name_.size() - 1), edit_name_.begin());
         }
         ImGui::SetNextWindowPos({display.x - kPanelMarginPx, kPanelMarginPx * 5.0f}, ImGuiCond_FirstUseEver, {1.0f, 0.0f});
-        ImGui::Begin(T("Editor de escenarios"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-        ImGui::InputText(T("Nombre"), edit_name_.data(), edit_name_.size());
+        ImGui::Begin(T("Scenario editor"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::InputText(T("Name"), edit_name_.data(), edit_name_.size());
         int players = sp.players;
         const auto max_players = static_cast<int>(data_.engine.seat_starts.size());
-        if (ImGui::SliderInt(T("Jugadores"), &players, 1, max_players)) {
+        if (ImGui::SliderInt(T("Players"), &players, 1, max_players)) {
             remember_edit();
             sp.players = players;
             // Lo de jugadores que ya no están, fuera.
@@ -2703,8 +2703,8 @@ private:
             });
             rebuild_world();
         }
-        ImGui::SeparatorText(T("Herramienta"));
-        constexpr std::array<const char*, 6> kTools{TK("Terreno"), TK("Altura"), TK("Recurso"), TK("Edificio"), TK("Unidad"), TK("Borrar")};
+        ImGui::SeparatorText(T("Tool"));
+        constexpr std::array<const char*, 6> kTools{TK("Terrain"), TK("Height"), TK("Resource"), TK("Building"), TK("Unit"), TK("Erase")};
         for (std::size_t i = 0; i < kTools.size(); ++i) {
             if (ImGui::RadioButton(T(kTools[i]), edit_tool_ == static_cast<EditTool>(i))) {
                 edit_tool_ = static_cast<EditTool>(i);
@@ -2716,7 +2716,7 @@ private:
         }
         const auto type_list = [&](const auto& types) {
             const std::size_t current = std::min<std::size_t>(static_cast<std::size_t>(edit_type_), types.size() - 1);
-            if (ImGui::BeginCombo(T("Tipo"), N(types[current].name))) {
+            if (ImGui::BeginCombo(T("Type"), N(types[current].name))) {
                 for (std::size_t i = 0; i < types.size(); ++i) {
                     if (ImGui::Selectable(N(types[i].name), i == current)) {
                         edit_type_ = static_cast<int>(i);
@@ -2728,12 +2728,12 @@ private:
         switch (edit_tool_) {
             case EditTool::Terrain:
                 type_list(data_.terrain.types);
-                ImGui::SliderInt(T("Pincel"), &edit_radius_, 1, kMaxBrush);
-                ImGui::TextDisabled("%s", T("Arrastrar: pintar"));
+                ImGui::SliderInt(T("Brush"), &edit_radius_, 1, kMaxBrush);
+                ImGui::TextDisabled("%s", T("Drag: paint"));
                 break;
             case EditTool::Height:
-                ImGui::SliderInt(T("Pincel"), &edit_radius_, 1, kMaxBrush);
-                ImGui::TextDisabled("%s", T("Izquierdo: subir; derecho: bajar"));
+                ImGui::SliderInt(T("Brush"), &edit_radius_, 1, kMaxBrush);
+                ImGui::TextDisabled("%s", T("Left: raise; right: lower"));
                 break;
             case EditTool::Node:
                 type_list(data_.nodes.types);
@@ -2746,43 +2746,43 @@ private:
                     type_list(data_.units.types);
                 }
                 edit_player_ = std::min(edit_player_, sp.players - 1);
-                ImGui::SliderInt(T("Jugador"), &edit_player_, 0, sp.players - 1);
+                ImGui::SliderInt(T("Player"), &edit_player_, 0, sp.players - 1);
                 break;
             case EditTool::Erase:
-                ImGui::TextDisabled("%s", T("Clic: quitar lo que hay"));
+                ImGui::TextDisabled("%s", T("Click: remove what is there"));
                 break;
         }
-        ImGui::TextDisabled("%s", T("Derecho (salvo altura): quitar"));
+        ImGui::TextDisabled("%s", T("Right (except height): remove"));
         // Siempre la misma línea: que los botones no se muevan al pasar sobre el panel.
         if (hover) {
-            ImGui::Text(T("Casilla %d, %d"), hover->x, hover->y);
+            ImGui::Text(T("Tile %d, %d"), hover->x, hover->y);
         } else {
-            ImGui::TextDisabled("%s", T("Casilla -"));
+            ImGui::TextDisabled("%s", T("Tile -"));
         }
         ImGui::Separator();
         ImGui::BeginDisabled(edit_undo_.empty());
-        if (ImGui::Button(T("Deshacer (Ctrl+Z)"))) {
+        if (ImGui::Button(T("Undo (Ctrl+Z)"))) {
             edit_history(true);
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(edit_redo_.empty());
-        if (ImGui::Button(T("Rehacer (Ctrl+Y)"))) {
+        if (ImGui::Button(T("Redo (Ctrl+Y)"))) {
             edit_history(false);
         }
         ImGui::EndDisabled();
-        if (ImGui::Button(T("Guardar"))) {
-            editor_->name.set_es(edit_name_.data());
+        if (ImGui::Button(T("Save"))) {
+            editor_->name.set_base(edit_name_.data());
             edit_status_ = save_scenario();
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Probar"))) {
-            editor_->name.set_es(edit_name_.data());
+        if (ImGui::Button(T("Test"))) {
+            editor_->name.set_base(edit_name_.data());
             play_requested_ = true;
             back_to_menu_ = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Salir"))) {
+        if (ImGui::Button(T("Quit"))) {
             back_to_menu_ = true;
         }
         if (!edit_status_.empty()) {
@@ -2809,7 +2809,7 @@ private:
     // Guarda en escenarios/<nombre>.toml, junto al ejecutable. Devuelve el mensaje.
     std::string save_scenario() {
         std::string file;
-        for (const char c : editor_->name.es()) {
+        for (const char c : editor_->name.base()) {
             file += std::isalnum(static_cast<unsigned char>(c)) != 0 ? c : '_';
         }
         if (file.empty()) {
@@ -2822,10 +2822,10 @@ private:
         std::ofstream out(path, std::ios::binary);
         out << scenario_doc_toml(*editor_, data_);
         if (!out) {
-            return T("No se pudo guardar (detalles en realms.log)");
+            return T("Could not save (details in realms.log)");
         }
         spdlog::info("Escenario guardado en {}", path.string());
-        return TF("Guardado: {}", path.filename().string());
+        return TF("Saved: {}", path.filename().string());
     }
 
     // Pose de la figura: andando, el ciclo de pasos; combatiendo, según cuánto falta para
@@ -3386,7 +3386,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         d.renderer->begin_frame();
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::Begin(T("Menú"), nullptr,
+        ImGui::Begin(T("Menu"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
         constexpr float kTitleScale = 2.0f;
         ImGui::SetWindowFontScale(kTitleScale);
@@ -3394,12 +3394,12 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         ImGui::SetWindowFontScale(1.0f);
         MenuChoice choice;
         bool chosen = false;
-        ImGui::SeparatorText(T("Nueva partida"));
+        ImGui::SeparatorText(T("New game"));
         int seed = static_cast<int>(settings.seed);
-        if (ImGui::InputInt(T("Semilla del mapa"), &seed)) {
+        if (ImGui::InputInt(T("Map seed"), &seed)) {
             settings.seed = static_cast<std::uint64_t>(std::max(seed, 0));
         }
-        if (ImGui::BeginCombo(T("Rival (IA)"), N(settings.rival))) {
+        if (ImGui::BeginCombo(T("Opponent (AI)"), N(settings.rival))) {
             for (const std::string& p : profiles) {
                 if (ImGui::Selectable(N(p), p == settings.rival)) {
                     settings.rival = p;
@@ -3411,7 +3411,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         const auto& presets = base.engine.map_presets;
         if (!presets.empty()) {
             const std::string shown = settings.map.empty() ? presets.front().name : settings.map;
-            if (ImGui::BeginCombo(T("Mapa"), N(shown))) {
+            if (ImGui::BeginCombo(T("Map"), N(shown))) {
                 for (const MapPreset& p : presets) {
                     if (ImGui::Selectable(N(p.name), p.name == shown)) {
                         settings.map = p.name;
@@ -3425,7 +3425,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         if (static_cast<std::size_t>(base.engine.world.season.start) < season_names.size()) {
             const std::string shown =
                 settings.season.empty() ? season_names[base.engine.world.season.start] : settings.season;
-            if (ImGui::BeginCombo(T("Estación"), N(shown))) {
+            if (ImGui::BeginCombo(T("Season"), N(shown))) {
                 for (const std::string& season_name : season_names) {
                     if (ImGui::Selectable(N(season_name), season_name == shown)) {
                         settings.season = season_name;
@@ -3434,13 +3434,13 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
                 ImGui::EndCombo();
             }
         }
-        ImGui::Checkbox(T("Niebla de guerra"), &settings.fog);
-        if (ImGui::Button(T("Empezar"))) {
+        ImGui::Checkbox(T("Fog of war"), &settings.fog);
+        if (ImGui::Button(T("Start"))) {
             choice.kind = MenuChoice::Kind::New;
             chosen = true;
         }
         if (!campaigns.empty()) {
-            ImGui::SeparatorText(T("Campaña"));
+            ImGui::SeparatorText(T("Campaign"));
             for (std::size_t i = 0; i < campaigns.size(); ++i) {
                 ImGui::PushID(static_cast<int>(i));
                 if (ImGui::Button(campaigns[i].name.get().c_str())) {
@@ -3451,10 +3451,10 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
                 ImGui::PopID();
             }
         }
-        ImGui::SeparatorText(T("En red (de 2 a 4 jugadores; los puestos libres, para la IA)"));
-        ImGui::InputInt(T("Puerto"), &net.port);
+        ImGui::SeparatorText(T("Network (2 to 4 players; free seats go to the AI)"));
+        ImGui::InputInt(T("Port"), &net.port);
         net.port = std::clamp(net.port, 1, static_cast<int>(std::numeric_limits<std::uint16_t>::max()));
-        if (ImGui::Button(T("Crear sala"))) {
+        if (ImGui::Button(T("Host lobby"))) {
             choice.kind = MenuChoice::Kind::Host;
             chosen = true;
         }
@@ -3462,23 +3462,23 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
         ImGui::InputText("##direccion", net.address.data(), net.address.size());
         ImGui::SameLine();
-        if (ImGui::Button(T("Unirse"))) {
+        if (ImGui::Button(T("Join"))) {
             choice.kind = MenuChoice::Kind::Join;
             chosen = true;
         }
-        ImGui::SeparatorText(T("Escenarios (F3)"));
-        if (ImGui::Button(T("Nuevo escenario con este mapa"))) {
+        ImGui::SeparatorText(T("Scenarios (F3)"));
+        if (ImGui::Button(T("New scenario from this map"))) {
             choice.kind = MenuChoice::Kind::EditNew;
             chosen = true;
         }
         for (const auto& p : scenario_files()) {
             ImGui::PushID(p.string().c_str());
-            if (ImGui::SmallButton(T("Jugar"))) {
+            if (ImGui::SmallButton(T("Play"))) {
                 choice = {MenuChoice::Kind::PlayScenario, p};
                 chosen = true;
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton(T("Editar"))) {
+            if (ImGui::SmallButton(T("Edit"))) {
                 choice = {MenuChoice::Kind::Edit, p};
                 chosen = true;
             }
@@ -3486,9 +3486,9 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
             ImGui::TextUnformatted(p.stem().string().c_str());
             ImGui::PopID();
         }
-        ImGui::SeparatorText(TF("Cargar partida guardada ({} durante la partida)", key_label(KeyAction::QuickSave)).c_str());
+        ImGui::SeparatorText(TF("Load saved game ({} during a game)", key_label(KeyAction::QuickSave)).c_str());
         if (saves.empty()) {
-            ImGui::TextDisabled("%s", T("Ninguna todavía"));
+            ImGui::TextDisabled("%s", T("None yet"));
         }
         for (const auto& p : saves) {
             if (ImGui::Selectable(p.filename().string().c_str())) {
@@ -3496,9 +3496,9 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
                 chosen = true;
             }
         }
-        ImGui::SeparatorText(T("Ver una repetición"));
+        ImGui::SeparatorText(T("Watch a replay"));
         if (replays.empty()) {
-            ImGui::TextDisabled("%s", T("Ninguna todavía"));
+            ImGui::TextDisabled("%s", T("None yet"));
         }
         for (const auto& p : replays) {
             if (ImGui::Selectable(p.filename().string().c_str())) {
@@ -3507,12 +3507,12 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
             }
         }
         ImGui::Separator();
-        if (ImGui::Button(T("Opciones"))) {
+        if (ImGui::Button(T("Options"))) {
             choice.kind = MenuChoice::Kind::Options;
             chosen = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Salir"))) {
+        if (ImGui::Button(T("Quit"))) {
             choice.kind = MenuChoice::Kind::Quit;
             chosen = true;
         }
@@ -3555,25 +3555,25 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
         ImGui::SetNextWindowSize({display.x * 0.5f, display.y * 0.6f}, ImGuiCond_Always);
-        ImGui::Begin(T("Sala"), nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+        ImGui::Begin(T("Lobby"), nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
         bool leave = false;
         std::optional<GameData> started;
         if (net.state() == LockstepState::Failed) {
             ImGui::TextColored(kWarnColor, "%s", net.error().c_str());
         } else if (net.is_host()) {
-            ImGui::Text(T("Sala abierta en el puerto %u. Los demás se unen con la IP de este equipo y ese puerto."),
+            ImGui::Text(T("Lobby open on port %u. Others join with this computer's IP and that port."),
                         static_cast<unsigned>(net.port()));
-            ImGui::Text(T("Jugadores conectados: %u (tú incluido)"), static_cast<unsigned>(net.connected()));
+            ImGui::Text(T("Players connected: %u (including you)"), static_cast<unsigned>(net.connected()));
             seats = std::clamp(seats, std::max<int>(2, net.connected()), max_seats);
-            ImGui::SliderInt(T("Puestos"), &seats, std::max<int>(2, net.connected()), max_seats);
+            ImGui::SliderInt(T("Seats"), &seats, std::max<int>(2, net.connected()), max_seats);
             for (int i = 0; i < seats; ++i) {
-                ImGui::BulletText(T("Puesto %d: %s"), i,
-                                  i < net.connected() ? T("human") : TF("IA {}", N(settings.rival)).c_str());
+                ImGui::BulletText(T("Seat %d: %s"), i,
+                                  i < net.connected() ? T("human") : TF("AI {}", N(settings.rival)).c_str());
             }
-            ImGui::Text(T("Semilla %llu, mapa %s, niebla %s"), static_cast<unsigned long long>(settings.seed),
-                        settings.map.empty() ? T("por defecto") : N(settings.map), settings.fog ? T("sí") : T("no"));
+            ImGui::Text(T("Seed %llu, map %s, fog %s"), static_cast<unsigned long long>(settings.seed),
+                        settings.map.empty() ? T("default") : N(settings.map), settings.fog ? T("yes") : T("no"));
             ImGui::BeginDisabled(net.connected() < 2);
-            if (ImGui::Button(T("Empezar"))) {
+            if (ImGui::Button(T("Start"))) {
                 settings.seats.assign(static_cast<std::size_t>(seats), "ai");
                 for (std::size_t i = 0; i < net.connected(); ++i) {
                     settings.seats[i] = "human";
@@ -3592,15 +3592,15 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
             if (net.joining()) {
                 ImGui::TextUnformatted("Conectando con el anfitrión...");
             } else {
-                ImGui::Text(T("Conectado. Jugadores en la sala: %u. Empieza el anfitrión."),
+                ImGui::Text(T("Connected. Players in the lobby: %u. The host starts the game."),
                             static_cast<unsigned>(net.connected()));
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Salir de la sala"))) {
+        if (ImGui::Button(T("Leave the lobby"))) {
             leave = true;
         }
-        ImGui::SeparatorText(T("Charla"));
+        ImGui::SeparatorText(T("Chat"));
         ImGui::BeginChild("charla");
         draw_chat(net, base, chat_input);
         ImGui::EndChild();
@@ -3742,10 +3742,10 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
                                         const std::filesystem::path& data_dir) {
     const auto languages = available_languages(data_dir);
     static constexpr std::array<const char*, kKeyActionCount> kLabels{
-        TK("Cámara: izquierda"), TK("Cámara: derecha"), TK("Cámara: arriba"), TK("Cámara: abajo"),
-        TK("Cámara: izquierda (otra)"), TK("Cámara: derecha (otra)"), TK("Cámara: arriba (otra)"),
-        TK("Cámara: abajo (otra)"), TK("Ir al último aviso"), TK("Guardar la partida"), TK("Volver al menú"),
-        TK("Datos de depuración"), TK("Ayuda"),
+        TK("Camera: left"), TK("Camera: right"), TK("Camera: up"), TK("Camera: down"),
+        TK("Camera: left (alternative)"), TK("Camera: right (alternative)"), TK("Camera: up (alternative)"),
+        TK("Camera: down (alternative)"), TK("Go to the last alert"), TK("Save the game"), TK("Back to menu"),
+        TK("Debug data"), TK("Help"),
     };
     std::optional<std::size_t> capturing;  // acción que espera su tecla nueva
     while (true) {
@@ -3766,13 +3766,13 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
         d.renderer->begin_frame();
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::Begin(T("Opciones"), nullptr,
+        ImGui::Begin(T("Options"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
         std::optional<Options> result;
         bool back = false;
-        ImGui::SeparatorText(T("Idioma"));
+        ImGui::SeparatorText(T("Language"));
         const auto current = std::ranges::find(languages, o.language, &LanguageInfo::code);
-        if (ImGui::BeginCombo(T("Idioma"), current != languages.end() ? current->name.c_str() : o.language.c_str())) {
+        if (ImGui::BeginCombo(T("Language"), current != languages.end() ? current->name.c_str() : o.language.c_str())) {
             for (const LanguageInfo& l : languages) {
                 if (ImGui::Selectable(l.name.c_str(), l.code == o.language)) {
                     o.language = l.code;
@@ -3780,11 +3780,11 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
             }
             ImGui::EndCombo();
         }
-        ImGui::SeparatorText(T("Pantalla"));
-        ImGui::Checkbox(T("Pantalla completa"), &o.fullscreen);
+        ImGui::SeparatorText(T("Display"));
+        ImGui::Checkbox(T("Fullscreen"), &o.fullscreen);
         const std::string size = std::format("{} x {}", o.width, o.height);
         ImGui::BeginDisabled(o.fullscreen);
-        if (ImGui::BeginCombo(T("Tamaño de la ventana"), size.c_str())) {
+        if (ImGui::BeginCombo(T("Window size"), size.c_str())) {
             for (const auto& [w, h] : o.resolutions) {
                 if (ImGui::Selectable(std::format("{} x {}", w, h).c_str(), w == o.width && h == o.height)) {
                     o.width = w;
@@ -3794,12 +3794,12 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        ImGui::SeparatorText(T("Volumen"));
+        ImGui::SeparatorText(T("Volume"));
         constexpr int kMaxPercent = 100;
-        ImGui::SliderInt(T("General"), &o.master_percent, 0, kMaxPercent, "%d %%");
-        ImGui::SliderInt(T("Efectos"), &o.effects_percent, 0, kMaxPercent, "%d %%");
-        ImGui::SliderInt(T("Música"), &o.music_percent, 0, kMaxPercent, "%d %%");
-        ImGui::SeparatorText(T("Teclas"));
+        ImGui::SliderInt(T("Master"), &o.master_percent, 0, kMaxPercent, "%d %%");
+        ImGui::SliderInt(T("Effects"), &o.effects_percent, 0, kMaxPercent, "%d %%");
+        ImGui::SliderInt(T("Music"), &o.music_percent, 0, kMaxPercent, "%d %%");
+        ImGui::SeparatorText(T("Keys"));
         if (ImGui::BeginTable("teclas", 2, ImGuiTableFlags_SizingFixedFit)) {
             for (std::size_t i = 0; i < kKeyActionCount; ++i) {
                 ImGui::TableNextRow();
@@ -3807,7 +3807,7 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
                 ImGui::TextUnformatted(T(kLabels[i]));
                 ImGui::TableNextColumn();
                 ImGui::PushID(static_cast<int>(i));
-                const std::string label = capturing == i ? std::string(T("Pulsa una tecla (Esc: dejarla)")) : o.keys[i];
+                const std::string label = capturing == i ? std::string(T("Press a key (Esc: keep it)")) : o.keys[i];
                 if (ImGui::Button(label.c_str())) {
                     capturing = i;
                 }
@@ -3816,11 +3816,11 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
             ImGui::EndTable();
         }
         ImGui::Separator();
-        if (ImGui::Button(T("Guardar"))) {
+        if (ImGui::Button(T("Save"))) {
             result = o;
         }
         ImGui::SameLine();
-        if (ImGui::Button(T("Volver sin guardar"))) {
+        if (ImGui::Button(T("Back without saving"))) {
             back = true;
         }
         ImGui::End();
@@ -3894,7 +3894,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
         for (std::size_t i = 0; i < c.chapters.size(); ++i) {
             const bool open = progress.unlocked(c, i);
             const bool done = progress.has_won(c.id, c.chapters[i].id);
-            const std::string label = std::format("{}. {}{}", i + 1, c.chapters[i].title.get(), done ? T(" (superado)") : "");
+            const std::string label = std::format("{}. {}{}", i + 1, c.chapters[i].title.get(), done ? T(" (completed)") : "");
             ImGui::BeginDisabled(!open);
             if (ImGui::Selectable(label.c_str(), selected == i)) {
                 selected = i;
@@ -3902,7 +3902,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
             ImGui::EndDisabled();
         }
         ImGui::Separator();
-        if (ImGui::Button(T("Volver al menú"))) {
+        if (ImGui::Button(T("Back to menu"))) {
             back = true;
         }
         ImGui::EndChild();
@@ -3918,19 +3918,19 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
         if (!doc) {
             ImGui::TextColored({1.0f, 0.35f, 0.3f, 1.0f}, "%s", doc.error().c_str());
         } else {
-            ImGui::SeparatorText(T("Informe"));
+            ImGui::SeparatorText(T("Briefing"));
             ImGui::TextWrapped("%s", doc->briefing.get().c_str());
         }
-        ImGui::SeparatorText(T("Nota histórica"));
+        ImGui::SeparatorText(T("Historical note"));
         ImGui::TextWrapped("%s", ch.history.get().c_str());
-        ImGui::SeparatorText(T("Fuentes (citas literales)"));
+        ImGui::SeparatorText(T("Sources (literal quotes)"));
         for (const CampaignSource& s : ch.sources) {
             ImGui::TextWrapped("«%s»", s.quote.c_str());
             ImGui::TextDisabled("%s · %s", s.work.get().c_str(), s.url.c_str());
             ImGui::Spacing();
         }
         ImGui::Separator();
-        if (ImGui::BeginCombo(T("Rival (IA)"), N(rivals[selected]))) {
+        if (ImGui::BeginCombo(T("Opponent (AI)"), N(rivals[selected]))) {
             for (const std::string& p : profiles) {
                 if (ImGui::Selectable(N(p), p == rivals[selected])) {
                     rivals[selected] = p;
@@ -3939,7 +3939,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
             ImGui::EndCombo();
         }
         ImGui::BeginDisabled(!doc || !progress.unlocked(c, selected));
-        if (ImGui::Button(T("Jugar este capítulo"))) {
+        if (ImGui::Button(T("Play this chapter"))) {
             pick = ChapterPick{selected, *doc, rivals[selected]};
         }
         ImGui::EndDisabled();

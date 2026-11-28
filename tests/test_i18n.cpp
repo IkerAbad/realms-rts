@@ -1,6 +1,6 @@
-// Idiomas (F5): todo texto marcado en el código (T, TK, TF) tiene traducción en cada
-// idioma, con los mismos especificadores de formato, y todo nombre de los datos tiene
-// su nombre a la vista.
+// Languages (F5): the interface text marked in the code (T, TK, TF) is English, any
+// translation in a language file keeps the same format specifiers, and every data name
+// has a display name.
 
 #include <filesystem>
 #include <fstream>
@@ -30,7 +30,7 @@ realms::game::Translations load(std::string_view code) {
     return std::move(*t);
 }
 
-// Deshace los escapes de un literal de C++ (los que se usan en la interfaz).
+// Undoes the escapes of a C++ literal (the ones the interface uses).
 std::string unescape(const std::string& s) {
     std::string out;
     for (std::size_t i = 0; i < s.size(); ++i) {
@@ -44,8 +44,8 @@ std::string unescape(const std::string& s) {
     return out;
 }
 
-// Textos marcados en el código de la interfaz: T("..."), TK("...") y TF("...", ...),
-// con literales que se concatenan.
+// Text marked in the interface code: T("..."), TK("...") and TF("...", ...), with
+// literals that are concatenated.
 std::set<std::string> marked_texts() {
     std::set<std::string> out;
     const std::regex call(R"re(\bT[KF]?\(\s*((?:"(?:[^"\\]|\\.)*"\s*)+)[,)])re");
@@ -69,7 +69,7 @@ std::set<std::string> marked_texts() {
     return out;
 }
 
-// Especificadores de formato, en orden: %d, %.2f, %%, {}...
+// Format specifiers, in order: %d, %.2f, %%, {}...
 std::vector<std::string> specifiers(const std::string& s) {
     static const std::regex spec(R"(%[-+ #0]*\d*(?:\.\d+)?(?:ll|l|z|h)?[a-zA-Z%]|\{[^}]*\})");
     std::vector<std::string> out;
@@ -81,24 +81,29 @@ std::vector<std::string> specifiers(const std::string& s) {
 
 }  // namespace
 
-TEST_CASE("Idiomas: cada texto marcado tiene traducción al inglés, con el mismo formato") {
+TEST_CASE("Languages: the interface text is English, and each language file keeps its format") {
     const auto texts = marked_texts();
     CHECK(texts.size() > 200);
-    const auto en = load("en");
-    CHECK(en.language() == "English");
     for (const std::string& t : texts) {
         CAPTURE(t);
-        REQUIRE(en.has_text(t));
-        CHECK(specifiers(en.text(t.c_str())) == specifiers(t));
+        // The source language is English: no Spanish letters or punctuation in marked text.
+        for (const char* mark : {"\u00e1", "\u00e9", "\u00ed", "\u00f3", "\u00fa", "\u00f1", "\u00c1", "\u00c9", "\u00cd",
+                                 "\u00d3", "\u00da", "\u00d1", "\u00bf", "\u00a1"}) {
+            CHECK(t.find(mark) == std::string::npos);
+        }
     }
-    // Y nada traducido que el código ya no use.
-    for (const std::string& k : en.text_keys()) {
-        CAPTURE(k);
-        CHECK(texts.contains(k));
+    for (const auto& lang : realms::game::available_languages(REALMS_DATA_DIR)) {
+        const auto t = load(lang.code);
+        for (const std::string& k : t.text_keys()) {
+            CAPTURE(lang.code);
+            CAPTURE(k);
+            CHECK(texts.contains(k));  // nothing translated that the code no longer uses
+            CHECK(specifiers(t.text(k.c_str())) == specifiers(k));
+        }
     }
 }
 
-TEST_CASE("Idiomas: cada nombre de los datos tiene nombre a la vista en cada idioma") {
+TEST_CASE("Languages: every data name has a display name in every language") {
     auto data = realms::game::load_game_data(REALMS_DATA_DIR);
     REQUIRE(data.has_value());
     std::vector<std::string> ids;
@@ -126,35 +131,36 @@ TEST_CASE("Idiomas: cada nombre de los datos tiene nombre a la vista en cada idi
     for (const auto& s : data->engine.season_names) {
         ids.push_back(s);
     }
-    for (const std::string_view code : {"es", "en"}) {
-        const auto t = load(code);
+    const auto langs = realms::game::available_languages(REALMS_DATA_DIR);
+    REQUIRE_FALSE(langs.empty());
+    for (const auto& lang : langs) {
+        const auto t = load(lang.code);
         for (const std::string& id : ids) {
-            CAPTURE(code);
+            CAPTURE(lang.code);
             CAPTURE(id);
             CHECK(t.has_name(id));
         }
     }
 }
 
-TEST_CASE("Idiomas: sin traducción se ve el español, y se cambia de idioma") {
-    const auto t = realms::game::Translations::parse("language = \"Prueba\"\n[text]\n\"Hola\" = \"Hello\"\n");
+TEST_CASE("Languages: without a translation the source text shows, and the language can be changed") {
+    const auto t = realms::game::Translations::parse(
+        "language = \"Test\"\n[text]\n\"Hello\" = \"HELLO\"\n[names]\n\"villager\" = \"VILLAGER\"\n");
     REQUIRE(t.has_value());
-    CHECK(std::string(t->text("Hola")) == "Hello");
-    CHECK(std::string(t->text("Adiós")) == "Adiós");
-    CHECK(std::string(t->name("villager")) == "villager");
-    CHECK_FALSE(realms::game::Translations::parse("[text]\n").has_value());  // sin 'language'
+    CHECK(std::string(t->text("Hello")) == "HELLO");
+    CHECK(std::string(t->text("Goodbye")) == "Goodbye");
+    CHECK(std::string(t->name("villager")) == "VILLAGER");
+    CHECK(std::string(t->name("knight")) == "knight");
+    CHECK_FALSE(realms::game::Translations::parse("[text]\n").has_value());  // no 'language'
 
     const auto langs = realms::game::available_languages(REALMS_DATA_DIR);
-    REQUIRE(langs.size() >= 2);
+    REQUIRE_FALSE(langs.empty());
     REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "en").has_value());
-    CHECK(std::string(realms::game::T("Empezar")) == "Start");
-    CHECK(realms::game::TF("jugador {}", 2) == "player 2");
+    CHECK(std::string(realms::game::T("Start")) == "Start");
+    CHECK(realms::game::TF("player {}", 2) == "player 2");
     CHECK(std::string(realms::game::N("man_at_arms")) == "Man-at-arms");
     CHECK_FALSE(realms::game::set_language(REALMS_DATA_DIR, "xx").has_value());
-    CHECK(std::string(realms::game::T("Empezar")) == "Start");  // se queda el anterior
-    REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "es").has_value());
-    CHECK(std::string(realms::game::T("Empezar")) == "Empezar");
-    CHECK(std::string(realms::game::N("man_at_arms")) == "Hombre de armas");
+    CHECK(std::string(realms::game::N("man_at_arms")) == "Man-at-arms");  // the previous one stays
 }
 
 TEST_CASE("Opciones: las de data/ están completas y las del jugador solo cambian lo suyo") {
