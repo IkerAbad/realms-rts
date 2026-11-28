@@ -43,7 +43,7 @@ TEST_CASE("Órdenes al azar: partida normal con niebla y cuatro jugadores") {
     s.seed = 7;
     s.fog = true;
     s.rival = game_data().engine.ai_profile_names.back();
-    s.seats = {"humano", "ia", "humano", "ia"};
+    s.seats = {"human", "ai", "human", "ai"};
     const auto data = realms::game::with_match_settings(game_data(), s);
     REQUIRE(data.has_value());
     for (const std::uint64_t seed : {1U}) {
@@ -89,16 +89,16 @@ TEST_CASE("Órdenes al azar: una unidad repetida en una orden cuenta una sola ve
 players = 2
 width = 24
 height = 24
-base = "pradera"
+base = "grassland"
 
 [[building]]
 player = 0
-type = "torre_madera"
+type = "wooden_tower"
 at = [10, 10]
 
 [[unit]]
 player = 0
-type = "leva"
+type = "levy"
 at = [6, 10]
 count = 2
 )",

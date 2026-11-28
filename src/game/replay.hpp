@@ -34,7 +34,10 @@
 
 namespace realms::game {
 
-inline constexpr std::uint32_t kReplayFormatVersion = 1;
+// Version 2: the game data use English identifiers. Version 1 files embed data with the
+// old Spanish identifiers, which the current reader no longer accepts, so they are rejected
+// with a clear "other format version" message instead of a parse error.
+inline constexpr std::uint32_t kReplayFormatVersion = 2;
 
 // Extensiones: .rep para las repeticiones y .sav para las partidas guardadas con F5,
 // las dos con este formato. Las de antes del cambio de nombre a Realms (.rtsrep y

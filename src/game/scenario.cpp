@@ -23,11 +23,11 @@ constexpr std::int64_t kMaxGroup = 400;          // unidades de un bloque
 constexpr std::int64_t kPermille = 1000;
 constexpr std::int64_t kMaxStock = 1'000'000;
 constexpr std::int64_t kMaxSeconds = 24 * 3600;  // un día de partida
-constexpr std::string_view kDefaultTree = "arbol";
+constexpr std::string_view kDefaultTree = "tree";
 
 // En el orden de sim::ObjectiveKind.
-constexpr std::array<std::string_view, 8> kObjectiveKeys{"destruir", "conservar", "sobrevivir", "llegar",
-                                                         "reunir",   "derrotar",  "tener",      "recoger"};
+constexpr std::array<std::string_view, 8> kObjectiveKeys{"destroy", "keep", "survive", "reach",
+                                                         "assemble",   "defeat",  "have",      "gather"};
 
 // Ruido de una casilla para los bosques (splitmix64): mismo fichero, mismos árboles.
 std::uint64_t tile_noise(sim::TileCoord c, std::size_t salt) {
@@ -48,7 +48,7 @@ std::optional<sim::Resource> resource_of(std::string_view key) {
     return std::nullopt;
 }
 
-// { comida = 300, ... }
+// { food = 300, ... }
 std::expected<sim::Stock, std::string> read_stock(const toml::table& t) {
     sim::Stock stock{};
     for (const auto& [k, v] : t) {
@@ -662,8 +662,8 @@ ScenarioDoc scenario_from_world(const sim::World& world, std::string name, std::
 
 std::expected<GameData, std::string> with_scenario(const GameData& base, const ScenarioDoc& doc,
                                                    MatchSettings settings) {
-    settings.seats.assign(static_cast<std::size_t>(std::max(doc.params.players, 2)), "ia");
-    settings.seats[0] = "humano";
+    settings.seats.assign(static_cast<std::size_t>(std::max(doc.params.players, 2)), "ai");
+    settings.seats[0] = "human";
     std::vector<DataFile> files = base.files;
     std::erase_if(files, [](const DataFile& f) { return f.path == kMatchSettingsFile || f.path == kScenarioFile; });
     files.push_back({std::string(kMatchSettingsFile), match_settings_toml(settings)});

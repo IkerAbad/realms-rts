@@ -8,8 +8,8 @@ name.en = "Las Navas de Tolosa, 16 July 1212"
 players = 2
 width = 128
 height = 112
-base = "pradera"
-season = "verano"  # H2: 16 de julio
+base = "grassland"
+season = "summer"  # H2: 16 de julio
 base_level = 2
 briefing.es = """
 Julio de 1212. La hueste de Castilla, Aragón y Navarra ha llegado a Sierra Morena, pero el califa an-Nasir ha cerrado el puerto con sus hombres y espera en el llano, al otro lado. Forzar el paso es una matanza.
@@ -27,14 +27,14 @@ A shepherd claims to know a path to the west. Objectives: cross the mountains wi
 at = [0, 47]
 to = [[127, 47]]
 radius = 11
-terrain = "colinas"
+terrain = "hills"
 level = 4
 
 [[paint]]
 at = [0, 47]
 to = [[127, 47]]
 radius = 7
-terrain = "roca"
+terrain = "rock"
 level = 6
 
 # El puerto del centro (guardado), estrecho.
@@ -42,7 +42,7 @@ level = 6
 at = [64, 36]
 to = [[64, 58]]
 radius = 1
-terrain = "colinas"
+terrain = "hills"
 level = 5
 
 # La senda del oeste (Puerto del Rey), estrecha y revuelta.
@@ -50,7 +50,7 @@ level = 5
 at = [14, 36]
 to = [[18, 41], [11, 46], [19, 51], [15, 58]]
 radius = 1
-terrain = "colinas"
+terrain = "hills"
 level = 5
 
 [[forest]]
@@ -79,92 +79,92 @@ radius = 5
 density = 300
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [44, 16]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [46, 17]
 
 # El real cristiano, al norte.
 [[building]]
 player = 0
-type = "campamento"
+type = "field_camp"
 at = [62, 12]
 
 # Campamento almohade del puerto y la tienda del califa.
 [[building]]
 player = 1
-type = "campamento"
+type = "field_camp"
 at = [63, 64]
 
 [[building]]
 player = 1
-type = "campamento"
+type = "field_camp"
 at = [63, 92]
 
 [[building]]
 player = 1
-type = "torre_madera"
+type = "wooden_tower"
 at = [60, 58]
 
 [[building]]
 player = 1
-type = "torre_madera"
+type = "wooden_tower"
 at = [68, 58]
 
 [[unit]]
 player = 0
-type = "hombre_armas"
+type = "man_at_arms"
 at = [48, 18]
 count = 16
 cols = 8
 
 [[unit]]
 player = 0
-type = "caballero"
+type = "knight"
 at = [64, 18]
 count = 20
 cols = 10
 
 [[unit]]
 player = 0
-type = "ballestero"
+type = "crossbowman"
 at = [48, 22]
 count = 10
 cols = 5
 
 [[unit]]
 player = 0
-type = "arquero"
+type = "archer"
 at = [58, 22]
 count = 8
 cols = 4
 
 [[unit]]
 player = 0
-type = "leva"
+type = "levy"
 at = [66, 22]
 count = 12
 cols = 6
 
 [[unit]]
 player = 0
-type = "cirujano"
+type = "surgeon"
 at = [58, 16]
 count = 2
 cols = 2
 
 [[unit]]
 player = 0
-type = "carreta"
+type = "cart"
 at = [56, 10]
 count = 4
 cols = 1
 
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [68, 9]
 count = 4
 cols = 4
@@ -172,28 +172,28 @@ cols = 4
 # La guardia del puerto: lanzas en la boca, tiradores detrás.
 [[unit]]
 player = 1
-type = "leva"
+type = "levy"
 at = [60, 59]
 count = 12
 cols = 8
 
 [[unit]]
 player = 1
-type = "hombre_armas"
+type = "man_at_arms"
 at = [64, 60]
 count = 4
 cols = 4
 
 [[unit]]
 player = 1
-type = "arquero"
+type = "archer"
 at = [58, 61]
 count = 12
 cols = 12
 
 [[unit]]
 player = 1
-type = "ballestero"
+type = "crossbowman"
 at = [60, 62]
 count = 6
 cols = 6
@@ -201,42 +201,42 @@ cols = 6
 # El ejército del califa en el llano, delante del palenque.
 [[unit]]
 player = 1
-type = "leva"
+type = "levy"
 at = [48, 74]
 count = 18
 cols = 9
 
 [[unit]]
 player = 1
-type = "hombre_armas"
+type = "man_at_arms"
 at = [66, 74]
 count = 6
 cols = 3
 
 [[unit]]
 player = 1
-type = "arquero"
+type = "archer"
 at = [52, 78]
 count = 12
 cols = 6
 
 [[unit]]
 player = 1
-type = "ballestero"
+type = "crossbowman"
 at = [62, 78]
 count = 6
 cols = 3
 
 [[unit]]
 player = 1
-type = "jinete"
+type = "rider"
 at = [36, 76]
 count = 6
 cols = 3
 
 [[unit]]
 player = 1
-type = "jinete"
+type = "rider"
 at = [84, 76]
 count = 6
 cols = 3
@@ -244,27 +244,27 @@ cols = 3
 # La guardia del califa, dentro del palenque.
 [[unit]]
 player = 1
-type = "hombre_armas"
+type = "man_at_arms"
 at = [58, 88]
 count = 12
 cols = 6
 
 [[unit]]
 player = 1
-type = "ballestero"
+type = "crossbowman"
 at = [58, 95]
 count = 8
 cols = 4
 
 [[player]]
-stock = { comida = 2000, madera = 300, piedra = 0, oro = 200, hierro = 300 }
+stock = { food = 2000, wood = 300, stone = 0, gold = 200, iron = 300 }
 
 [[player]]
-stock = { comida = 4000, madera = 300, piedra = 0, oro = 200, hierro = 400 }
+stock = { food = 4000, wood = 300, stone = 0, gold = 200, iron = 400 }
 
 [[objective]]
 player = 0
-kind = "llegar"
+kind = "reach"
 text.es = "Cruza la sierra con 25 tropas"
 text.en = "Cross the mountains with 25 troops"
 count = 25
@@ -272,316 +272,316 @@ zone = [0, 60, 127, 111]
 
 [[objective]]
 player = 0
-kind = "destruir"
+kind = "destroy"
 text.es = "Destruye la tienda del califa, dentro del palenque"
 text.en = "Destroy the caliph's tent, inside the palisade"
 target = 1
-building = "campamento"
+building = "field_camp"
 zone = [56, 86, 72, 100]
 
 [[objective]]
 player = 1
-kind = "sobrevivir"
+kind = "survive"
 text.es = "Plazo: sin víveres, la hueste tendrá que volverse (45 minutos)"
 text.en = "Time limit: without food, the host will have to turn back (45 minutes)"
 seconds = 2700
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 87]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 88]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 89]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 90]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 91]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 92]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 93]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 94]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 95]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 96]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 97]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 98]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 99]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [56, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [57, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [57, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [58, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [58, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [59, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [59, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [60, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [60, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [61, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [61, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [62, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [62, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [63, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [63, 100]
 
 [[building]]
 player = 1
-type = "puerta_empalizada"
+type = "palisade_gate"
 at = [64, 86]
 
 [[building]]
 player = 1
-type = "puerta_empalizada"
+type = "palisade_gate"
 at = [64, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [65, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [65, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [66, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [66, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [67, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [67, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [68, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [68, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [69, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [69, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [70, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [70, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [71, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [71, 100]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 86]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 87]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 88]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 89]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 90]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 91]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 92]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 93]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 94]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 95]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 96]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 97]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 98]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 99]
 
 [[building]]
 player = 1
-type = "empalizada"
+type = "palisade"
 at = [72, 100]

@@ -267,22 +267,22 @@ TEST_CASE("Datos de sonido: errores claros en sound.toml") {
         t.replace(at, from.size(), to);
         return realms::game::parse_sound_spec(t);
     };
-    const auto bad_wave = replaced("wave = \"seno\"", "wave = \"flauta\"");
+    const auto bad_wave = replaced("wave = \"sine\"", "wave = \"flauta\"");
     REQUIRE_FALSE(bad_wave.has_value());
     CHECK(bad_wave.error().find("flauta") != std::string::npos);
-    const auto bad_event = replaced("melee_hit = \"espada\"", "melee_hit = \"laud\"");
+    const auto bad_event = replaced("melee_hit = \"sword\"", "melee_hit = \"laud\"");
     REQUIRE_FALSE(bad_event.has_value());
     CHECK(bad_event.error().find("laud") != std::string::npos);
     const auto bad_mode = replaced("mode = [0, 2, 3, 5, 7, 9, 10]", "mode = [2, 3, 5]");
     REQUIRE_FALSE(bad_mode.has_value());
     CHECK(bad_mode.error().find("mode") != std::string::npos);
     // Fondo: solo recetas en bucle, y sostener u ondular solo en ellas.
-    const auto not_loop = replaced("wind = \"viento\"", "wind = \"espada\"");
+    const auto not_loop = replaced("wind = \"wind\"", "wind = \"sword\"");
     REQUIRE_FALSE(not_loop.has_value());
     CHECK(not_loop.error().find("loop_ms") != std::string::npos);
-    const auto sustain_once = replaced("name = \"espada\"", "name = \"espada\"\nloop_ms = 0");
+    const auto sustain_once = replaced("name = \"sword\"", "name = \"sword\"\nloop_ms = 0");
     REQUIRE(sustain_once.has_value());  // loop_ms = 0 es un sonido normal
-    const auto bad_sustain = replaced("{ wave = \"seno\", freq_start_hz = 2400", "{ wave = \"seno\", sustain = true, freq_start_hz = 2400");
+    const auto bad_sustain = replaced("{ wave = \"sine\", freq_start_hz = 2400", "{ wave = \"sine\", sustain = true, freq_start_hz = 2400");
     REQUIRE_FALSE(bad_sustain.has_value());
     CHECK(bad_sustain.error().find("bucle") != std::string::npos);
 }
@@ -461,7 +461,7 @@ TEST_CASE("Director de sonido: el fondo sigue a lo que se ve y a la luz, sin sal
     for (std::size_t t = 0; t < d.terrain.types.size(); ++t) {
         const auto& name = d.terrain.types[t].name;
         CHECK(dir.water_terrain(static_cast<realms::sim::TerrainId>(t)) ==
-              (name == "agua" || name == "agua_profunda" || name == "vado"));
-        CHECK(dir.forest_terrain(static_cast<realms::sim::TerrainId>(t)) == (name == "bosque"));
+              (name == "water" || name == "deep_water" || name == "ford"));
+        CHECK(dir.forest_terrain(static_cast<realms::sim::TerrainId>(t)) == (name == "forest"));
     }
 }

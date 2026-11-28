@@ -77,7 +77,7 @@ std::expected<Options, std::string> parse_options(std::string_view text, const O
 std::string options_toml(const Options& o) {
     std::string out = std::format(
         "# Opciones del jugador (F5), escritas por el juego. Lo que falte se toma de\n"
-        "# data/opciones.toml.\nlanguage = \"{}\"\nfullscreen = {}\nwidth = {}\nheight = {}\n\n[volume]\n"
+        "# data/options.toml.\nlanguage = \"{}\"\nfullscreen = {}\nwidth = {}\nheight = {}\n\n[volume]\n"
         "master = {}\neffects = {}\nmusic = {}\n\n[keys]\n",
         o.language, o.fullscreen ? "true" : "false", o.width, o.height, o.master_percent, o.effects_percent,
         o.music_percent);

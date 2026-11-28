@@ -32,7 +32,7 @@ LO QUE NECESITA EL SISTEMA
 DÓNDE PONERLO
   En una carpeta tuya donde puedas escribir (por ejemplo ~/Juegos/realms): el
   juego guarda junto al ejecutable el registro (realms.log), las repeticiones
-  (replays/), las partidas guardadas (F5), tus opciones (opciones.toml) y,
+  (replays/), las partidas guardadas (F5), tus opciones (options.toml) y,
   si algo falla, un informe en informes/.
 
 ACCESO DIRECTO EN EL MENÚ DE APLICACIONES

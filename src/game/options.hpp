@@ -2,7 +2,7 @@
 
 // Opciones del jugador (F5): idioma, pantalla, volumen y teclas. No son datos de la
 // partida (no viajan en repeticiones ni por la red): los valores de partida están en
-// data/opciones.toml y lo que cambia el jugador, en opciones.toml junto al ejecutable,
+// data/options.toml y lo que cambia el jugador, en options.toml junto al ejecutable,
 // con el mismo formato (lo que falte ahí se toma de data/).
 //
 //   language = "es"                   # data/lang/<código>.toml
@@ -23,7 +23,7 @@
 
 namespace realms::game {
 
-inline constexpr std::string_view kOptionsFile = "opciones.toml";
+inline constexpr std::string_view kOptionsFile = "options.toml";
 
 enum class KeyAction : std::uint8_t {
     CameraLeft,
@@ -65,7 +65,7 @@ struct Options {
     [[nodiscard]] const std::string& key(KeyAction a) const { return keys[static_cast<std::size_t>(a)]; }
 };
 
-// Con base = nullptr, el fichero debe traerlo todo (data/opciones.toml); con base, lo
+// Con base = nullptr, el fichero debe traerlo todo (data/options.toml); con base, lo
 // que falte se toma de ella (el del jugador).
 [[nodiscard]] std::expected<Options, std::string> parse_options(std::string_view text, const Options* base,
                                                               std::string_view source = "<memoria>");

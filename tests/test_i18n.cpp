@@ -141,7 +141,7 @@ TEST_CASE("Idiomas: sin traducción se ve el español, y se cambia de idioma") {
     REQUIRE(t.has_value());
     CHECK(std::string(t->text("Hola")) == "Hello");
     CHECK(std::string(t->text("Adiós")) == "Adiós");
-    CHECK(std::string(t->name("aldeano")) == "aldeano");
+    CHECK(std::string(t->name("villager")) == "villager");
     CHECK_FALSE(realms::game::Translations::parse("[text]\n").has_value());  // sin 'language'
 
     const auto langs = realms::game::available_languages(REALMS_DATA_DIR);
@@ -149,12 +149,12 @@ TEST_CASE("Idiomas: sin traducción se ve el español, y se cambia de idioma") {
     REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "en").has_value());
     CHECK(std::string(realms::game::T("Empezar")) == "Start");
     CHECK(realms::game::TF("jugador {}", 2) == "player 2");
-    CHECK(std::string(realms::game::N("hombre_armas")) == "Man-at-arms");
+    CHECK(std::string(realms::game::N("man_at_arms")) == "Man-at-arms");
     CHECK_FALSE(realms::game::set_language(REALMS_DATA_DIR, "xx").has_value());
     CHECK(std::string(realms::game::T("Empezar")) == "Start");  // se queda el anterior
     REQUIRE(realms::game::set_language(REALMS_DATA_DIR, "es").has_value());
     CHECK(std::string(realms::game::T("Empezar")) == "Empezar");
-    CHECK(std::string(realms::game::N("hombre_armas")) == "Hombre de armas");
+    CHECK(std::string(realms::game::N("man_at_arms")) == "Hombre de armas");
 }
 
 TEST_CASE("Opciones: las de data/ están completas y las del jugador solo cambian lo suyo") {

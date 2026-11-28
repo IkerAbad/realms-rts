@@ -65,13 +65,13 @@ TEST_CASE("Arte: un nombre que no existe, uno repetido o uno que falta se rechaz
         return realms::game::parse_art_spec(t, catalogs);
     };
     REQUIRE(realms::game::parse_art_spec(art->text, catalogs).has_value());
-    const auto unknown = replaced("name = \"aldeano\"", "name = \"dragon\"");
+    const auto unknown = replaced("name = \"villager\"", "name = \"dragon\"");
     REQUIRE_FALSE(unknown.has_value());
     CHECK(unknown.error().find("dragon") != std::string::npos);
-    const auto repeated = replaced("name = \"leva\"", "name = \"aldeano\"");
+    const auto repeated = replaced("name = \"levy\"", "name = \"villager\"");
     REQUIRE_FALSE(repeated.has_value());
     CHECK(repeated.error().find("repetido") != std::string::npos);
-    const auto bad_value = replaced("figure = \"persona\"", "figure = \"robot\"");
+    const auto bad_value = replaced("figure = \"person\"", "figure = \"robot\"");
     REQUIRE_FALSE(bad_value.has_value());
     CHECK(bad_value.error().find("robot") != std::string::npos);
 }

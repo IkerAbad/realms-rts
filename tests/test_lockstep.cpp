@@ -389,7 +389,7 @@ TEST_CASE("Red: la charla se corta al máximo sin partir un carácter") {
 TEST_CASE("Red: si un invitado se va, la IA toma su bando en el mismo tick en todas partes") {
     realms::game::MatchSettings ms;
     ms.rival = game_data().engine.ai_profile_names.front();
-    ms.seats = {"humano", "humano", "humano"};
+    ms.seats = {"human", "human", "human"};
     const auto three = realms::game::with_match_settings(game_data(), ms);
     REQUIRE(three.has_value());
     const GameData& data = *three;
@@ -447,7 +447,7 @@ TEST_CASE("Red: los ajustes con puestos crean una partida de cuatro, con IA dond
     realms::game::MatchSettings s;
     s.seed = 5;
     s.rival = base.engine.ai_profile_names.front();
-    s.seats = {"humano", "humano", "ia", "ia"};
+    s.seats = {"human", "human", "ai", "ai"};
     const auto data = realms::game::with_match_settings(base, s);
     REQUIRE_MESSAGE(data.has_value(), (data ? std::string() : data.error()));
     CHECK(data->engine.world.setup.starts.size() == 4);
@@ -462,9 +462,9 @@ TEST_CASE("Red: los ajustes con puestos crean una partida de cuatro, con IA dond
     for (realms::sim::PlayerId p = 0; p < 4; ++p) {
         CHECK_FALSE(units_of(w, p).empty());
     }
-    s.seats = {"humano"};
+    s.seats = {"human"};
     CHECK_FALSE(realms::game::with_match_settings(base, s).has_value());
-    s.seats = {"humano", "nadie"};
+    s.seats = {"human", "nadie"};
     CHECK_FALSE(realms::game::with_match_settings(base, s).has_value());
 }
 

@@ -2,7 +2,7 @@
 
 // Idiomas (F5). El texto español del código es la clave: T("Empezar") devuelve su
 // traducción en el idioma elegido o, si no la hay, el propio texto. Los nombres de los
-// tipos de los datos ("hombre_armas") se muestran con N(): "Hombre de armas".
+// tipos de los datos ("man_at_arms") se muestran con N(): "Hombre de armas".
 //
 // data/lang/<código>.toml:
 //
@@ -10,7 +10,7 @@
 //   [text]                        # texto español del código = traducción
 //   "Empezar" = "Start"
 //   [names]                       # nombre en los datos = nombre a la vista
-//   "hombre_armas" = "Man-at-arms"
+//   "man_at_arms" = "Man-at-arms"
 //
 // Es presentación pura: la simulación no sabe de idiomas.
 

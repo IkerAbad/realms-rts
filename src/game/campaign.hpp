@@ -2,7 +2,7 @@
 
 // Campañas (F4): capítulos históricos en orden, cada uno un escenario con objetivos.
 //
-// data/campaigns/<id>/campana.toml:
+// data/campaigns/<id>/campaign.toml:
 //
 // Los textos (name, intro, title, date, history, work) pueden ser una cadena (español)
 // o una tabla por idioma: title = { es = "...", en = "..." }.
@@ -36,7 +36,7 @@
 namespace realms::game {
 
 inline constexpr std::string_view kCampaignDir = "campaigns";
-inline constexpr std::string_view kCampaignFile = "campana.toml";
+inline constexpr std::string_view kCampaignFile = "campaign.toml";
 
 struct CampaignSource {
     std::string quote;  // literal, en su idioma original

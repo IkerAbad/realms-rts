@@ -22,7 +22,7 @@
 #   Courtrai, 1302»).
 
 [[terrain]]
-name = "agua_profunda"
+name = "deep_water"
 passable = false
 color = [28, 62, 128]
 speed_percent = 100
@@ -30,7 +30,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "agua"
+name = "water"
 passable = false
 color = [44, 96, 168]
 speed_percent = 100
@@ -38,7 +38,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "arena"
+name = "sand"
 passable = true
 color = [206, 186, 128]
 speed_percent = 85
@@ -46,7 +46,7 @@ arrow_cover_percent = 100
 charge = true
 
 [[terrain]]
-name = "pradera"
+name = "grassland"
 passable = true
 color = [96, 150, 72]
 speed_percent = 100
@@ -54,7 +54,7 @@ arrow_cover_percent = 100
 charge = true
 
 [[terrain]]
-name = "bosque"
+name = "forest"
 passable = true
 color = [48, 102, 52]
 speed_percent = 60
@@ -62,7 +62,7 @@ arrow_cover_percent = 50
 charge = false
 
 [[terrain]]
-name = "colinas"
+name = "hills"
 passable = true
 color = [132, 118, 86]
 speed_percent = 75
@@ -70,7 +70,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "roca"
+name = "rock"
 passable = false
 color = [120, 120, 124]
 speed_percent = 100
@@ -80,7 +80,7 @@ charge = false
 # Vado (F3): agua somera de un río por donde se puede cruzar, despacio y sin cargar.
 # Va al final: añadirlo no cambia los identificadores de los demás.
 [[terrain]]
-name = "vado"
+name = "ford"
 passable = true
 color = [92, 142, 176]
 speed_percent = 45

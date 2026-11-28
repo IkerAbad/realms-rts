@@ -7,7 +7,7 @@ name.en = "A settlement on the frontier"
 players = 2
 width = 64
 height = 48
-base = "pradera"
+base = "grassland"
 base_level = 2
 objectives_in_order = true
 briefing.es = """
@@ -54,115 +54,115 @@ density = 400
 
 # Bayas junto al centro urbano.
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [19, 19]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [20, 21]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [19, 23]
 
 [[node]]
-type = "arbusto_bayas"
+type = "berry_bush"
 at = [21, 25]
 
 [[building]]
 player = 0
-type = "centro_urbano"
+type = "town_centre"
 at = [12, 23]
 
 [[unit]]
 player = 0
-type = "aldeano"
+type = "villager"
 at = [15, 27]
 count = 4
 cols = 4
 
 [[building]]
 player = 1
-type = "cuartel"
+type = "barracks"
 at = [52, 22]
 
 [[building]]
 player = 1
-type = "torre_madera"
+type = "wooden_tower"
 at = [47, 27]
 
 [[unit]]
 player = 1
-type = "leva"
+type = "levy"
 at = [48, 20]
 count = 3
 cols = 3
 
 [[unit]]
 player = 1
-type = "arquero"
+type = "archer"
 at = [50, 30]
 count = 1
 cols = 1
 
 # Poca madera y comida: lo primero es recogerlas. La algara come de su almacén.
 [[player]]
-stock = { comida = 50, madera = 20, piedra = 0, oro = 0, hierro = 0 }
+stock = { food = 50, wood = 20, stone = 0, gold = 0, iron = 0 }
 
 [[player]]
-stock = { comida = 400, madera = 0, piedra = 0, oro = 0, hierro = 0 }
+stock = { food = 400, wood = 0, stone = 0, gold = 0, iron = 0 }
 
 # Los pasos, en orden. Cada uno cuenta en cuanto se cumple; la interfaz enseña el primero
 # que falta. «recoger» cuenta lo recogido desde el principio, aunque se gaste: quien
 # aprende no tiene que ahorrar para cumplir el paso.
 [[objective]]
 player = 0
-kind = "recoger"
+kind = "gather"
 text.es = "Tala: elige a los aldeanos y haz clic derecho en un árbol. Recoge 60 de madera"
 text.en = "Chop wood: select the villagers and right-click a tree. Gather 60 wood"
-resource = "madera"
+resource = "wood"
 count = 60
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 text.es = "Construye una casa (30 de madera): da 5 plazas de población"
 text.en = "Build a house (30 wood): it gives 5 population places"
-building = "casa"
+building = "house"
 
 [[objective]]
 player = 0
-kind = "recoger"
+kind = "gather"
 text.es = "Recoge bayas: clic derecho en un arbusto de bayas. Recoge 100 de comida"
 text.en = "Gather berries: right-click a berry bush. Gather 100 food"
-resource = "comida"
+resource = "food"
 count = 100
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 text.es = "Adiestra aldeanos en el centro urbano hasta tener 6"
 text.en = "Train villagers at the town centre until you have 6"
-unit = "aldeano"
+unit = "villager"
 count = 6
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 text.es = "Construye una granja (60 de madera): da 250 de comida sin salir de la puebla"
 text.en = "Build a farm (60 wood): it yields 250 food without leaving the settlement"
-building = "granja"
+building = "farm"
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 text.es = "Construye un cuartel (175 de madera)"
 text.en = "Build barracks (175 wood)"
-building = "cuartel"
+building = "barracks"
 
 [[objective]]
 player = 0
-kind = "tener"
+kind = "have"
 text.es = "Adiestra 5 soldados en el cuartel (la leva es la más barata)"
 text.en = "Train 5 soldiers at the barracks (the levy is the cheapest)"
 unit = "*"
@@ -170,15 +170,15 @@ count = 5
 
 [[objective]]
 player = 0
-kind = "destruir"
+kind = "destroy"
 text.es = "Destruye el cuartel de la algara, al este: elige la tropa y clic derecho sobre él"
 text.en = "Destroy the raiders' barracks, to the east: select the troops and right-click it"
 target = 1
-building = "cuartel"
+building = "barracks"
 
 [[objective]]
 player = 0
-kind = "conservar"
+kind = "keep"
 text.es = "El centro urbano no puede caer"
 text.en = "The town centre must not fall"
-building = "centro_urbano"
+building = "town_centre"
