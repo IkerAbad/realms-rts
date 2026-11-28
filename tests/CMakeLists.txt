@@ -50,21 +50,21 @@ realms_set_warnings(realms_tests)
 
 add_test(NAME unit COMMAND realms_tests)
 
-# Regla dura: src/sim/ sin coma flotante, sin reloj real, sin E/S, sin SDL.
+# Hard rule: src/sim/ without floating point, real clock, I/O or SDL.
 add_test(NAME sim_purity
     COMMAND ${CMAKE_COMMAND} -DSIM_DIR=${PROJECT_SOURCE_DIR}/src/sim
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckSimPurity.cmake)
 
-# Las dos últimas necesitan el ejecutable con ventana (REALMS_BUILD_GAME).
+# The last two need the windowed executable (REALMS_BUILD_GAME).
 if(NOT REALMS_BUILD_GAME)
     return()
 endif()
 
-# Humo: el ejecutable arranca, lee data/ y simula un minuto de juego sin ventana.
+# Smoke: the executable starts, reads data/ and simulates a minute of play without a window.
 add_test(NAME headless_smoke COMMAND realms --headless --ticks 1200)
 
-# Informe de errores (G3): una caída provocada deja repetición, registro e informe.
+# Error report (G3): a provoked crash leaves a replay, a log and a report.
 add_test(NAME crash_report
     COMMAND ${CMAKE_COMMAND} -DREALMS=$<TARGET_FILE:realms> -DDATA=${PROJECT_SOURCE_DIR}/data
-            -DREPORT_DIR=${CMAKE_CURRENT_BINARY_DIR}/informes_prueba
+            -DREPORT_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_reports
             -P ${PROJECT_SOURCE_DIR}/cmake/CheckCrashReport.cmake)

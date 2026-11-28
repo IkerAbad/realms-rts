@@ -1,5 +1,5 @@
 {
-  "$comment": "Copia del port sdl3 del baseline con el sonido y la ventana de Linux encendidos: ver portfile.cmake.",
+  "$comment": "Copy of the baseline's sdl3 port with Linux sound and windowing turned on: see portfile.cmake.",
   "name": "sdl3",
   "version": "3.4.16",
   "port-version": 1,

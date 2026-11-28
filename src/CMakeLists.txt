@@ -1,15 +1,15 @@
-# Grafo de dependencias. Las flechas solo van hacia abajo:
+# Dependency graph. The arrows only point down:
 #
-#   realms (ejecutable)
+#   realms (executable)
 #    ├── realms_render ──── realms_platform ── SDL3
 #    │      ├── imgui, shaders (dxc)
-#    │      └── realms_render_core          <- proyección, atlas, escena: sin SDL
-#    ├── realms_game_core ── toml++, realms_render_core, realms_net (sockets: sin SDL)
-#    └── realms_sim ── EnTT                  <- sin SDL, sin E/S, sin coma flotante
+#    │      └── realms_render_core          <- projection, atlas, scene: no SDL
+#    ├── realms_game_core ── toml++, realms_render_core, realms_net (sockets: no SDL)
+#    └── realms_sim ── EnTT                  <- no SDL, no I/O, no floating point
 #
-# realms_sim no enlaza SDL: un #include <SDL3/...> en src/sim/ no compila.
+# realms_sim does not link SDL: an #include <SDL3/...> in src/sim/ does not compile.
 
-# --- Simulación pura -----------------------------------------------------------
+# --- Pure simulation -----------------------------------------------------------
 add_library(realms_sim STATIC
     sim/ai.cpp
     sim/combat.cpp
@@ -37,7 +37,7 @@ target_include_directories(realms_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(realms_sim PUBLIC EnTT::EnTT)
 realms_set_warnings(realms_sim)
 
-# --- Sonido (F2): síntesis y mezcla, sin SDL ------------------------------------
+# --- Sound (F2): synthesis and mixing, no SDL -----------------------------------
 add_library(realms_audio STATIC
     audio/synth.cpp
     audio/mixer.cpp
@@ -45,7 +45,7 @@ add_library(realms_audio STATIC
 target_include_directories(realms_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 realms_set_warnings(realms_audio)
 
-# --- Red (E1): sockets TCP propios, sin dependencias ------------------------------
+# --- Network (E1): our own TCP sockets, no dependencies ---------------------------
 add_library(realms_net STATIC
     net/socket.cpp)
 target_include_directories(realms_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -54,7 +54,7 @@ if(WIN32)
 endif()
 realms_set_warnings(realms_net)
 
-# --- Presentación sin GPU (se prueba sin ventana) -------------------------------
+# --- Presentation without a GPU (tested without a window) -----------------------
 add_library(realms_render_core STATIC
     render/art.cpp
     render/atlas.cpp
@@ -62,7 +62,7 @@ add_library(realms_render_core STATIC
 target_link_libraries(realms_render_core PUBLIC realms_sim)
 realms_set_warnings(realms_render_core)
 
-# --- Núcleo de juego sin plataforma (paso fijo, configuración, cámara, selección)
+# --- Game core without a platform (fixed step, configuration, camera, selection)
 add_library(realms_game_core STATIC
     game/camera_control.cpp
     game/config.cpp
@@ -85,21 +85,21 @@ target_link_libraries(realms_game_core
     PRIVATE tomlplusplus::tomlplusplus)
 realms_set_warnings(realms_game_core)
 
-# --- Perfilado -----------------------------------------------------------------
+# --- Profiling -----------------------------------------------------------------
 add_library(realms_profile INTERFACE)
 if(REALMS_TRACY)
     target_compile_definitions(realms_profile INTERFACE REALMS_TRACY)
     target_link_libraries(realms_profile INTERFACE Tracy::TracyClient)
 endif()
 
-# Sin REALMS_BUILD_GAME acaba aquí: lo que sigue necesita SDL3, imgui, spdlog y dxc.
+# Without REALMS_BUILD_GAME it ends here: what follows needs SDL3, imgui, spdlog and dxc.
 if(NOT REALMS_BUILD_GAME)
     return()
 endif()
 
 include(Shaders)
 
-# --- Plataforma ----------------------------------------------------------------
+# --- Platform ------------------------------------------------------------------
 add_library(realms_platform STATIC
     platform/window.cpp
     platform/audio.cpp)
@@ -107,7 +107,7 @@ target_include_directories(realms_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(realms_platform PUBLIC SDL3::SDL3 realms_profile realms_audio)
 realms_set_warnings(realms_platform)
 
-# --- Presentación con GPU ------------------------------------------------------
+# --- Presentation with a GPU ---------------------------------------------------
 add_library(realms_render STATIC
     render/renderer.cpp)
 realms_add_shaders(realms_render
@@ -120,15 +120,15 @@ target_link_libraries(realms_render
     PRIVATE imgui::imgui spdlog::spdlog)
 realms_set_warnings(realms_render)
 
-# --- Ejecutable ----------------------------------------------------------------
+# --- Executable ----------------------------------------------------------------
 add_executable(realms
     game/main.cpp
     game/app.cpp)
 target_link_libraries(realms PRIVATE realms_game_core realms_render realms_platform imgui::imgui spdlog::spdlog)
 realms_set_warnings(realms)
 
-# data/ se copia junto al ejecutable: el binario encuentra sus datos sin depender
-# del directorio de trabajo.
+# data/ is copied next to the executable: the binary finds its data without depending
+# on the working directory.
 add_custom_command(TARGET realms POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:realms>/data

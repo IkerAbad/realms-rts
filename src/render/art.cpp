@@ -908,8 +908,8 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
             p.polygon_px({d.t, d.r, d.b, d.l}, [&](float x, float y) {
                 // Furrows parallel to an axis (field) or ruts (road).
                 const Vec2 rel = Vec2{x, y} - d.l;
-                const float along = rel.x / tw * 2.0f + rel.y / th * 2.0f;  // de l a b
-                const float across = rel.x / tw * 2.0f - rel.y / th * 2.0f;  // de l a t
+                const float along = rel.x / tw * 2.0f + rel.y / th * 2.0f;  // from l to b
+                const float across = rel.x / tw * 2.0f - rel.y / th * 2.0f;  // from l to t
                 const float k = road ? 0.9f + 0.2f * smooth_noise(x * 0.3f, y * 0.3f, seed) : 1.0f;
                 if (road) {
                     const float f = across * n - std::floor(across * n);
