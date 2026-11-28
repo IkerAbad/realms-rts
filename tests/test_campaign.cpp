@@ -328,7 +328,7 @@ unit = "*"
     const auto status = [&](std::size_t i) { return world.objectives().status()[i]; };
     world.step();
     CHECK(status(1) == ObjectiveStatus::Done);     // tres aldeanos
-    CHECK(status(2) == ObjectiveStatus::Pending);  // «*» es tropa: los aldeanos no cuentan
+    CHECK(status(2) == ObjectiveStatus::Pending);  // "*" es tropa: los aldeanos no cuentan
     CHECK(status(0) == ObjectiveStatus::Pending);  // una casa de dos
 
     // Una casa en obra no cuenta; terminada, sí.
@@ -587,10 +587,10 @@ TEST_CASE("Escenario F4: errores claros") {
     };
     CHECK(error("[[objective]]\nplayer = 0\nkind = \"ganar\"\n").find("'kind'") != std::string::npos);
     CHECK(error("[[objective]]\nplayer = 0\nkind = \"reach\"\n").find("zone") != std::string::npos);
-    CHECK(error("[[objective]]\nplayer = 0\nkind = \"have\"\n").find("tener necesita") != std::string::npos);
+    CHECK(error("[[objective]]\nplayer = 0\nkind = \"have\"\n").find("have needs") != std::string::npos);
     CHECK(error("[[objective]]\nplayer = 5\nkind = \"survive\"\nseconds = 3\n").find("'player'") != std::string::npos);
     CHECK(error("[[paint]]\nat = [1, 1]\nterrain = \"lava\"\n").find("lava") != std::string::npos);
-    CHECK(error("[[unit]]\nplayer = 0\ntype = \"levy\"\nat = [8, 8]\ncount = 9\n").find("fuera") != std::string::npos);
+    CHECK(error("[[unit]]\nplayer = 0\ntype = \"levy\"\nat = [8, 8]\ncount = 9\n").find("off the map") != std::string::npos);
     CHECK(error("[[player]]\nstock = { wheat = 3 }\n").find("wheat") != std::string::npos);
 }
 
@@ -927,7 +927,7 @@ TEST_CASE("Campaña: en Toledo se puede reunir la hueste al otro lado del Tajo" 
     CHECK_FALSE(world.objectives().winner());
 }
 
-// Tutorial (H1): se puede terminar jugando normal. La IA «facil» hace de aprendiz contra la
+// Tutorial (H1): se puede terminar jugando normal. La IA "facil" hace de aprendiz contra la
 // guarnición de la algara: cumple los pasos y gana. Se apunta cuándo cumple cada uno.
 TEST_CASE("Tutorial: la IA fácil, de aprendiz, cumple todos los pasos y gana" * doctest::skip(kSlowSkipped)) {
     const auto& d = game_data();

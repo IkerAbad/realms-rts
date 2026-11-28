@@ -40,7 +40,7 @@ struct ResourceNodeType {
 // consumes roof and interior: the building is left burnt (unusable) and standing.
 enum class Material : std::uint8_t { Wood, Stone };
 
-// Tipo de edificio (data/buildings.toml).
+// Building type (data/buildings.toml).
 struct BuildingType {
     Material material = Material::Wood;
     std::int32_t size = 1;         // tiles per side
@@ -75,7 +75,7 @@ struct BuildingType {
     std::int32_t nurses = 0;
     std::int32_t care_percent = 0;
     std::int32_t heal_to_percent = 0;
-    std::int32_t sight_tiles = 0;  // vista (niebla de guerra)
+    std::int32_t sight_tiles = 0;  // sight (fog of war)
     // Gate (B4): its tiles let the owner's units through and nobody else.
     bool gate = false;
     // Tower (B4): garrison places (0 = admits none) and height levels it gives to
@@ -97,7 +97,7 @@ struct BuildingType {
 
 // data/config/engine.toml, section [economy].
 struct EconomyParams {
-    std::array<std::int32_t, kResourceCount> gather_ticks{};  // ticks por unidad recogida
+    std::array<std::int32_t, kResourceCount> gather_ticks{};  // ticks per unit gathered
     Fixed interact_range;                    // clearance between the edge of the unit and that of the object
     std::int32_t retarget_radius_tiles = 0;  // when a node is exhausted, another of the same resource at this distance
     std::int32_t approach_attempts = 0;      // access tiles it tries before changing target
@@ -123,7 +123,7 @@ struct EconomyParams {
     std::int32_t hungry_work_percent = 100;
 };
 
-// --- Componentes -------------------------------------------------------------------
+// --- Components -------------------------------------------------------------------
 
 struct Owner {
     PlayerId player = 0;
@@ -162,12 +162,12 @@ struct Building {
     BuildingTypeId type = 0;
     std::int32_t progress = 0;  // accumulated ticks of work (health goes in Health)
     bool complete = false;
-    bool burned = false;        // piedra quemada: no produce, no almacena ni da plazas
+    bool burned = false;        // burnt stone: it does not produce, store or give room
     std::int64_t repair_acc = 0;  // fraction of the repair's wood not charged yet
     std::uint32_t spawned = 0;  // units produced: spreads the exit tiles
     TileCoord rally{-1, -1};    // rally point of what it produces (-1: none)
 
-    // Funciona: terminado y no quemado.
+    // It works: finished and not burnt.
     [[nodiscard]] bool working() const noexcept { return complete && !burned; }
 };
 
@@ -188,18 +188,18 @@ struct Worker {
     std::int32_t carried = 0;
     std::int32_t timer = 0;              // ticks gathering the current unit
     std::int32_t attempts = 0;           // access tiles tried without reaching the target
-    std::int32_t retargets = 0;          // nodos descartados seguidos por inalcanzables
+    std::int32_t retargets = 0;          // nodes discarded in a row as unreachable
     std::uint32_t move_order = 0;        // internal movement order in progress (0 = none)
 };
 
 // Match statistics of a player (final screen). They only observe: they do not influence
 // the future, so they are not part of the hash.
 struct PlayerStats {
-    Stock gathered{};                 // recursos entregados en almacenes
+    Stock gathered{};                 // resources delivered to stores
     std::int32_t units_trained = 0;
     std::int32_t units_lost = 0;      // in combat, of hunger or when a medical post falls
     std::int32_t enemies_killed = 0;
-    std::int32_t buildings_lost = 0;  // por asedio, fuego o desmontados
+    std::int32_t buildings_lost = 0;  // by siege, fire or dismantled
     std::int32_t peak_population = 0;
 };
 
@@ -239,7 +239,7 @@ struct PlayerState {
     std::vector<std::uint8_t> researched;  // by UpgradeId: 1 = researched (empty: none)
     std::int32_t population = 0;
     std::int32_t population_cap = 0;
-    bool started = false;   // ha tenido alguna unidad o edificio
+    bool started = false;   // has had some unit or building
     bool had_vital = false; // has had some vital building finished
     // Defeat: if it had a vital building, when left with none finished; if it never
     // had one (tests, demo), when left with no units or buildings. It is final, and
@@ -315,7 +315,7 @@ public:
     // Campaign season (H2): % of the harvest rate on farms (0: no harvest).
     void set_farm_percent(std::int32_t percent) noexcept { farm_percent_ = percent; }
     [[nodiscard]] const EconomyCatalog& catalog() const noexcept { return catalog_; }
-    // Mejoras (C1).
+    // Upgrades (C1).
     [[nodiscard]] bool researched(PlayerId p, UpgradeId u) const noexcept;
     // What the upgrades researched by p add to the units of class c.
     [[nodiscard]] UpgradeBonus upgrade_bonus(PlayerId p, ArmorClassId c) const noexcept;

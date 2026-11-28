@@ -387,7 +387,7 @@ struct PersonPose {
     Vec2 front_hand{3.5f, -12.5f};
     Vec2 back_hand{-3.0f, -12.0f};
     float weapon_angle = 0.0f;  // radians, from the vertical, forwards
-    float lift = 0.0f;          // rebote al andar
+    float lift = 0.0f;          // bounce when walking
 };
 
 PersonPose person_pose(Pose pose, Weapon weapon) {
@@ -411,7 +411,7 @@ PersonPose person_pose(Pose pose, Weapon weapon) {
             p.front_hand = {4.5f, -13.0f};
             p.back_hand = {-4.0f, -12.0f};
             break;
-        case Pose::Act:  // preparar: arco tenso, arma alzada
+        case Pose::Act:  // wind-up: bow drawn, weapon raised
             if (ranged) {
                 p.front_hand = {7.0f, -17.0f};
                 p.back_hand = {1.0f, -17.5f};
@@ -423,7 +423,7 @@ PersonPose person_pose(Pose pose, Weapon weapon) {
             p.back_leg = -1.5f;
             p.front_leg = 1.5f;
             break;
-        case Pose::Strike:  // golpe o suelta
+        case Pose::Strike:  // blow or release
             if (ranged) {
                 p.front_hand = {7.5f, -17.0f};
                 p.back_hand = {-1.5f, -17.5f};
@@ -618,9 +618,9 @@ void paint_beast(Painter& p, const UnitArt& art, Pose pose, bool pack, bool capa
     };
     leg(-5.5f, -gait * kLegSwing, dark);
     leg(5.0f, gait * kLegSwing, dark);
-    p.capsule(at + Vec2{-8.5f, body_y - 1.0f}, at + Vec2{-10.5f, body_y + 5.0f}, 0.9f, shade(hide, 0.4f));  // cola
+    p.capsule(at + Vec2{-8.5f, body_y - 1.0f}, at + Vec2{-10.5f, body_y + 5.0f}, 0.9f, shade(hide, 0.4f));  // tail
     p.ellipse(at + Vec2{0.0f, body_y}, {8.5f, 4.2f * h}, hide);
-    // Cuello y cabeza.
+    // Neck and head.
     p.capsule(at + Vec2{5.5f, body_y - 1.0f}, at + Vec2{8.5f, body_y - 7.0f * h}, 2.0f, hide);
     p.capsule(at + Vec2{8.5f, body_y - 7.0f * h}, at + Vec2{11.5f, body_y - 4.5f * h}, 1.5f, hide);
     p.circle(at + Vec2{8.0f, body_y - 8.5f * h}, 0.8f, dark);  // oreja
@@ -653,7 +653,7 @@ void paint_wheel(Painter& p, const UnitArt& art, Vec2 c, float r) {
 void paint_cart(Painter& p, const UnitArt& art, Pose pose) {
     const Color wood = rgb(art.wood);
     paint_beast(p, art, pose, false, false, {14.0f, 0.0f});
-    p.capsule({-2.0f, -8.0f}, {8.0f, -9.0f}, 0.6f, shade(wood, 0.6f));  // lanza
+    p.capsule({-2.0f, -8.0f}, {8.0f, -9.0f}, 0.6f, shade(wood, 0.6f));  // shaft
     p.polygon({{-16.0f, -16.0f}, {2.0f, -16.0f}, {2.0f, -7.0f}, {-16.0f, -7.0f}}, wood);
     p.polygon({{-16.0f, -16.0f}, {2.0f, -16.0f}, {0.0f, -19.0f}, {-14.0f, -19.0f}}, shade(wood, 1.15f));
     for (int i = 0; i < 4; ++i) {
@@ -873,7 +873,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
     const float n = static_cast<float>(std::max(art.size_tiles, 1));
     const float tw = static_cast<float>(view.tile_width_px) * n;
     const float th = static_cast<float>(view.tile_height_px) * n;
-    const float extra = static_cast<float>(art.wall_px + art.roof_px) + th;  // estandartes y chimeneas
+    const float extra = static_cast<float>(art.wall_px + art.roof_px) + th;  // banners and chimneys
     const auto w = static_cast<std::int32_t>(std::ceil(tw)) + 4;
     const auto h = static_cast<std::int32_t>(std::ceil(th + extra)) + 4;
     const Vec2 center{static_cast<float>(w) * 0.5f, static_cast<float>(h) - 2.0f - th * 0.5f};
@@ -906,7 +906,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
             const bool road = art.shape == BuildingShape::Road;
             const Diamond d = inset(foot, percent(art.inset_percent));
             p.polygon_px({d.t, d.r, d.b, d.l}, [&](float x, float y) {
-                // Surcos paralelos a un eje (campo) o rodadas (camino).
+                // Furrows parallel to an axis (field) or ruts (road).
                 const Vec2 rel = Vec2{x, y} - d.l;
                 const float along = rel.x / tw * 2.0f + rel.y / th * 2.0f;  // de l a b
                 const float across = rel.x / tw * 2.0f - rel.y / th * 2.0f;  // de l a t
@@ -1025,7 +1025,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                     face_patch(p, d.l, d.b, t - half, t + half, v0, v1, dark);
                 }
             }
-            // Tejado.
+            // Roof.
             switch (art.roof) {
                 case Roof::None:
                     break;
@@ -1119,7 +1119,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
 }
 
 // ---------------------------------------------------------------------------------
-// Recursos.
+// Resources.
 
 Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& view, std::int32_t variant) {
     const float n = static_cast<float>(std::max(art.size_tiles, 1));
@@ -1217,7 +1217,7 @@ Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& vi
 }
 
 // ---------------------------------------------------------------------------------
-// Terreno, efectos y anillo.
+// Terrain, effects and ring.
 
 Image paint_terrain(const TerrainArt& art, const ViewParams& view, std::int32_t variant) {
     const std::int32_t w = view.tile_width_px;

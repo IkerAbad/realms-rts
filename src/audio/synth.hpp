@@ -18,14 +18,14 @@ struct Layer {
     std::int32_t freq_start_hz = 0;  // the pitch glides from start to end during the layer
     std::int32_t freq_end_hz = 0;
     std::int32_t delay_ms = 0;       // starts after this delay
-    std::int32_t attack_ms = 0;      // subida lineal
+    std::int32_t attack_ms = 0;      // linear attack
     std::int32_t decay_ms = 0;       // exponential decay down to silence (-60 dB)
     std::int32_t volume_percent = 0;
     std::int32_t lowpass_hz = 0;     // 0 = no filter
     std::int32_t highpass_hz = 0;
     std::int32_t vibrato_hz = 0;
     std::int32_t vibrato_cents = 0;
-    std::int32_t repeats = 1;        // golpes repetidos (crepitar, pasos)
+    std::int32_t repeats = 1;        // repeated hits (crackle, footsteps)
     std::int32_t repeat_ms = 0;      // average spacing between hits
     std::int32_t jitter_cents = 0;   // on each hit, the pitch moved at random up to this (birds, drops)
     // Only in looping ambiences (SoundRecipe::loop_ms > 0):

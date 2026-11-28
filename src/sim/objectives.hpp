@@ -25,10 +25,10 @@ class StateHasher;
 enum class ObjectiveKind : std::uint8_t {
     Destroy,  // nothing of the type may remain (units or buildings of target, in the zone)
     Keep,     // something of the type must remain (of target); if nothing remains, it fails
-    Survive,  // llegar al tick `ticks`
+    Survive,  // reach tick `ticks`
     Reach,    // have `count` own units of the type (or troops) in the zone
     Gather,   // have `count` of `resource` in the store
-    Defeat,   // que target quede derrotado
+    Defeat,   // that target ends up defeated
     Have,     // have `count` units of the type (no type: troops) or finished buildings, in the zone if there is one
     Collect,  // have gathered `count` of `resource` since the start (what was delivered, even if spent)
 };
@@ -42,8 +42,8 @@ struct Objective {
     PlayerId player = 0;  // whose objective it is
     PlayerId target = 0;  // owner of what is destroyed, kept or defeated
     bool units = false;   // Destroy, Keep, Reach, Have: `type` is a unit type (otherwise, a building type)
-    std::uint8_t type = kAnyObjectType;  // kAnyObjectType: cualquiera (Reach: cualquier tropa)
-    std::int32_t count = 1;              // Reach, Have: unidades o edificios; Gather: cantidad
+    std::uint8_t type = kAnyObjectType;  // kAnyObjectType: any (Reach: any troop)
+    std::int32_t count = 1;              // Reach, Have: units or buildings; Gather: amount
     Resource resource = Resource::Food;  // Gather, Collect
     bool zoned = false;                  // with a zone; otherwise, the whole map
     TileCoord zone_min;                  // corners of the zone, included

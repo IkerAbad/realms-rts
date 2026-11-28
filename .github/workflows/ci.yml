@@ -152,8 +152,8 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" "$exe" --join 127.0.0.1:47100 --frames 300 | tee net-win-guest.log
           wait "$host_pid" || { cat net-win-host.log; exit 1; }
           cat net-win-host.log
-          grep -q "red: jugador 0, tick" net-win-host.log
-          grep -q "red: jugador 1, tick" net-win-guest.log
+          grep -q "network: player 0, tick" net-win-host.log
+          grep -q "network: player 1, tick" net-win-guest.log
 
       # 2 minutos de juego: cubre todas las órdenes de data/scenarios/headless.toml
       # (la última, en el tick 1500): recogida, construcción, colas de producción y

@@ -275,7 +275,7 @@ TEST_CASE("Red: una orden que solo ve un mundo se detecta como desincronización
             seen = true;
             CHECK(d->tick == first_hash_after);
             CHECK(d->local != d->remote);
-            CHECK(s->session.error().find("desincronización") != std::string::npos);
+            CHECK(s->session.error().find("desynchronisation") != std::string::npos);
         }
     }
     CHECK(seen);
@@ -294,7 +294,7 @@ TEST_CASE("Red: el anfitrión rechaza datos distintos y la partida completa") {
         wrong->poll(1);
     }
     CHECK(wrong->state() == LockstepState::Failed);
-    CHECK(wrong->error().find("datos") != std::string::npos);
+    CHECK(wrong->error().find("data") != std::string::npos);
     CHECK(host->state() == LockstepState::Lobby);  // sigue esperando a uno bueno
 
     auto good = LockstepSession::join("127.0.0.1", host->port(), cfg, hash);
@@ -321,7 +321,7 @@ TEST_CASE("Red: sin noticias del otro jugador, la partida falla al cumplirse el 
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     CHECK(host.session.state() == LockstepState::Failed);
-    CHECK(host.session.error().find("jugadores 1") != std::string::npos);
+    CHECK(host.session.error().find("players 1") != std::string::npos);
     // Se paró justo donde faltaban las órdenes: los primeros turnos van vacíos.
     CHECK(host.world.tick() == static_cast<realms::sim::Tick>(cfg.turn_ticks * cfg.input_delay_turns));
     CHECK(g.state() == LockstepState::Running);

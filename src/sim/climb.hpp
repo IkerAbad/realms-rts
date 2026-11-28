@@ -43,7 +43,7 @@ struct ClimbParams {
 };
 
 struct ClimbTickStats {
-    std::int32_t climbed = 0;  // escaladas logradas este tick
+    std::int32_t climbed = 0;  // climbs achieved this tick
     std::int32_t failed = 0;   // failed climbs (there was nowhere to come down)
 };
 

@@ -70,7 +70,7 @@ struct Carrier {
     ConvoyTask task = ConvoyTask::Idle;
     entt::entity home = entt::null;  // building where it loads (null: the nearest one that resupplies)
     entt::entity camp = entt::null;  // camp it carries to (null: it stays where it loaded)
-    std::int32_t timer = 0;          // ticks cargando o descargando
+    std::int32_t timer = 0;          // ticks loading or unloading
     std::uint32_t move_order = 0;    // own movement in progress (0 = none)
 };
 
@@ -79,10 +79,10 @@ struct SupplyTickStats {
     std::int32_t ammo_issued = 0;
     std::int32_t hungry = 0;
     std::int32_t starved = 0;   // dead of hunger this tick
-    std::int32_t loaded = 0;    // cargas de bagaje completadas
-    std::int32_t unloaded = 0;  // descargas en campamentos
+    std::int32_t loaded = 0;    // baggage loads completed
+    std::int32_t unloaded = 0;  // unloads at camps
     std::int32_t pillaged = 0;  // rations taken from the enemy (farms and stores)
-    std::int32_t foraged = 0;   // raciones sacadas del bosque
+    std::int32_t foraged = 0;   // rations taken from the forest
 };
 
 class SupplySystem {

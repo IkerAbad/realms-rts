@@ -50,7 +50,7 @@ struct MoraleParams {
     std::int32_t rally_above = 0;
     Fixed awareness_radius;           // tiles: casualties, comrades and enemies that count
     Fixed rally_safe_radius;          // with no enemies at this distance it can rally
-    // Sucesos.
+    // Events.
     std::int32_t casualty_loss = 0;       // per nearby own casualty
     std::int32_t enemy_casualty_gain = 0; // per nearby enemy casualty
     std::int32_t hit_loss = 0;            // per blow taken from the front
@@ -68,8 +68,8 @@ struct MoraleParams {
     std::int32_t hero_gain = 0;           // own hero nearby (aura), when calm
     std::int32_t hero_loss_percent = 100; // with a hero nearby, losses at this %
     std::int32_t night_loss_percent = 100;
-    std::int32_t routing_gain = 0;        // huyendo, sin enemigos cerca
-    // Huida.
+    std::int32_t routing_gain = 0;        // fleeing, with no enemies near
+    // Flight.
     std::int32_t flee_tiles = 0;
     std::int32_t flee_repath_ticks = 1;
     std::int32_t rally_reorganize_ticks = 0;
@@ -88,9 +88,9 @@ struct MoraleDeath {
 };
 
 struct MoraleTickStats {
-    std::int32_t routed = 0;   // desbandadas este tick
+    std::int32_t routed = 0;   // routs this tick
     std::int32_t rallied = 0;  // rally this tick
-    std::int32_t routing = 0;  // en desbandada ahora
+    std::int32_t routing = 0;  // routing now
 };
 
 class MoraleSystem {

@@ -603,7 +603,7 @@ void EconomySystem::recount_population(const entt::registry& registry) {
     for (PlayerState& p : players_) {
         p.stats.peak_population = std::max(p.stats.peak_population, p.population);
     }
-    // Derrota: ver PlayerState.
+    // Defeat: see PlayerState.
     std::vector<std::uint8_t> present(players_.size(), 0);
     std::vector<std::uint8_t> vital(players_.size(), 0);
     for (const entt::entity e : units) {
@@ -675,7 +675,7 @@ void EconomySystem::step_nurse(entt::registry& registry, MovementSystem& movemen
     if (!registry.valid(w.building) || !registry.all_of<Building, Owner, Footprint>(w.building) ||
         registry.get<Owner>(w.building).player != player || !registry.get<Building>(w.building).working() ||
         catalog_.buildings[registry.get<Building>(w.building).type].beds <= 0) {
-        w.task = WorkerTask::Idle;  // puesto perdido o inutilizado
+        w.task = WorkerTask::Idle;  // post lost or unusable
         return;
     }
     const Footprint f = registry.get<Footprint>(w.building);
@@ -951,7 +951,7 @@ void EconomySystem::repair(entt::registry& registry, entt::entity building, Buil
     b.repair_acc = acc % scale;
     health.hp += gain;
     if (health.hp >= health.max_hp) {
-        b.burned = false;  // tejado e interior rehechos
+        b.burned = false;  // roof and interior rebuilt
         b.repair_acc = 0;
     }
 }

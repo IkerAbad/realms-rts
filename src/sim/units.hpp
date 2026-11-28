@@ -47,14 +47,14 @@ struct CombatStats {
     Fixed range;               // tiles between the edges of attacker and target
     std::int32_t reload_ticks = 1;
     std::int32_t sight_tiles = 0;  // radius of automatic target acquisition
-    Fixed projectile_speed;    // casillas por tick; 0 = cuerpo a cuerpo
+    Fixed projectile_speed;    // tiles per tick; 0 = melee
     bool auto_attack = true;   // looks for targets on its own; villagers do not
     // Buildings. Without siege weapons they take no damage: the blow of any other
     // unit (torch, fire arrow) fans a fire in them by this amount.
     std::int32_t ignite = 0;
     std::int32_t extinguish = 0;  // fire removed per tick when putting it out (buckets, blankets, earth)
     bool siege = false;           // siege weapon: its blow damages buildings
-    bool buildings_only = false;  // solo ataca edificios (ariete)
+    bool buildings_only = false;  // only attacks buildings (ram)
     // Sapper: against stone, a mine under the foundations (its attack ignores armour);
     // against wood, like anyone else, it sets it on fire.
     bool undermine = false;
@@ -75,7 +75,7 @@ struct SupplyStats {
 
 // Parameters of a unit type (data/units.toml).
 struct UnitType {
-    Fixed radius;  // casillas
+    Fixed radius;  // tiles
     Fixed speed;   // tiles per tick
     Stock cost{};
     std::int32_t train_ticks = 0;
@@ -155,7 +155,7 @@ struct Hurt {
 struct Supply {
     std::int32_t rations = 0;
     std::int32_t ration_timer = 0;  // ticks used of the current ration
-    std::int32_t hungry_ticks = 0;  // ticks seguidos sin raciones
+    std::int32_t hungry_ticks = 0;  // consecutive ticks without rations
     std::int32_t ammo = 0;
 
     [[nodiscard]] bool hungry() const noexcept { return rations <= 0; }
@@ -209,7 +209,7 @@ inline constexpr std::uint8_t kPaceForced = 17;
 inline constexpr std::int32_t kFullFatigue = 100'000;
 struct Fatigue {
     std::int32_t value = 0;
-    bool forced = false;  // marcha a paso forzado
+    bool forced = false;  // marches at forced pace
     // Derived from value and forced (set by FatigueSystem; not part of the hash):
     std::int32_t speed_percent = 100;   // of its speed
     std::int32_t attack_percent = 100;  // of its attack
@@ -219,7 +219,7 @@ struct Fatigue {
 struct Combatant {
     entt::entity target = entt::null;
     bool explicit_target = false;  // attack ordered by the player (the target is not changed)
-    bool attack_move = false;      // ataque-movimiento hacia move_dest
+    bool attack_move = false;      // attack-move towards move_dest
     Stance stance = Stance::Aggressive;
     TileCoord move_dest;
     std::int32_t cooldown = 0;     // ticks until the next blow
@@ -267,16 +267,16 @@ struct PathFollow {
 enum class CommandType : std::uint8_t {
     Move,         // units -> target
     Stop,         // units
-    Gather,       // units -> object (nodo de recurso)
-    Build,        // units -> object (edificio propio: construir, reparar o descargar)
+    Gather,       // units -> object (resource node)
+    Build,        // units -> object (own building: build, repair or unload)
     Place,        // place the building of type kind with origin target; units build it
     Train,        // queue a unit of type kind in building object
     CancelTrain,  // remove the last one from object's queue, with a full refund
-    Attack,       // units -> object (unidad o edificio enemigo)
+    Attack,       // units -> object (enemy unit or building)
     AttackMove,   // units -> target, attacking the enemies they find on the way
-    SetStance,    // units adoptan la postura kind (sim::Stance)
-    Extinguish,   // units -> object (edificio propio en llamas): apagarlo
-    Demolish,     // units -> object (edificio propio): desmontarlo; deja escombros recuperables
+    SetStance,    // units adopt stance kind (sim::Stance)
+    Extinguish,   // units -> object (own burning building): put it out
+    Demolish,     // units -> object (own building): dismantle it; leaves recoverable rubble
     // units (pack mules, carts) -> object: to a camp, a convoy route (load at
     // home, unload there, repeat); to another building that resupplies, load and stay.
     Convoy,
@@ -290,13 +290,13 @@ enum class CommandType : std::uint8_t {
     // units -> object (own tower): garrison it (B4). With kind = kUngarrison and no
     // units: empty tower object.
     Garrison,
-    // units -> object (tramo de muro enemigo): escalarlo (B4).
+    // units -> object (stretch of enemy wall): climb it (B4).
     Climb,
     // object (own building): research upgrade kind (C1). CancelTrain cancels it.
     Research,
     // object (own market): buy or sell a lot of resource kind (C3).
     Trade,
-    // units (bagaje) -> object (mercado propio): ruta de caravana (C3).
+    // units (baggage) -> object (own market): caravan route (C3).
     TradeRoute,
     // The player passes to the AI with profile kind (E2: whoever disconnects from a networked
     // match). Only the network session generates it, never a player.
@@ -325,9 +325,9 @@ struct Command {
     Tick tick = 0;
     PlayerId player = 0;
     CommandType type = CommandType::Move;
-    std::vector<std::uint32_t> units;  // ids de entidad
+    std::vector<std::uint32_t> units;  // entity ids
     TileCoord target;
-    std::uint32_t object = kNoObject;  // nodo o edificio
+    std::uint32_t object = kNoObject;  // node or building
     std::uint8_t kind = 0;              // building type (Place), unit type (Train) or stance
 };
 
@@ -344,7 +344,7 @@ struct MovementParams {
     std::int32_t retarget_radius_tiles = 0;
 
     // Local avoidance (sampled RVO).
-    Fixed neighbor_radius;  // casillas
+    Fixed neighbor_radius;  // tiles
     std::int32_t max_neighbors = 0;
     std::int32_t time_horizon_ticks = 0;
     std::int32_t preference_weight = 0;  // penalises straying from the desired velocity
@@ -358,7 +358,7 @@ struct MovementParams {
     // pass_friends_ticks, those of its owner coming the opposite way. Only
     // head-on and not fighting: a standing guard or a front line is not passed through.
     std::int32_t pass_friends_after_ticks = 0;
-    std::int32_t pass_friends_ticks = 0;  // 0 = nunca
+    std::int32_t pass_friends_ticks = 0;  // 0 = never
     // A sick unit (H3, data: [disease]) marches at this %.
     std::int32_t sick_speed_percent = 100;
 

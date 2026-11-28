@@ -32,7 +32,7 @@ void ClimbSystem::apply(entt::registry& registry, MovementSystem& movement, Econ
         return;
     }
     for (const entt::entity e : units) {
-        registry.remove<Climbing>(e);  // otra orden: deja la escalada
+        registry.remove<Climbing>(e);  // another order: it leaves the climb
     }
     const auto wall = static_cast<entt::entity>(command.object);
     if (command.type != CommandType::Climb || !is_climbable(registry, wall, command.player)) {

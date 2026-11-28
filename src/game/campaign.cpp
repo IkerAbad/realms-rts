@@ -31,16 +31,16 @@ std::expected<Campaign, std::string> parse_campaign(std::string_view text, std::
     c.name = read_localized(root.get("name")).value_or(LocalizedText());
     c.intro = read_localized(root.get("intro")).value_or(LocalizedText());
     if (c.name.empty()) {
-        return fail("falta 'name'");
+        return fail("'name' is missing");
     }
     const toml::array* chapters = root["chapter"].as_array();
     if (chapters == nullptr || chapters->empty()) {
-        return fail("una campaña necesita algún [[chapter]]");
+        return fail("a campaign needs some [[chapter]]");
     }
     for (std::size_t i = 0; i < chapters->size(); ++i) {
         const toml::table* t = (*chapters)[i].as_table();
         if (t == nullptr) {
-            return fail(std::format("'chapter[{}]' debe ser una tabla", i));
+            return fail(std::format("'chapter[{}]' must be a table", i));
         }
         CampaignChapter ch;
         ch.id = (*t)["id"].value_or(std::string());
@@ -51,22 +51,22 @@ std::expected<Campaign, std::string> parse_campaign(std::string_view text, std::
         ch.fog = (*t)["fog"].value_or(false);
         ch.history = read_localized(t->get("history")).value_or(LocalizedText());
         if (ch.id.empty() || ch.title.empty() || ch.scenario.empty()) {
-            return fail(std::format("'chapter[{}]' necesita 'id', 'title' y 'scenario'", i));
+            return fail(std::format("'chapter[{}]' needs 'id', 'title' and 'scenario'", i));
         }
         if (std::ranges::any_of(c.chapters, [&](const CampaignChapter& o) { return o.id == ch.id; })) {
-            return fail(std::format("'chapter[{}].id' = \"{}\" está repetido", i, ch.id));
+            return fail(std::format("'chapter[{}].id' = \"{}\" is repeated", i, ch.id));
         }
         if (const toml::array* sources = (*t)["source"].as_array()) {
             for (std::size_t k = 0; k < sources->size(); ++k) {
                 const toml::table* s = (*sources)[k].as_table();
                 if (s == nullptr) {
-                    return fail(std::format("'chapter[{}].source[{}]' debe ser una tabla", i, k));
+                    return fail(std::format("'chapter[{}].source[{}]' must be a table", i, k));
                 }
                 CampaignSource src{(*s)["quote"].value_or(std::string()),
                                    read_localized(s->get("work")).value_or(LocalizedText()),
                                    (*s)["url"].value_or(std::string())};
                 if (src.quote.empty() || src.work.empty()) {
-                    return fail(std::format("'chapter[{}].source[{}]' necesita 'quote' y 'work'", i, k));
+                    return fail(std::format("'chapter[{}].source[{}]' needs 'quote' and 'work'", i, k));
                 }
                 ch.sources.push_back(std::move(src));
             }
@@ -125,13 +125,13 @@ CampaignProgress parse_progress(std::string_view text) {
             }
         }
     } catch (const toml::parse_error&) {
-        // Un progreso ilegible se trata como vacío: se vuelve a empezar, no se cae el juego.
+        // Unreadable progress is treated as empty: it starts again, the game does not crash.
     }
     return p;
 }
 
 std::string progress_toml(const CampaignProgress& p) {
-    std::string out = "# Capítulos de campaña ganados (F4).\nwon = [";
+    std::string out = "# Campaign chapters won (F4).\nwon = [";
     for (std::size_t i = 0; i < p.won.size(); ++i) {
         out += std::format("{}\"{}\"", i == 0 ? "" : ", ", p.won[i]);
     }

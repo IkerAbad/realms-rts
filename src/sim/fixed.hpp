@@ -52,7 +52,7 @@ public:
 
     [[nodiscard]] constexpr std::int32_t raw() const noexcept { return raw_; }
 
-    // Parte entera redondeada hacia -infinito: -0.5 -> -1.
+    // Integer part rounded towards -infinity: -0.5 -> -1.
     [[nodiscard]] constexpr std::int32_t floor_to_int() const noexcept { return raw_ >> kFracBits; }
 
     constexpr Fixed operator-() const noexcept { return from_raw(narrow(-std::int64_t{raw_})); }

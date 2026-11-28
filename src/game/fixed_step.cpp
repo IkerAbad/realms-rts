@@ -11,7 +11,7 @@ FixedStepClock::FixedStepClock(const FixedStepConfig& config) : config_(config) 
 }
 
 StepPlan FixedStepClock::advance(std::int64_t elapsed_ns) {
-    // Un reloj que retrocede (cambio de hora, fallo del SO) no debe restar tiempo.
+    // A clock that goes backwards (time change, OS failure) must not subtract time.
     accumulator_ns_ += std::max<std::int64_t>(elapsed_ns, 0);
 
     StepPlan plan;
@@ -19,7 +19,7 @@ StepPlan FixedStepClock::advance(std::int64_t elapsed_ns) {
     const std::int64_t run = std::min<std::int64_t>(due, config_.max_ticks_per_frame);
     plan.ticks = static_cast<std::int32_t>(run);
     plan.dropped_ticks = due - run;
-    // Se conserva el resto parcial y se descartan los ticks completos que no se ejecutan.
+    // The partial remainder is kept and the whole ticks that are not run are discarded.
     accumulator_ns_ -= due * config_.tick_ns;
     plan.alpha = static_cast<double>(accumulator_ns_) / static_cast<double>(config_.tick_ns);
     return plan;

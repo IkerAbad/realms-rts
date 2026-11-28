@@ -43,7 +43,7 @@ struct Caravan {
 // data/config/engine.toml, section [market].
 struct MarketParams {
     bool enabled = false;
-    std::int32_t lot = 1;                                // unidades por compra o venta
+    std::int32_t lot = 1;                                // units per purchase or sale
     std::array<std::int32_t, kResourceCount> base_price{};  // gold per lot (0: no trade)
     std::int32_t price_step = 0;                         // how much each trade raises or lowers it
     std::int32_t min_price = 1;

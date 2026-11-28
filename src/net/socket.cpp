@@ -305,7 +305,7 @@ std::expected<Listener, std::string> Listener::listen(std::uint16_t port) {
         return std::unexpected(std::format("could not use port {}: {}", port, error_text(last_error())));
     }
     if (::listen(s, SOMAXCONN) != 0 || !set_nonblocking(s)) {
-        return std::unexpected("no se pudo escuchar: " + error_text(last_error()));
+        return std::unexpected("could not listen:" + error_text(last_error()));
     }
     auto len = static_cast<socklen_t>(sizeof(addr));
     getsockname(s, reinterpret_cast<sockaddr*>(&addr), &len);

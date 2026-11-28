@@ -19,7 +19,7 @@ struct AudioConfig {
     std::int32_t master_percent = 0;
     std::int32_t effects_percent = 0;
     std::int32_t music_percent = 0;
-    std::int32_t fade_ms = 0;           // cambio de pieza
+    std::int32_t fade_ms = 0;           // change of piece
     std::int32_t battle_hold_ms = 0;    // with no combat in sight for this long, peace returns
     std::int32_t hearing_margin_px = 0; // off screen it can be heard up to this distance
     std::int32_t pan_percent = 0;       // how wide the pan opens to the sides
@@ -28,21 +28,21 @@ struct AudioConfig {
 
 // Recipe (index in recipes) of each event; -1 = no sound.
 struct EventSounds {
-    std::int32_t melee_hit = -1;   // espada, hacha
-    std::int32_t blunt_hit = -1;   // lanza, maza, herramienta
-    std::int32_t shot = -1;        // arco o ballesta que dispara
-    std::int32_t ranged_hit = -1;  // flecha o virote que acierta
-    std::int32_t siege_hit = -1;   // ariete o trabuquete
+    std::int32_t melee_hit = -1;   // sword, axe
+    std::int32_t blunt_hit = -1;   // spear, mace, tool
+    std::int32_t shot = -1;        // bow or crossbow shooting
+    std::int32_t ranged_hit = -1;  // arrow or bolt hitting
+    std::int32_t siege_hit = -1;   // ram or trebuchet
     std::int32_t death = -1;
     std::int32_t collapse = -1;    // a building falls
     std::int32_t fire = -1;
-    std::int32_t chop = -1;        // talar
-    std::int32_t mine = -1;        // picar piedra o mineral
-    std::int32_t build = -1;       // obra
+    std::int32_t chop = -1;        // chopping
+    std::int32_t mine = -1;        // quarrying stone or ore
+    std::int32_t build = -1;       // construction
     std::int32_t alarm = -1;       // they attack you, something is burning
-    std::int32_t ready = -1;       // unidad lista
-    std::int32_t built = -1;       // edificio terminado
-    std::int32_t order = -1;       // orden dada
+    std::int32_t ready = -1;       // unit ready
+    std::int32_t built = -1;       // building finished
+    std::int32_t order = -1;       // order given
 };
 
 // Ambience (F2): loops that play according to what is in view. Recipes with loop_ms (-1 = none).
@@ -50,10 +50,10 @@ enum class AmbientSlot : std::uint8_t { Wind, Water, Birds, Night };
 inline constexpr std::size_t kAmbientCount = 4;
 
 struct AmbientSounds {
-    std::int32_t wind = -1;   // siempre
+    std::int32_t wind = -1;   // always
     std::int32_t water = -1;  // with water in view
     std::int32_t birds = -1;  // with forest in view, by day
-    std::int32_t night = -1;  // de noche (grillos)
+    std::int32_t night = -1;  // at night (crickets)
     std::int32_t wind_percent = 0;
     std::int32_t water_percent = 0;
     std::int32_t birds_percent = 0;

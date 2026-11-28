@@ -144,13 +144,13 @@ struct AiView {
     std::array<std::int32_t, kResourceCount> gatherers{};
     std::vector<entt::entity> army;
     std::vector<entt::entity> idle_army;
-    std::optional<entt::entity> barracks;      // cuartel propio (terminado o no)
+    std::optional<entt::entity> barracks;      // own barracks (finished or not)
     bool barracks_complete = false;
     std::int32_t barracks_queue = 0;
     bool house_in_progress = false;
     bool farm_in_progress = false;
-    std::vector<std::pair<entt::entity, std::int32_t>> unfinished;  // edificio en obra, constructores
-    std::vector<std::pair<Footprint, std::uint8_t>> dropoffs;       // huella, recursos que acepta
+    std::vector<std::pair<entt::entity, std::int32_t>> unfinished;  // building under construction, builders
+    std::vector<std::pair<Footprint, std::uint8_t>> dropoffs;       // footprint, resources it accepts
     std::uint8_t dropoff_building = 0;         // one bit per resource: a store of that type is under construction
     std::vector<TileCoord> threats;            // enemies near the base
     std::vector<TileCoord> enemy_buildings;
@@ -163,11 +163,11 @@ struct AiView {
     std::vector<std::int32_t> own_type_count;  // own buildings by type (also under construction)
     // Own buildings that produce (finished and in use) with their queue.
     std::vector<std::pair<entt::entity, std::int32_t>> trainers;
-    std::vector<entt::entity> own_fires;  // edificios propios en llamas
+    std::vector<entt::entity> own_fires;  // own buildings on fire
     std::vector<std::pair<Footprint, entt::entity>> supply_sources;  // own buildings that resupply (in use)
     std::vector<TileCoord> camps;          // own camps (also under construction)
-    std::optional<entt::entity> camp;      // el primer campamento propio terminado
-    std::vector<CarrierView> carriers;     // bagaje propio
+    std::optional<entt::entity> camp;      // the first own camp finished
+    std::vector<CarrierView> carriers;     // own baggage
     // Estimate of the enemy army under fog: what was seen and what is remembered, by type, in
     // thousandths of a unit. Without fog it is not used (everything is in sight).
     bool use_estimate = false;
@@ -270,7 +270,7 @@ bool perceive(Decision& d) {
     const AiParams& params = d.params;
     const PlayerId me = d.me();
 
-    // Edificios.
+    // Buildings.
     const auto buildings = registry.view<const Building, const Footprint, const Owner>();
     std::optional<TileCoord> first_building;
     for (const entt::entity e : buildings) {
@@ -344,7 +344,7 @@ bool perceive(Decision& d) {
         }
     }
 
-    // Unidades.
+    // Units.
     const auto units = registry.view<const Unit, const Position, const Owner>();
     std::optional<TileCoord> first_unit;
     for (const entt::entity e : units) {
@@ -580,7 +580,7 @@ void dropoffs(Decision& d) {
     }
 }
 
-// Obras sin constructores suficientes.
+// Construction without enough builders.
 void builders(Decision& d) {
     AiView& v = d.v;
     for (const auto& [b, n] : v.unfinished) {
@@ -799,7 +799,7 @@ void army_counter(Decision& d) {
             reachable = reachable && (d.budget[r] >= types[*best].cost[r] || v.gatherers[r] > 0);
         }
         if (reachable) {
-            return;  // ahorra
+            return;  // saves
         }
     }
     if (!pick) {
@@ -841,7 +841,7 @@ void extinguish(Decision& d) {
             const Extinguisher* x = d.registry.try_get<Extinguisher>(w);
             already += x != nullptr && x->building == fire ? 1 : 0;
         }
-        std::vector<std::pair<std::int32_t, entt::entity>> candidates;  // distancia, aldeano
+        std::vector<std::pair<std::int32_t, entt::entity>> candidates;  // distance, villager
         for (const entt::entity w : v.workers) {
             const TileCoord t = tile_of(d.registry.get<Position>(w));
             if (!d.registry.all_of<Extinguisher>(w) && d.registry.get<Worker>(w).task != WorkerTask::Build &&
@@ -937,7 +937,7 @@ void resupply(Decision& d) {
     }
     const std::int32_t reach = d.supply.resupply_radius_tiles;
     std::vector<entt::entity> busy;
-    std::vector<std::pair<TileCoord, std::vector<std::uint32_t>>> going;  // destino, unidades
+    std::vector<std::pair<TileCoord, std::vector<std::uint32_t>>> going;  // destination, units
     std::vector<std::uint32_t> halt;  // already within reach: no need to get to the door
     for (const UnitSeen& s : v.soldiers) {
         if (s.supply_percent >= kPercent || s.target != entt::null) {
@@ -1121,7 +1121,7 @@ void logistics(Decision& d) {
         ++v.town_center_queue;
     }
 
-    // Campamento (opcional).
+    // Camp (optional).
     const auto target = attack_target(d);
     if (d.params.camp && d.profile.camp_distance_tiles > 0 && target) {
         std::int32_t nearest_source = std::numeric_limits<std::int32_t>::max();
@@ -1174,7 +1174,7 @@ void logistics(Decision& d) {
         return best;
     };
     const auto field = field_center(d);
-    std::vector<std::pair<entt::entity, std::vector<std::uint32_t>>> loads;  // edificio, bagaje
+    std::vector<std::pair<entt::entity, std::vector<std::uint32_t>>> loads;  // building, baggage
     std::vector<std::uint32_t> to_camp;
     std::vector<std::uint32_t> follow;
     std::vector<std::uint32_t> home;
@@ -1259,7 +1259,7 @@ void patrol(Decision& d) {
         const MoveGoal* g = d.registry.try_get<MoveGoal>(s);
         TileCoord& target = d.ai.scout_targets[i];
         if (target.x >= 0 && g != nullptr && !g->arrived) {
-            continue;  // de camino
+            continue;  // on the way
         }
         std::optional<TileCoord> best;
         std::int32_t best_d = std::numeric_limits<std::int32_t>::max();
@@ -1489,7 +1489,7 @@ void attack_strength(Decision& d) {
 void focus_fire(Decision& d) {
     const AiView& v = d.v;
     const auto& types = d.catalog().units;
-    std::vector<std::pair<entt::entity, std::vector<std::uint32_t>>> orders;  // blanco, atacantes
+    std::vector<std::pair<entt::entity, std::vector<std::uint32_t>>> orders;  // target, attackers
     for (const UnitSeen& s : v.soldiers) {
         if (s.target == entt::null && !s.attack_move) {
             continue;
@@ -2081,7 +2081,7 @@ void AiSystem::think(const entt::registry& registry, const EconomySystem& econom
         d.vision = vision;
         d.market = market;
         if (!perceive(d)) {
-            continue;  // derrotado
+            continue;  // defeated
         }
         if (vision != nullptr && vision->enabled()) {
             // Memory of the enemy army: what is seen now or, if more, what was seen

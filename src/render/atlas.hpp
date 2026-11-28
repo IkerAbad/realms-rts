@@ -45,10 +45,10 @@ struct SpritePair {
 struct Atlas {
     std::int32_t width = 0;
     std::int32_t height = 0;
-    std::vector<std::uint8_t> rgba;  // width * height * 4, fila a fila
+    std::vector<std::uint8_t> rgba;  // width * height * 4, row by row
 
     AtlasRegion tile_diamond;   // diamond of a tile, with a slightly dark edge
-    AtlasRegion marker_disc;    // disco relleno
+    AtlasRegion marker_disc;    // filled disc
     AtlasRegion marker_ring;    // selection ring
     AtlasRegion solid;          // white block for coloured rectangles
 
@@ -57,7 +57,7 @@ struct Atlas {
     std::vector<std::array<SpritePair, kPoseCount>> units;  // by UnitTypeId and pose
     std::vector<SpritePair> buildings;                       // by BuildingTypeId
     std::vector<std::vector<Sprite>> nodes;                  // by NodeTypeId: variants
-    std::vector<Sprite> flames;                              // fotogramas
+    std::vector<Sprite> flames;                              // frames
     Sprite smoke;
     Sprite ground_ring;
     Rgba smoke_color{};

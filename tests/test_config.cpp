@@ -1098,7 +1098,7 @@ TEST_CASE("Edificios: los requisitos nombran otros edificios y no forman ciclos"
     text.replace(second, std::string("requires = []").size(), "requires = [\"fuerte\"]");
     const auto cycle = parse_building_catalog(text, u);
     REQUIRE_FALSE(cycle.has_value());
-    CHECK(cycle.error().find("ciclo") != std::string::npos);
+    CHECK(cycle.error().find("cycle") != std::string::npos);
     CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "requires = []", "requires = [\"tower\"]"), u).has_value());
 }
 

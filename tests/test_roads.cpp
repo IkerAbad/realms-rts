@@ -71,7 +71,7 @@ TEST_CASE("Caminos: se anda por encima y van más deprisa; en obra, no") {
 
 TEST_CASE("Caminos: la carreta, que se atasca fuera de llano, es la que más gana") {
     RoadSetup s;
-    s.params.movement.speed_percent_by_terrain = {100, 60, 100};  // todo el mapa es «bosque»
+    s.params.movement.speed_percent_by_terrain = {100, 60, 100};  // todo el mapa es "bosque"
     s.params.unit_types[kSoldier].rough_speed_percent = 50;       // el soldado hace de carreta
     const int cart_off = travel(s, kSoldier, false);
     const int cart_on = travel(s, kSoldier, true);

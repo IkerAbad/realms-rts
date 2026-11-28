@@ -52,15 +52,15 @@ struct DiseaseParams {
     std::int32_t care_radius_tiles = 0;
     std::int32_t care_exposure_percent = 100;
     std::int32_t illness_ticks = 1;
-    std::int32_t sick_hp_interval_ticks = 0;  // 0: no quita vida
+    std::int32_t sick_hp_interval_ticks = 0;  // 0: takes no health
     std::int32_t ward_recovery_percent = 100;
 };
 
 struct DiseaseTickStats {
     std::int32_t exposed = 0;    // troops in a crowded camp this tick
-    std::int32_t sick = 0;       // enfermas ahora
-    std::int32_t fell_sick = 0;  // han enfermado este tick
-    std::int32_t recovered = 0;  // han sanado este tick
+    std::int32_t sick = 0;       // sick now
+    std::int32_t fell_sick = 0;  // fell sick this tick
+    std::int32_t recovered = 0;  // healed this tick
     std::int32_t died = 0;       // dead of disease this tick
 };
 
@@ -90,7 +90,7 @@ private:
     std::int32_t cells_y_ = 1;
     std::int32_t players_ = 1;
     std::vector<std::int32_t> crowd_;  // stopped troops per cell and player
-    std::vector<std::int32_t> sick_;   // de ellas, enfermas
+    std::vector<std::int32_t> sick_;   // of them, sick
     std::vector<entt::entity> dead_;
     DiseaseTickStats stats_;
 };

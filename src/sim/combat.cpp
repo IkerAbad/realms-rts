@@ -50,13 +50,13 @@ std::int32_t CombatSystem::attack_percent(const entt::registry& registry, entt::
                                           bool aura) const noexcept {
     std::int32_t percent = attack_percent(c, aura);
     if (const Fatigue* f = registry.try_get<Fatigue>(e)) {
-        percent = static_cast<std::int32_t>(std::int64_t{percent} * f->attack_percent / kPercent);  // cansancio
+        percent = static_cast<std::int32_t>(std::int64_t{percent} * f->attack_percent / kPercent);  // tiredness
     }
     if (const Formation* fm = registry.try_get<Formation>(e); fm != nullptr && fm->active) {
         percent = static_cast<std::int32_t>(std::int64_t{percent} * fm->attack_percent / kPercent);  // formation
     }
     if (const Sickness* sk = registry.try_get<Sickness>(e); sk != nullptr && sk->sick()) {
-        percent = static_cast<std::int32_t>(std::int64_t{percent} * params_.sick_attack_percent / kPercent);  // enferma
+        percent = static_cast<std::int32_t>(std::int64_t{percent} * params_.sick_attack_percent / kPercent);  // sick
     }
     const Supply* s = registry.try_get<Supply>(e);
     if (s == nullptr || units_[registry.get<Unit>(e).type].supply.rations <= 0 || !s->hungry()) {
@@ -127,7 +127,7 @@ void CombatSystem::apply(entt::registry& registry, MovementSystem& movement, con
             const bool is_unit = registry.all_of<Unit>(target);
             for (const entt::entity e : units) {
                 if (is_unit && units_[registry.get<Unit>(e).type].combat.buildings_only) {
-                    continue;  // un ariete no ataca a unidades
+                    continue;  // a ram does not attack units
                 }
                 if (Combatant* c = registry.try_get<Combatant>(e)) {
                     c->target = target;
@@ -559,7 +559,7 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
                 idle = false;
             }
             if (registry.all_of<Extinguisher>(e)) {
-                idle = false;  // apagando un fuego: no sale a buscar pelea
+                idle = false;  // putting out a fire: it does not go looking for a fight
             }
             if (idle) {
                 entt::entity t = st.buildings_only ? entt::entity{entt::null} : acquire(registry, i, sight);
@@ -849,7 +849,7 @@ void CombatSystem::apply_hits(entt::registry& registry, MovementSystem& movement
     for (std::size_t i = 0; i < dead.size(); ++i) {
         const entt::entity e = dead[i];
         if (registry.all_of<Building>(e)) {
-            economy.remove_building(registry, movement, e, true);  // derribado: escombros
+            economy.remove_building(registry, movement, e, true);  // brought down: rubble
         } else {
             const Position& p = registry.get<Position>(e);
             const Combatant* c = registry.try_get<Combatant>(e);

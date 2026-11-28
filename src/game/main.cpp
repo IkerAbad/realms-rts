@@ -18,9 +18,9 @@
 
 namespace {
 
-// Registro en consola y en realms.log junto al ejecutable (en Windows, al abrirlo con
-// doble clic, la consola se cierra con el programa y su mensaje se pierde). Guarda el
-// último error para mostrarlo en una ventana si el arranque falla.
+// Log to the console and to realms.log next to the executable (on Windows, when opened with a
+// double click, the console closes with the program and its message is lost). Keeps the
+// last error to show it in a window if start-up fails.
 std::string g_last_error;
 
 void setup_logging() {
@@ -30,7 +30,7 @@ void setup_logging() {
         const auto path = std::filesystem::path(realms::platform::executable_dir()) / "realms.log";
         sinks.push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>(path.string(), true));
     } catch (const spdlog::spdlog_ex&) {
-        // Sin permiso de escritura junto al ejecutable: solo consola.
+        // No write permission next to the executable: console only.
     }
     sinks.push_back(std::make_shared<spdlog::sinks::callback_sink_mt>([](const spdlog::details::log_msg& msg) {
         if (msg.level >= spdlog::level::err) {
@@ -42,10 +42,10 @@ void setup_logging() {
     spdlog::set_default_logger(logger);
 }
 
-// Error de arranque con ventana: un cuadro de diálogo que no se cierra solo.
+// Start-up error with a window: a dialog box that does not close by itself.
 void show_error(const std::string& message) {
-    const std::string text = message + "\n\nDetalles en realms.log, junto a realms.exe.";
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "realms: no se pudo arrancar", text.c_str(), nullptr);
+    const std::string text = message + "\n\nDetails in realms.log, next to realms.exe.";
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "realms: could not start", text.c_str(), nullptr);
 }
 
 int run(int argc, char** argv, bool& windowed) {
@@ -54,15 +54,15 @@ int run(int argc, char** argv, bool& windowed) {
         return 2;
     }
     windowed = !options->headless && options->verify_replay.empty();
-    // Informes de errores (G3): una caída deja repetición y registro.
+    // Error reports (G3): a crash leaves a replay and a log.
     const std::filesystem::path exe_dir = realms::platform::executable_dir();
     realms::game::install_crash_handlers(
         options->report_dir.empty() ? exe_dir / realms::game::kReportDir : options->report_dir, exe_dir / "realms.log",
         [](std::string_view reason) {
-            spdlog::error("Fallo: {}. Se escribe un informe.", reason);
+            spdlog::error("Failure: {}. A report is written.", reason);
             spdlog::default_logger()->flush();
         });
-    // Las repeticiones llevan sus propios datos: no se lee data/.
+    // Replays carry their own data: data/ is not read.
     if (!options->verify_replay.empty()) {
         return realms::game::run_verify_replay(options->verify_replay);
     }
@@ -74,7 +74,7 @@ int run(int argc, char** argv, bool& windowed) {
     }
     const auto data = realms::game::load_game_data(options->data_dir);
     if (!data) {
-        spdlog::error("Datos: {}", data.error());
+        spdlog::error("Data: {}", data.error());
         return 1;
     }
     if (options->headless && (options->host_port || !options->join_host.empty())) {
@@ -86,8 +86,8 @@ int run(int argc, char** argv, bool& windowed) {
     if (options->headless) {
         return realms::game::run_headless(*data, options->headless_ticks, options->record, options->crash_at);
     }
-    // Sin límite de fotogramas (lo normal al abrirlo), el menú; con él (pruebas de humo),
-    // directamente una partida.
+    // With no frame limit (the normal case when opened), the menu; with one (smoke tests),
+    // straight into a match.
     if (options->max_frames == 0) {
         return realms::game::run_interactive(*data, options->data_dir);
     }
@@ -96,8 +96,8 @@ int run(int argc, char** argv, bool& windowed) {
 
 }  // namespace
 
-// SDL3 no redefine main salvo que se incluya SDL_main.h, que aquí no hace falta:
-// el ejecutable es de consola en Windows y la ventana la crea SDL_CreateWindow.
+// SDL3 does not redefine main unless SDL_main.h is included, which is not needed here:
+// the executable is a console one on Windows and the window is created by SDL_CreateWindow.
 int main(int argc, char** argv) {
     setup_logging();
     bool windowed = true;
@@ -105,11 +105,11 @@ int main(int argc, char** argv) {
     try {
         code = run(argc, argv, windowed);
     } catch (const std::exception& e) {
-        spdlog::error("Excepción no controlada: {}", e.what());
+        spdlog::error("Unhandled exception: {}", e.what());
         code = 3;
     }
     if (code != 0 && windowed) {
-        show_error(g_last_error.empty() ? std::string("Error desconocido (código ") + std::to_string(code) + ")"
+        show_error(g_last_error.empty() ? std::string("Unknown error (code") + std::to_string(code) + ")"
                                         : g_last_error);
     }
     return code;

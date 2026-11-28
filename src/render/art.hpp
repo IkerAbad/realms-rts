@@ -38,7 +38,7 @@ struct UnitArt {
     Rgb garment{};  // clothes that are not the player's: hose, hood, apron
     Rgb metal{};
     Rgb wood{};
-    Rgb beast{};    // caballo, mula, buey
+    Rgb beast{};    // horse, mule, ox
 };
 
 enum class BuildingShape : std::uint8_t { Block, Field, Road, Wall, Tower, Tents, Stalls, Mill };
@@ -53,7 +53,7 @@ struct BuildingArt {
     Surface roof_surface = Surface::Thatch;
     Rgb wall{};
     Rgb roof_color{};
-    Rgb trim{};  // vigas, postes, marcos
+    Rgb trim{};  // beams, posts, frames
     std::int32_t wall_px = 0;
     std::int32_t roof_px = 0;
     std::int32_t inset_percent = 100;  // side of the block relative to the footprint
@@ -71,7 +71,7 @@ struct NodeArt {
     std::int32_t size_tiles = 1;  // de resources.toml
     NodeShape shape = NodeShape::Tree;
     Rgb main{};
-    Rgb accent{};  // bayas, vetas, tablones
+    Rgb accent{};  // berries, veins, planks
     std::int32_t height_px = 0;
     std::int32_t variants = 1;
 };

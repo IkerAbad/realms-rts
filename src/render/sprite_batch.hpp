@@ -19,7 +19,7 @@ struct SpriteInstance {
     float y;
     float w;
     float h;
-    std::uint16_t u0;  // UV normalizadas a 16 bits
+    std::uint16_t u0;  // UV normalised to 16 bits
     std::uint16_t v0;
     std::uint16_t u1;
     std::uint16_t v1;

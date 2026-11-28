@@ -56,7 +56,7 @@ public:
     // Camera keys (F5): left, right, up and down, and four other
     // alternatives, as key codes (scancode_from_name).
     void set_scroll_keys(const std::array<std::int32_t, 8>& codes) noexcept { scroll_codes_ = codes; }
-    // Pantalla (F5).
+    // Screen (F5).
     void set_size(std::int32_t width, std::int32_t height) noexcept;
     void set_fullscreen(bool fullscreen) noexcept;
     [[nodiscard]] bool shift_held() const noexcept;

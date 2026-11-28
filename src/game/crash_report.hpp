@@ -1,16 +1,16 @@
 #pragma once
 
-// Informe de errores (G3). Ante una caída (señal de violación de memoria, abort, una
-// excepción que nadie captura) o una desincronización, se escribe una carpeta
-// informes/informe-<fecha>/ junto al ejecutable con:
+// Error report (G3). On a crash (memory violation signal, abort, an
+// exception nobody catches) or a desynchronisation, a folder
+// reports/report-<date>/ is written next to the executable with:
 //
-//   partida.rep  la repetición hasta ese momento (se reproduce con --replay o
-//                   --verify-replay: el fallo se puede repetir en otra máquina)
-//   realms.log         el registro
-//   informe.txt     qué pasó, en qué tick y con qué versión
+//   match.rep  the replay up to that moment (it plays with --replay or
+//                   --verify-replay: the failure can be repeated on another machine)
+//   realms.log         the log
+//   report.txt     what happened, at which tick and with which version
 //
-// Ante una señal no todo es seguro de hacer; es un último intento, y después el
-// programa termina como lo habría hecho.
+// On a signal not everything is safe to do; it is a last attempt, and afterwards the
+// program ends as it would have done.
 
 #include <filesystem>
 #include <optional>
@@ -25,9 +25,9 @@ namespace realms::game {
 
 class ReplayRecorder;
 
-inline constexpr std::string_view kReportDir = "informes";
+inline constexpr std::string_view kReportDir = "reports";
 
-// La partida en curso, para el informe: mientras vive, un informe incluye su repetición.
+// The match in progress, for the report: while it lives, a report includes its replay.
 class CrashGuard {
 public:
     CrashGuard(const ReplayRecorder& recorder, const sim::World& world) noexcept;
@@ -38,15 +38,15 @@ public:
     CrashGuard& operator=(CrashGuard&&) = delete;
 };
 
-// Señales y std::terminate escriben el informe en report_root; log es el registro a
-// copiar. notify, si lo hay, anota el fallo en el registro y lo vacía a disco antes
-// de copiarlo (esta biblioteca no usa spdlog). Se llama una vez al arrancar.
+// Signals and std::terminate write the report in report_root; log is the log to
+// copy. notify, if any, notes the failure in the log and flushes it to disk before
+// copying it (this library does not use spdlog). It is called once at start-up.
 using CrashNotify = void (*)(std::string_view reason);
 void install_crash_handlers(const std::filesystem::path& report_root, const std::filesystem::path& log,
                             CrashNotify notify = nullptr);
 
-// Escribe el informe ahora (también para fallos que no tumban el programa, como una
-// desincronización). Devuelve la carpeta, o nada si no se pudo.
+// Writes the report now (also for failures that do not bring the program down, such as a
+// desynchronisation). Returns the folder, or nothing if it could not.
 std::optional<std::filesystem::path> write_crash_report(std::string_view reason);
 
 }  // namespace realms::game

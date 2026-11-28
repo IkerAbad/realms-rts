@@ -950,7 +950,7 @@ TEST_CASE("IA: en campaña marcha en columna; ante el enemigo, línea de tirador
     const auto archer = world.spawn_unit(kAi, kArcher, {60, 62});
     const auto pike = world.spawn_unit(kAi, kSoldier, {61, 62});
     const auto at_home = world.spawn_unit(kAi, kSoldier, {148, 148});
-    world.spawn_unit(kRival, kArcher, {60, 66});  // «caballería» enemiga a 4 casillas
+    world.spawn_unit(kRival, kArcher, {60, 66});  // "caballería" enemiga a 4 casillas
     world.step();
     AiSystem ai(tactics_params(), realms::sim::SupplyParams{}, {{kAi, 1}});
     std::vector<Command> out;

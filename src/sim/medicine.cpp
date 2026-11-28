@@ -231,7 +231,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
         scratch_.push_back(e);
     }
     // Admissions and fallen posts; the admitted, grouped by post to heal them.
-    std::vector<std::pair<entt::entity, entt::entity>> in_care;  // puesto, paciente
+    std::vector<std::pair<entt::entity, entt::entity>> in_care;  // post, patient
     for (const entt::entity e : scratch_) {
         Patient& p = registry.get<Patient>(e);
         const PlayerId player = registry.get<Owner>(e).player;
@@ -355,14 +355,14 @@ void MedicineSystem::natural_healing(entt::registry& registry, Tick tick) const 
         }
         Health& hp = view.get<Health>(e);
         if (hp.hp >= hp.max_hp || std::int64_t{hp.hp} * kPercent < std::int64_t{hp.max_hp} * params_.light_wound_percent) {
-            continue;  // sano, o herida que no sana sola
+            continue;  // healthy, or a wound that does not heal on its own
         }
         if (const Hurt* h = registry.try_get<Hurt>(e); h != nullptr && tick - h->tick < static_cast<Tick>(params_.calm_ticks)) {
             continue;  // still in combat
         }
         if (const Supply* s = registry.try_get<Supply>(e);
             s != nullptr && units_[view.get<const Unit>(e).type].supply.rations > 0 && s->hungry()) {
-            continue;  // sin comer no sana
+            continue;  // without eating it does not heal
         }
         ++hp.hp;
     }
