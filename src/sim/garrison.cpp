@@ -159,11 +159,11 @@ void GarrisonSystem::update(entt::registry& registry, MovementSystem& movement, 
         const MoveGoal* goal = registry.try_get<MoveGoal>(e);
         const bool stopped = goal == nullptr || goal->order_id != g.move_order || goal->arrived;
         if (near && !stopped) {
-            continue;  // llegando, o esperando plaza a la puerta
+            continue;  // arriving, or waiting for room at the door
         }
         if (stopped && !near) {
             if (++g.approaches >= 2) {
-                registry.remove<Garrisoned>(e);  // no llega: desiste
+                registry.remove<Garrisoned>(e);  // cannot reach it: gives up
                 continue;
             }
             g.move_order = next_order_id++;

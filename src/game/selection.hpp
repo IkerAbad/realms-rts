@@ -1,8 +1,8 @@
 #pragma once
 
-// Selección de entidades con el ratón. Es estado local del jugador, no de la
-// simulación: en lockstep (M8) lo que viaja por la red son órdenes con los ids
-// seleccionados, nunca la selección en sí.
+// Selection of entities with the mouse. It is the player's local state, not the
+// simulation's: in lockstep (M8) what travels over the network are orders with the selected
+// ids, never the selection itself.
 
 #include <cstdint>
 #include <span>
@@ -13,7 +13,7 @@
 
 namespace realms::game {
 
-// Entidad ya proyectada a pantalla en el fotograma actual.
+// Entity already projected to the screen in the current frame.
 struct ScreenEntity {
     std::uint32_t id = 0;
     render::Vec2 pos;
@@ -36,24 +36,24 @@ public:
     void begin_drag(render::Vec2 at) noexcept;
     void update_drag(render::Vec2 at) noexcept;
 
-    // Cierra el arrastre. Si apenas se movió cuenta como clic: selecciona la entidad
-    // más cercana dentro de click_radius_px. Con additive (Mayús) se suma a la
-    // selección actual; si no, la reemplaza.
+    // Ends the drag. If it barely moved it counts as a click: it selects the nearest
+    // entity within click_radius_px. With additive (Shift) it is added to the
+    // current selection; otherwise, it replaces it.
     void end_drag(render::Vec2 at, bool additive, std::span<const ScreenEntity> entities);
 
     void clear() noexcept { selected_.clear(); }
-    // Reemplaza la selección (grupos de control, doble clic). Ordena y quita repetidos.
+    // Replaces the selection (control groups, double click). Sorts and removes duplicates.
     void set(std::vector<std::uint32_t> ids);
 
-    // Quita de la selección lo que ya no está en pantalla como propio (unidades muertas).
+    // Removes from the selection whatever is no longer on screen as one's own (dead units).
     void retain(std::span<const ScreenEntity> alive);
 
     [[nodiscard]] bool dragging() const noexcept { return dragging_; }
-    // Rectángulo del arrastre en curso, solo si ya superó el umbral de clic.
+    // Rectangle of the drag in progress, only if it has already passed the click threshold.
     [[nodiscard]] bool has_visible_rect() const noexcept;
     [[nodiscard]] ScreenRect drag_rect() const noexcept { return ScreenRect::from_corners(start_, current_); }
 
-    // Ids seleccionados, ordenados y sin repetir.
+    // Selected ids, sorted and without duplicates.
     [[nodiscard]] const std::vector<std::uint32_t>& selected() const noexcept { return selected_; }
     [[nodiscard]] bool is_selected(std::uint32_t id) const noexcept;
 

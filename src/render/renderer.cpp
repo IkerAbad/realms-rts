@@ -25,7 +25,7 @@ namespace {
 constexpr std::uint32_t kInitialInstanceCapacity = 16'384;
 constexpr float kColorByteMax = 255.0f;
 
-// Uniforms del vertex shader (cbuffer ViewUniforms): float2 + relleno a 16 bytes.
+// Vertex shader uniforms (cbuffer ViewUniforms): float2 + padding to 16 bytes.
 struct ViewUniforms {
     float screen_w;
     float screen_h;
@@ -105,7 +105,7 @@ std::expected<std::unique_ptr<Renderer>, std::string> Renderer::create(const Ren
         if (auto ok = renderer->init_gpu_resources(desc.vsync); !ok) {
             const std::string error = std::format("{} ({})", ok.error(), name);
             first_error = first_error.empty() ? error : first_error;
-            spdlog::warn("Render con {} no disponible: {}", name, error);
+            spdlog::warn("Rendering with {} not available: {}", name, error);
             if (driver != nullptr || name == "vulkan") {
                 break;  // it was already Vulkan: there is nothing more to try
             }

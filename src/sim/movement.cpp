@@ -89,10 +89,10 @@ Fixed MovementSystem::effective_speed(const entt::registry& registry, entt::enti
                                       FVec2 pos) const noexcept {
     std::int64_t percent = terrain_speed_percent(pos);
     if (percent < kPercent) {
-        percent = percent * unit.rough_speed_percent / kPercent;  // fuera de llano
+        percent = percent * unit.rough_speed_percent / kPercent;  // off flat ground
     }
     if (const Fatigue* f = registry.try_get<Fatigue>(e)) {
-        percent = percent * f->speed_percent / kPercent;  // cansancio y paso
+        percent = percent * f->speed_percent / kPercent;  // tiredness and pace
     }
     if (const Formation* fm = registry.try_get<Formation>(e); fm != nullptr && fm->active) {
         percent = percent * fm->speed_percent / kPercent;  // formation
@@ -101,7 +101,7 @@ Fixed MovementSystem::effective_speed(const entt::registry& registry, entt::enti
         percent = percent * march_percent_ / kPercent;  // season: rain, mud, snow
     }
     if (const Sickness* sk = registry.try_get<Sickness>(e); sk != nullptr && sk->sick()) {
-        percent = percent * params_.sick_speed_percent / kPercent;  // enferma
+        percent = percent * params_.sick_speed_percent / kPercent;  // sick
     }
     if (percent == kPercent) {
         return unit.speed;
@@ -285,7 +285,7 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
     struct GroupShape {
         TileCoord goal;
         FVec2 centroid;
-        Fixed scale_num;  // escala = scale_num / scale_den (<= 1)
+        Fixed scale_num;  // scale = scale_num / scale_den (<= 1)
         Fixed scale_den;
         std::int32_t size = 0;
     };
@@ -417,7 +417,7 @@ void MovementSystem::run_planner(entt::registry& registry) {
         }
         PathFollow& follow = registry.get<PathFollow>(e);
         if (!follow.waiting) {
-            continue;  // entrada duplicada ya atendida
+            continue;  // duplicate entry already handled
         }
         MoveGoal& goal = registry.get<MoveGoal>(e);
         const Position& p = registry.get<Position>(e);

@@ -20,7 +20,7 @@ namespace realms::render {
 struct Marker {
     Vec2 screen_pos;  // centre (without art) or feet (with art), screen pixels
     bool selected = false;
-    Rgba color{};     // color propio (tipo de unidad); seleccionado usa marker_selected_color
+    Rgba color{};     // own colour (unit type); selected uses marker_selected_color
     Rgba owner{};     // thin ring in the player's colour (with art: their cloth); alpha 0 = nothing
     Rgba badge{};     // small dot above (e.g. what a villager carries); alpha 0 = nothing
     std::int32_t health_permille = -1;  // health bar above; -1 = no bar
@@ -28,8 +28,8 @@ struct Marker {
     // Art (F1): unit type whose figure is drawn (-1: flat disc), pose and facing.
     std::int32_t unit_type = -1;
     Pose pose = Pose::Idle;
-    bool mirror = false;               // mira a la izquierda
-    Rgba tint{255, 255, 255, 255};     // multiplica la figura (penumbra, recuerdo)
+    bool mirror = false;               // faces left
+    Rgba tint{255, 255, 255, 255};     // multiplies the figure (half-light, memory)
 };
 
 // Static object on the ground (building or resource node): a diamond the size of its
@@ -38,7 +38,7 @@ struct SceneObject {
     sim::TileCoord origin;
     std::int32_t size = 1;
     Rgba base{};                      // diamond of the whole footprint; alpha 0 = none
-    Rgba body{};                      // rombo interior
+    Rgba body{};                      // inner diamond
     std::int32_t body_percent = 100;  // side of the inner diamond relative to the footprint
     bool highlighted = false;         // selected: covered with hover_tile_color
     std::int32_t health_permille = -1;  // health bar over the centre; -1 = no bar
@@ -47,11 +47,11 @@ struct SceneObject {
     enum class Art : std::uint8_t { None, Building, Node };
     Art art = Art::None;
     std::int32_t art_type = -1;
-    std::int32_t variant = 0;               // recursos: variante del dibujo
+    std::int32_t variant = 0;               // resources: variant of the drawing
     Rgba team{};                            // owner's colour for banners and canvas
-    Rgba tint{255, 255, 255, 255};          // penumbra, recuerdo, ruina
+    Rgba tint{255, 255, 255, 255};          // half-light, memory, ruin
     std::int32_t build_permille = 1000;     // under construction: the lower part shows
-    std::int32_t fire_permille = 0;         // llamas y humo
+    std::int32_t fire_permille = 0;         // flames and smoke
 };
 
 // Tinted tile for debug overlays (sectors, flow field).

@@ -66,7 +66,7 @@ void ObjectiveSystem::update(const entt::registry& registry, const EconomySystem
         const Objective& o = objectives_[i];
         ObjectiveStatus& s = status_[i];
         if (s != ObjectiveStatus::Pending) {
-            continue;  // cumplido o fallado: es definitivo
+            continue;  // fulfilled or failed: it is final
         }
         switch (o.kind) {
             case ObjectiveKind::Destroy:

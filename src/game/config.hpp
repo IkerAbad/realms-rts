@@ -1,6 +1,6 @@
 #pragma once
 
-// Configuración de arranque, leída de data/. Ningún parámetro ajustable vive en el código.
+// Start-up configuration, read from data/. No tunable parameter lives in the code.
 
 #include <array>
 #include <cstdint>
@@ -27,14 +27,14 @@ struct TerrainInfo {
     std::string name;
     bool passable = false;
     std::array<std::uint8_t, 3> color{};  // RGB provisional
-    std::int32_t speed_percent = 100;        // B2: velocidad de marcha
-    std::int32_t arrow_cover_percent = 100;  // B2: daño de proyectiles que llega
-    bool charge = false;                     // B2: la caballería puede cargar
-    bool buildable = true;                   // se puede construir encima (no en un vado)
+    std::int32_t speed_percent = 100;        // B2: marching speed
+    std::int32_t arrow_cover_percent = 100;  // B2: projectile damage that gets through
+    bool charge = false;                     // B2: cavalry can charge
+    bool buildable = true;                   // can be built on (not on a ford)
 };
 
 struct TerrainCatalog {
-    // El índice en el vector es el TerrainId.
+    // The index in the vector is the TerrainId.
     std::vector<TerrainInfo> types;
 
     [[nodiscard]] std::optional<sim::TerrainId> find(std::string_view name) const;
@@ -44,24 +44,24 @@ struct TerrainCatalog {
 
 struct UnitInfo {
     std::string name;
-    std::string label;  // inicial que se dibuja sobre el marcador
+    std::string label;  // initial drawn on the marker
     sim::UnitType type;
     std::array<std::uint8_t, 3> color{};  // RGB provisional
 };
 
 struct UnitCatalog {
-    // El índice en el vector es el UnitTypeId.
+    // The index in the vector is the UnitTypeId.
     std::vector<UnitInfo> types;
-    // Clases de armadura ("classes" en units.toml); el índice es el ArmorClassId.
+    // Armour classes ("classes" in units.toml); the index is the ArmorClassId.
     std::vector<std::string> classes;
 
     [[nodiscard]] std::optional<sim::UnitTypeId> find(std::string_view name) const;
     [[nodiscard]] std::optional<sim::ArmorClassId> find_class(std::string_view name) const;
 };
 
-// --- Recursos ------------------------------------------------------------------
+// --- Resources ------------------------------------------------------------------
 
-// Nombre de cada recurso en los ficheros de datos (claves de coste, "resource = ...").
+// Name of each resource in the data files (cost keys, "resource = ...").
 [[nodiscard]] std::string_view resource_key(sim::Resource r) noexcept;
 [[nodiscard]] std::optional<sim::Resource> find_resource(std::string_view key) noexcept;
 
@@ -74,7 +74,7 @@ struct NodeInfo {
 };
 
 struct NodeCatalog {
-    std::vector<NodeInfo> types;  // el índice es el NodeTypeId
+    std::vector<NodeInfo> types;  // the index is the NodeTypeId
 
     [[nodiscard]] std::optional<sim::NodeTypeId> find(std::string_view name) const;
 };
@@ -87,16 +87,16 @@ struct BuildingInfo {
     std::array<std::uint8_t, 3> color{};
 };
 
-// Mejora de la herrería (C1).
+// Blacksmith upgrade (C1).
 struct UpgradeInfo {
     std::string name;
-    std::string label;  // nombre que se muestra
+    std::string label;  // name that is shown
     sim::UpgradeType type;
 };
 
 struct BuildingCatalog {
-    std::vector<BuildingInfo> types;  // el índice es el BuildingTypeId
-    std::vector<UpgradeInfo> upgrades;  // el índice es el UpgradeId (opcional en el fichero)
+    std::vector<BuildingInfo> types;  // the index is the BuildingTypeId
+    std::vector<UpgradeInfo> upgrades;  // the index is the UpgradeId (optional in the file)
 
     [[nodiscard]] std::optional<sim::BuildingTypeId> find(std::string_view name) const;
 };
@@ -105,11 +105,11 @@ struct BuildingCatalog {
 
 enum class ScenarioAction : std::uint8_t { Move, Gather, Build, Train };
 
-// Orden de un guion, al inicio de tick. first y count eligen unidades del jugador por
-// su orden de creación. Move: a target. Gather: al nodo del recurso más cercano a esas
-// unidades. Build: colocar building junto al primer edificio del jugador y
-// construirlo con ellas. Train: encolar count unidades de tipo unit en el primer
-// edificio del jugador de tipo building.
+// Order of a script, at the start of a tick. first and count choose the player's units by
+// their creation order. Move: to target. Gather: to the node of the resource nearest to those
+// units. Build: place building next to the player's first building and
+// build it with them. Train: queue count units of type unit in the player's first
+// building of type building.
 struct ScenarioOrder {
     sim::Tick tick = 0;
     ScenarioAction action = ScenarioAction::Move;
@@ -124,8 +124,8 @@ struct ScenarioOrder {
 
 struct Scenario {
     std::vector<ScenarioOrder> orders;
-    // construir: el sitio se busca en anillos a partir de gap casillas del edificio de
-    // referencia, hasta search_radius.
+    // build: the site is searched for in rings starting gap tiles from the reference
+    // building, up to search_radius.
     std::int32_t build_gap_tiles = 0;
     std::int32_t build_search_radius_tiles = 0;
 };
@@ -154,56 +154,56 @@ struct SelectionConfig {
     std::int32_t click_radius_px = 0;
 };
 
-// Repeticiones (M5).
+// Replays (M5).
 struct ReplayConfig {
-    std::int32_t checkpoint_interval_ticks = 0;  // hash de estado grabado cada tantos ticks
-    std::string directory;                       // grabación automática, junto al ejecutable
-    std::vector<std::int32_t> speeds;            // multiplicadores del reproductor
+    std::int32_t checkpoint_interval_ticks = 0;  // state hash recorded every so many ticks
+    std::string directory;                       // automatic recording, next to the executable
+    std::vector<std::int32_t> speeds;            // player speed multipliers
 };
 
-// Tipo de mapa (F3): lo que cambia respecto al de [map].
+// Map type (F3): what changes compared with [map].
 struct MapPreset {
     std::string name;
     std::int32_t rivers = 0;
     std::int32_t river_width_tiles = 0;
     std::int32_t fords = 0;
-    // Espejo: con dos jugadores, la mitad de uno se refleja por el centro sobre la del
-    // otro (los dos empiezan con lo mismo alrededor).
+    // Mirror: with two players, one's half is reflected through the centre onto the
+    // other's (both start with the same around them).
     bool mirror = false;
 };
 
-// Partidas en red (E1), sección [net].
+// Networked matches (E1), section [net].
 struct NetConfig {
     LockstepConfig lockstep;
-    std::int32_t poll_wait_ms = 0;  // espera máxima por vuelta mientras faltan órdenes
-    std::int32_t default_port = 0;  // puerto que proponen el menú y la sala
-    std::string default_address;    // dirección que propone el menú al unirse
+    std::int32_t poll_wait_ms = 0;  // maximum wait per round while orders are missing
+    std::int32_t default_port = 0;  // port the menu and the lobby suggest
+    std::string default_address;    // address the menu suggests when joining
     ProbeConfig probe;
 };
 
-// Ajustes de una partida elegidos en el menú. Viajan como un fichero de datos más
-// (config/partida.toml) para que la repetición y la partida guardada los lleven.
+// Settings of a match chosen in the menu. They travel as one more data file
+// (config/match.toml) so the replay and the saved game carry them.
 struct MatchSettings {
-    std::uint64_t seed = 0;     // mapa y preparación
-    std::string rival;          // perfil de IA de los jugadores que controla la IA
-    bool fog = true;            // niebla de guerra
-    // Partidas en red (E2): "human" o "ai" por puesto, del 0 en adelante. Vacío: los
-    // jugadores de engine.toml tal cual.
+    std::uint64_t seed = 0;     // map and setup
+    std::string rival;          // AI profile of the players the AI controls
+    bool fog = true;            // fog of war
+    // Networked matches (E2): "human" or "ai" per seat, from 0 onwards. Empty: the
+    // players of engine.toml as they are.
     std::vector<std::string> seats;
-    std::string map;  // tipo de mapa (F3, [[map.preset]]); vacío: el de engine.toml
-    std::string season;  // H2: estación ([[season.kind]]); vacía: la de engine.toml
+    std::string map;  // map type (F3, [[map.preset]]); empty: that of engine.toml
+    std::string season;  // H2: season ([[season.kind]]); empty: that of engine.toml
 };
 
-inline constexpr std::string_view kMatchSettingsFile = "config/partida.toml";
+inline constexpr std::string_view kMatchSettingsFile = "config/match.toml";
 
-// Texto TOML de unos ajustes.
+// TOML text of some settings.
 [[nodiscard]] std::string match_settings_toml(const MatchSettings& s);
 
-// data/config/engine.toml, sección [alerts] (avisos al jugador).
+// data/config/engine.toml, section [alerts] (alerts to the player).
 struct AlertParams {
-    std::int32_t cooldown_ticks = 0;  // el mismo aviso, en la misma zona, no se repite antes
-    std::int32_t zone_tiles = 1;      // tamaño de zona para la espera
-    std::int32_t show_ticks = 0;      // tiempo en pantalla
+    std::int32_t cooldown_ticks = 0;  // the same alert, in the same zone, is not repeated sooner
+    std::int32_t zone_tiles = 1;      // zone size for the wait
+    std::int32_t show_ticks = 0;      // time on screen
     std::int32_t max_shown = 1;
 };
 
@@ -217,29 +217,29 @@ struct EngineConfig {
     ReplayConfig replay;
     NetConfig net;
     AlertParams alerts;
-    std::vector<std::array<std::uint8_t, 3>> player_colors;  // por PlayerId
-    // Todos los puestos de [[player]], también los libres (E2): inicio y color.
+    std::vector<std::array<std::uint8_t, 3>> player_colors;  // by PlayerId
+    // All the seats of [[player]], also the open ones (E2): start and colour.
     std::vector<sim::TileCoord> seat_starts;
     std::vector<MapPreset> map_presets;  // F3
     std::vector<std::array<std::uint8_t, 3>> seat_colors;
-    std::vector<std::string> hero_names;                     // por índice de CombatParams
-    std::vector<std::string> ai_profile_names;               // por índice de AiParams::profiles
-    std::vector<std::string> season_names;                   // H2: por índice de SeasonParams::seasons
+    std::vector<std::string> hero_names;                     // by CombatParams index
+    std::vector<std::string> ai_profile_names;               // by AiParams::profiles index
+    std::vector<std::string> season_names;                   // H2: by SeasonParams::seasons index
 };
 
-// Los errores son textos legibles que nombran el fichero y la clave que falla.
+// Errors are readable texts that name the file and the key that fails.
 std::expected<TerrainCatalog, std::string> parse_terrain_catalog(std::string_view toml_text,
-                                                                 std::string_view source_name = "<memoria>");
+                                                                 std::string_view source_name = "<memory>");
 std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml_text,
-                                                           std::string_view source_name = "<memoria>");
+                                                           std::string_view source_name = "<memory>");
 std::expected<NodeCatalog, std::string> parse_node_catalog(std::string_view toml_text,
-                                                           std::string_view source_name = "<memoria>");
-// Los edificios nombran las unidades que producen.
+                                                           std::string_view source_name = "<memory>");
+// Buildings name the units they produce.
 std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_view toml_text,
                                                                    const UnitCatalog& units,
-                                                                   std::string_view source_name = "<memoria>");
+                                                                   std::string_view source_name = "<memory>");
 
-// Catálogos contra los que se resuelven los nombres de los ficheros de configuración.
+// Catalogues against which the names in the configuration files are resolved.
 struct Catalogs {
     const TerrainCatalog& terrain;
     const UnitCatalog& units;
@@ -249,16 +249,16 @@ struct Catalogs {
 
 std::expected<Scenario, std::string> parse_scenario(std::string_view toml_text,
                                                                       const Catalogs& catalogs,
-                                                                      std::string_view source_name = "<memoria>");
+                                                                      std::string_view source_name = "<memory>");
 
-// Las bandas del mapa nombran terrenos, la demo y la preparación nombran unidades,
-// edificios y nodos: se resuelven contra los catálogos, que además aportan
-// transitabilidad y tipos a la simulación.
+// The map bands name terrains, the demo and the setup name units,
+// buildings and nodes: they are resolved against the catalogues, which also provide
+// passability and types to the simulation.
 std::expected<EngineConfig, std::string> parse_engine_config(std::string_view toml_text, const Catalogs& catalogs,
-                                                             std::string_view source_name = "<memoria>");
+                                                             std::string_view source_name = "<memory>");
 
-// Fichero de datos en texto, con su ruta relativa a data/ (separador '/'). Las
-// repeticiones llevan una copia de todos: se reproducen con los datos con que se jugaron.
+// Data file in text, with its path relative to data/ (separator '/'). Replays
+// carry a copy of all of them: they are played with the data they were played with.
 struct DataFile {
     std::string path;
     std::string text;
@@ -267,39 +267,39 @@ struct DataFile {
 };
 
 struct GameData {
-    std::vector<DataFile> files;  // los textos de los que sale todo lo demás
+    std::vector<DataFile> files;  // the texts everything else comes from
     TerrainCatalog terrain;
     UnitCatalog units;
     NodeCatalog nodes;
     BuildingCatalog buildings;
     EngineConfig engine;
     Scenario headless_scenario;
-    render::ArtSpec art;  // F1; vacío si los datos no traen art.toml (repeticiones antiguas)
-    audio::SoundSpec sound;  // F2; vacío si no traen sound.toml
-    LocalizedText scenario_name;                 // F3: escenario hecho a mano (vacío: mapa generado)
-    LocalizedText scenario_briefing;             // F4: lo que se cuenta antes de jugar
-    std::vector<LocalizedText> objective_texts;  // F4: uno por objetivo del escenario
-    bool objectives_in_order = false;            // H1: tutorial, objetivos de uno en uno
+    render::ArtSpec art;  // F1; empty if the data bring no art.toml (old replays)
+    audio::SoundSpec sound;  // F2; empty if they bring no sound.toml
+    LocalizedText scenario_name;                 // F3: hand-made scenario (empty: generated map)
+    LocalizedText scenario_briefing;             // F4: what is told before playing
+    std::vector<LocalizedText> objective_texts;  // F4: one per scenario objective
+    bool objectives_in_order = false;            // H1: tutorial, objectives one at a time
 };
 
-// data/art.toml: cómo se pinta cada tipo (F1). Todo tipo de los catálogos debe tener su arte.
+// data/art.toml: how each type is painted (F1). Every type in the catalogues must have its art.
 std::expected<render::ArtSpec, std::string> parse_art_spec(std::string_view toml_text, const Catalogs& catalogs,
-                                                          std::string_view source_name = "<memoria>");
+                                                          std::string_view source_name = "<memory>");
 
-// data/sound.toml: recetas de efectos, música y qué suena con cada suceso (F2).
+// data/sound.toml: effect recipes, music and what plays with each event (F2).
 std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view toml_text,
-                                                             std::string_view source_name = "<memoria>");
+                                                             std::string_view source_name = "<memory>");
 
-// Rutas de los ficheros de datos, en el orden en que se analizan.
+// Paths of the data files, in the order in which they are parsed.
 [[nodiscard]] std::span<const std::string_view> data_file_paths() noexcept;
 
-// Lee los ficheros de data_file_paths() bajo data_dir, sin analizarlos.
+// Reads the files of data_file_paths() under data_dir, without parsing them.
 std::expected<std::vector<DataFile>, std::string> read_data_files(const std::filesystem::path& data_dir);
 
-// Analiza los textos (de disco o de una repetición). Deben estar todos.
-// Los datos de base con estos ajustes de partida (sustituyen a los que hubiera).
+// Parses the texts (from disk or from a replay). They must all be there.
+// The base data with these match settings (they replace whatever there was).
 std::expected<GameData, std::string> with_match_settings(const GameData& base, const MatchSettings& settings);
-// Lo mismo con el texto TOML ya escrito (el que llega del anfitrión de una partida en red).
+// The same with the TOML text already written (the one that comes from the host of a networked match).
 std::expected<GameData, std::string> with_match_settings_text(const GameData& base, std::string text);
 std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files);
 

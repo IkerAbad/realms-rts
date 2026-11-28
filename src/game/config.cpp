@@ -15,16 +15,16 @@ namespace realms::game {
 
 namespace {
 
-// Convención de data/: sin números en coma flotante. Las magnitudes fraccionarias
-// se escriben como enteros en una unidad menor, indicada en el nombre de la clave
-// (_milli = milésimas). Así la carga no depende de cómo cada plataforma redondea
-// un decimal a binario.
+// Convention of data/: no floating-point numbers. Fractional magnitudes
+// are written as integers in a smaller unit, indicated in the name of the key
+// (_milli = thousandths). That way loading does not depend on how each platform rounds
+// a decimal to binary.
 constexpr std::int32_t kMilli = 1000;
 constexpr std::int64_t kByteMax = std::numeric_limits<std::uint8_t>::max();
-// Límites de cordura de los datos (no de diseño): atrapan erratas como un cero de más.
+// Sanity limits of the data (not design limits): they catch typos such as an extra zero.
 constexpr std::int64_t kMaxAmount = 1'000'000;
 constexpr std::int64_t kMaxTicks = 1'000'000;
-// Límites de cordura de [net].
+// Sanity limits of [net].
 constexpr std::int64_t kMaxNetTurns = 1000;
 constexpr std::int64_t kMaxNetMs = 3'600'000;
 constexpr std::int64_t kMinNetFrameBytes = 1024;
@@ -36,8 +36,8 @@ constexpr std::int64_t kMaxFootprint = 8;
 constexpr std::int64_t kMaxPlayers = 8;
 constexpr std::size_t kMaxReplaySpeeds = 8;
 constexpr std::size_t kMaxAiProfiles = 32;
-constexpr std::size_t kMaxLabelBytes = 4;  // iniciales cortas: caben sobre el marcador
-// Nombres de los módulos de IA en los datos, en el orden de sim::AiBehavior.
+constexpr std::size_t kMaxLabelBytes = 4;  // short initials: they fit on the marker
+// Names of the AI modules in the data, in the order of sim::AiBehavior.
 constexpr std::array<std::string_view, static_cast<std::size_t>(sim::AiBehavior::Count)> kAiBehaviorNames{
     "defence",  "villagers", "houses",       "barracks",         "farms",  "storehouses", "construction",
     "gathering", "army", "attack", "counter_army", "attack_in_force", "concentrate",
@@ -48,8 +48,8 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(sim::AiBehavior:
 
 constexpr std::array<std::string_view, sim::kResourceCount> kResourceKeys{"food", "wood", "stone", "gold", "iron"};
 
-// Lector con acumulación del primer error. Las rutas de error incluyen el prefijo
-// de la tabla (p. ej. "map.bands[2].terrain") para que el mensaje sea accionable.
+// Reader that accumulates the first error. Error paths include the prefix
+// of the table (e.g. "map.bands[2].terrain") so that the message is actionable.
 class Reader {
 public:
     Reader(const toml::table& table, std::string_view source, std::string prefix, std::optional<std::string>& error)
@@ -58,17 +58,17 @@ public:
     std::int32_t get_i32(std::string_view path, std::int64_t min, std::int64_t max) {
         const auto value = table_.at_path(path).value<std::int64_t>();
         if (!value) {
-            fail(std::format("falta la clave entera '{}'", full(path)));
+            fail(std::format("the integer key '{}' is missing", full(path)));
             return 0;
         }
         if (*value < min || *value > max) {
-            fail(std::format("'{}' = {} fuera del rango [{}, {}]", full(path), *value, min, max));
+            fail(std::format("'{}' = {} outside the range [{}, {}]", full(path), *value, min, max));
             return 0;
         }
         return static_cast<std::int32_t>(*value);
     }
 
-    // Entero opcional: si falta, def (el rango se comprueba igual si está).
+    // Optional integer: if missing, def (the range is checked anyway if present).
     std::int32_t get_i32_or(std::string_view path, std::int32_t def, std::int64_t min, std::int64_t max) {
         if (!table_.at_path(path)) {
             return def;
@@ -86,7 +86,7 @@ public:
     std::uint64_t get_u64(std::string_view path) {
         const auto value = table_.at_path(path).value<std::int64_t>();
         if (!value || *value < 0) {
-            fail(std::format("falta la clave entera no negativa '{}'", full(path)));
+            fail(std::format("the non-negative integer key '{}' is missing", full(path)));
             return 0;
         }
         return static_cast<std::uint64_t>(*value);
@@ -95,7 +95,7 @@ public:
     bool get_bool(std::string_view path) {
         const auto value = table_.at_path(path).value<bool>();
         if (!value) {
-            fail(std::format("falta la clave booleana '{}'", full(path)));
+            fail(std::format("the boolean key '{}' is missing", full(path)));
             return false;
         }
         return *value;
@@ -104,26 +104,26 @@ public:
     std::string get_string(std::string_view path) {
         const auto value = table_.at_path(path).value<std::string>();
         if (!value) {
-            fail(std::format("falta la clave de texto '{}'", full(path)));
+            fail(std::format("the text key '{}' is missing", full(path)));
             return {};
         }
         return *value;
     }
 
-    // Lista de N enteros en [0, 255]: [r, g, b] o [r, g, b, a].
+    // List of N integers in [0, 255]: [r, g, b] or [r, g, b, a].
     template <std::size_t N>
     std::array<std::uint8_t, N> get_color(std::string_view path) {
         const toml::array* arr = table_.at_path(path).as_array();
         std::array<std::uint8_t, N> color{};
         if (arr == nullptr || arr->size() != N) {
-            fail(std::format("'{}' debe ser una lista de {} enteros ({})", full(path), N,
+            fail(std::format("'{}' must be a list of {} integers ({})", full(path), N,
                              N == 3 ? "[r, g, b]" : "[r, g, b, a]"));
             return color;
         }
         for (std::size_t i = 0; i < N; ++i) {
             const auto v = (*arr)[i].value<std::int64_t>();
             if (!v || *v < 0 || *v > kByteMax) {
-                fail(std::format("'{}[{}]' debe ser un entero en [0, 255]", full(path), i));
+                fail(std::format("'{}[{}]' must be an integer in [0, 255]", full(path), i));
                 return color;
             }
             color[i] = static_cast<std::uint8_t>(*v);
@@ -131,25 +131,25 @@ public:
         return color;
     }
 
-    // Casilla [x, y] con coordenadas en [0, 1023] (el mapa más grande admitido).
+    // Tile [x, y] with coordinates in [0, 1023] (the largest map allowed).
     sim::TileCoord get_tile(std::string_view path) {
         constexpr std::int64_t kMaxCoord = 1023;
         const toml::array* arr = table_.at_path(path).as_array();
         if (arr == nullptr || arr->size() != 2) {
-            fail(std::format("'{}' debe ser una lista de 2 enteros [x, y]", full(path)));
+            fail(std::format("'{}' must be a list of 2 integers [x, y]", full(path)));
             return {};
         }
         const auto x = (*arr)[0].value<std::int64_t>();
         const auto y = (*arr)[1].value<std::int64_t>();
         if (!x || !y || *x < 0 || *y < 0 || *x > kMaxCoord || *y > kMaxCoord) {
-            fail(std::format("'{}' debe tener coordenadas enteras en [0, {}]", full(path), kMaxCoord));
+            fail(std::format("'{}' must have integer coordinates in [0, {}]", full(path), kMaxCoord));
             return {};
         }
         return {static_cast<std::int32_t>(*x), static_cast<std::int32_t>(*y)};
     }
 
-    // Lista de tablas ([[nombre]] en TOML). Si es obligatoria, vacía o ausente es error;
-    // si no, ausente devuelve nullptr sin error.
+    // List of tables ([[name]] in TOML). If it is mandatory, empty or absent is an error;
+    // if not, absent returns nullptr without an error.
     const toml::array* get_table_array(std::string_view path, bool required = true) {
         const toml::node_view node = table_.at_path(path);
         if (!node && !required) {
@@ -157,30 +157,30 @@ public:
         }
         const toml::array* arr = node.as_array();
         if (arr == nullptr || arr->empty() || !arr->is_array_of_tables()) {
-            fail(std::format("falta la lista de tablas '[[{}]]'", full(path)));
+            fail(std::format("the list of tables '[[{}]]' is missing", full(path)));
             return nullptr;
         }
         return arr;
     }
 
-    // Cantidades por recurso: { food = 50, wood = 20 }. Las ausentes valen 0; una
-    // clave que no es un recurso es un error (atrapa erratas).
+    // Amounts per resource: { food = 50, wood = 20 }. Absent ones are worth 0; a
+    // key that is not a resource is an error (it catches typos).
     sim::Stock get_stock(std::string_view path) {
         sim::Stock stock{};
         const toml::table* t = table_.at_path(path).as_table();
         if (t == nullptr) {
-            fail(std::format("falta la tabla '{}' (p. ej. {{ food = 50, wood = 20 }})", full(path)));
+            fail(std::format("the table '{}' is missing (e.g. {{ food = 50, wood = 20 }})", full(path)));
             return stock;
         }
         for (const auto& [key, node] : *t) {
             const auto r = find_resource(key.str());
             const auto v = node.value<std::int64_t>();
             if (!r) {
-                fail(std::format("'{}.{}' no es un recurso (comida, madera, piedra, oro, hierro)", full(path), key.str()));
+                fail(std::format("'{}.{}' is not a resource (food, wood, stone, gold, iron)", full(path), key.str()));
                 return stock;
             }
             if (!v || *v < 0 || *v > kMaxAmount) {
-                fail(std::format("'{}.{}' debe ser un entero en [0, {}]", full(path), key.str(), kMaxAmount));
+                fail(std::format("'{}.{}' must be an integer in [0, {}]", full(path), key.str(), kMaxAmount));
                 return stock;
             }
             stock[sim::resource_index(*r)] = static_cast<std::int32_t>(*v);
@@ -191,14 +191,14 @@ public:
     std::vector<std::string> get_string_list(std::string_view path) {
         const toml::array* arr = table_.at_path(path).as_array();
         if (arr == nullptr) {
-            fail(std::format("falta la lista de textos '{}'", full(path)));
+            fail(std::format("the list of texts '{}' is missing", full(path)));
             return {};
         }
         std::vector<std::string> out;
         for (std::size_t i = 0; i < arr->size(); ++i) {
             const auto v = (*arr)[i].value<std::string>();
             if (!v) {
-                fail(std::format("'{}[{}]' debe ser un texto", full(path), i));
+                fail(std::format("'{}[{}]' must be a text", full(path), i));
                 return {};
             }
             out.push_back(*v);
@@ -210,39 +210,39 @@ public:
         const std::string key = get_string(path);
         const auto r = find_resource(key);
         if (!r && !error_) {
-            fail(std::format("'{}' = \"{}\" no es un recurso (comida, madera, piedra, oro, hierro)", full(path), key));
+            fail(std::format("'{}' = \"{}\" is not a resource (food, wood, stone, gold, iron)", full(path), key));
         }
         return r.value_or(sim::Resource::Food);
     }
 
-    // Nombre que se resuelve contra un catálogo (unidad, edificio, nodo, terreno).
+    // Name that is resolved against a catalogue (unit, building, node, terrain).
     template <typename Catalog>
     auto get_named(std::string_view path, const Catalog& catalog, std::string_view file) {
         const std::string name = get_string(path);
         const auto id = catalog.find(name);
         if (!id && !error_) {
-            fail(std::format("'{}' = \"{}\" no está en {}", full(path), name, file));
+            fail(std::format("'{}' = \"{}\" is not in {}", full(path), name, file));
         }
         return id.value_or(0);
     }
 
-    // { melee = n, pierce = m }: las ausentes valen 0.
+    // { melee = n, pierce = m }: absent ones are worth 0.
     std::array<std::int32_t, 2> get_melee_pierce(std::string_view path) {
         std::array<std::int32_t, 2> out{};
         const toml::table* t = table_.at_path(path).as_table();
         if (t == nullptr) {
-            fail(std::format("falta la tabla '{}' (p. ej. {{ melee = 5, pierce = 0 }})", full(path)));
+            fail(std::format("the table '{}' is missing (e.g. {{ melee = 5, pierce = 0 }})", full(path)));
             return out;
         }
         for (const auto& [key, node] : *t) {
             const auto v = node.value<std::int64_t>();
             const std::size_t i = key.str() == "melee" ? 0 : key.str() == "pierce" ? 1 : 2;
             if (i == 2) {
-                fail(std::format("'{}.{}': las claves son cuerpo y proyectil", full(path), key.str()));
+                fail(std::format("'{}.{}': the keys are melee and pierce", full(path), key.str()));
                 return out;
             }
             if (!v || *v < 0 || *v > kMaxAmount) {
-                fail(std::format("'{}.{}' debe ser un entero en [0, {}]", full(path), key.str(), kMaxAmount));
+                fail(std::format("'{}.{}' must be an integer in [0, {}]", full(path), key.str(), kMaxAmount));
                 return out;
             }
             out[i] = static_cast<std::int32_t>(*v);
@@ -250,18 +250,18 @@ public:
         return out;
     }
 
-    // Lista de enteros estrictamente crecientes y positivos.
+    // List of strictly increasing positive integers.
     std::vector<std::int32_t> get_increasing_list(std::string_view path, std::size_t max_size) {
         const toml::array* arr = table_.at_path(path).as_array();
         std::vector<std::int32_t> out;
         if (arr == nullptr || arr->size() > max_size) {
-            fail(std::format("'{}' debe ser una lista de hasta {} enteros", full(path), max_size));
+            fail(std::format("'{}' must be a list of up to {} integers", full(path), max_size));
             return out;
         }
         for (std::size_t i = 0; i < arr->size(); ++i) {
             const auto v = (*arr)[i].value<std::int64_t>();
             if (!v || *v <= (out.empty() ? 0 : out.back()) || *v > kMaxAmount) {
-                fail(std::format("'{}[{}]' debe ser un entero mayor que el anterior (y que 0)", full(path), i));
+                fail(std::format("'{}[{}]' must be an integer greater than the previous one (and than 0)", full(path), i));
                 return {};
             }
             out.push_back(static_cast<std::int32_t>(*v));
@@ -300,7 +300,7 @@ std::expected<toml::table, std::string> parse_toml(std::string_view text, std::s
 std::expected<std::string, std::string> read_text_file(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        return std::unexpected(std::format("{}: no se puede abrir", path.string()));
+        return std::unexpected(std::format("{}: cannot be opened", path.string()));
     }
     return std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
@@ -326,11 +326,11 @@ void read_map_params(const toml::table& root, std::string_view source, const Ter
         const std::int32_t max_elevation = br.get_i32("max_elevation", 1, sim::kElevationRange);
         const auto id = terrain.find(name);
         if (!id) {
-            br.fail(std::format("'{}' = \"{}\" no está en terrain.toml", br.full("terrain"), name));
+            br.fail(std::format("'{}' = \"{}\" is not in terrain.toml", br.full("terrain"), name));
             return;
         }
         if (max_elevation <= previous) {
-            br.fail(std::format("'{}' debe ser mayor que el de la banda anterior ({})", br.full("max_elevation"),
+            br.fail(std::format("'{}' must be greater than that of the previous band ({})", br.full("max_elevation"),
                                 previous));
             return;
         }
@@ -338,10 +338,10 @@ void read_map_params(const toml::table& root, std::string_view source, const Ter
         map.bands.push_back({max_elevation, *id});
     }
     if (previous != sim::kElevationRange) {
-        r.fail(std::format("la última banda de 'map.bands' debe llegar a max_elevation = {}", sim::kElevationRange));
+        r.fail(std::format("the last band of 'map.bands' must reach max_elevation = {}", sim::kElevationRange));
     }
 
-    // Ríos (F3). Sin la sección, ninguno.
+    // Rivers (F3). Without the section, none.
     for (const TerrainInfo& t : terrain.types) {
         map.passable.push_back(t.passable ? 1 : 0);
     }
@@ -365,7 +365,7 @@ void read_map_params(const toml::table& root, std::string_view source, const Ter
         if (const auto id = terrain.find(name)) {
             *dest = *id;
         } else if (!r.failed()) {
-            r.fail(std::format("'{}' = \"{}\" no está en terrain.toml", r.full(key), name));
+            r.fail(std::format("'{}' = \"{}\" is not in terrain.toml", r.full(key), name));
         }
     }
 }
@@ -380,8 +380,8 @@ std::optional<std::uint8_t> find_by_name(const Types& types, std::string_view na
     return std::nullopt;
 }
 
-// Recorre [[array_name]] y llama a read(reader, índice) con un lector con prefijo.
-// Adaptador para resolver nombres de clase de armadura con Reader::get_named.
+// Walks [[array_name]] and calls read(reader, index) with a prefixed reader.
+// Adapter to resolve armour class names with Reader::get_named.
 struct ClassNames {
     const UnitCatalog& units;
     [[nodiscard]] std::optional<sim::ArmorClassId> find(std::string_view name) const {
@@ -451,11 +451,11 @@ std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml
     UnitCatalog catalog;
     catalog.classes = r.get_string_list("classes");
     if (!error && (catalog.classes.empty() || catalog.classes.size() > sim::kMaxArmorClasses)) {
-        r.fail(std::format("'classes' debe tener entre 1 y {} clases de armadura", sim::kMaxArmorClasses));
+        r.fail(std::format("'classes' must have between 1 and {} armour classes", sim::kMaxArmorClasses));
     }
     const toml::array* types = r.get_table_array("unit");
     if (types != nullptr && types->size() > static_cast<std::size_t>(kByteMax) + 1) {
-        r.fail(std::format("hay {} tipos de unidad y el máximo es {}", types->size(), kByteMax + 1));
+        r.fail(std::format("there are {} unit types and the maximum is {}", types->size(), kByteMax + 1));
     }
     if (types != nullptr && !error) {
         for (std::size_t i = 0; i < types->size(); ++i) {
@@ -464,10 +464,10 @@ std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml
             info.name = ur.get_string("name");
             info.label = ur.get_string("label");
             if (!error && (info.label.empty() || info.label.size() > kMaxLabelBytes)) {
-                ur.fail(std::format("'label' debe tener entre 1 y {} bytes", kMaxLabelBytes));
+                ur.fail(std::format("'label' must have between 1 and {} bytes", kMaxLabelBytes));
             }
-            // Radio hasta media casilla: la separación y la rejilla espacial suponen
-            // que dos unidades que se tocan están en casillas vecinas.
+            // Radius up to half a tile: separation and the spatial grid assume
+            // that two units touching each other are on neighbouring tiles.
             info.type.radius = sim::Fixed::from_ratio(ur.get_i32("radius_milli_tiles", 50, kMilli / 2), kMilli);
             info.type.speed = sim::Fixed::from_ratio(ur.get_i32("speed_milli_tiles_per_tick", 0, kMilli / 2), kMilli);
             info.color = ur.get_color<3>("color");
@@ -475,7 +475,7 @@ std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml
             info.type.train_ticks = ur.get_i32("train_ticks", 1, kMaxTicks);
             info.type.population = ur.get_i32("population", 0, 100);
             info.type.worker = ur.get_bool("worker");
-            // Un aldeano debe poder llevar algo; los demás no llevan nada.
+            // A villager must be able to carry something; the others carry nothing.
             info.type.carry_capacity =
                 ur.get_i32("carry_capacity", info.type.worker ? 1 : 0, info.type.worker ? kMaxAmount : 0);
             sim::CombatStats& cs = info.type.combat;
@@ -492,14 +492,14 @@ std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml
                     const auto cls = catalog.find_class(key.str());
                     const auto v = node.value<std::int64_t>();
                     if (!cls || !v || *v < 0 || *v > kMaxAmount) {
-                        ur.fail(std::format("'{}.{}' debe nombrar una clase de 'classes' con un entero >= 0",
+                        ur.fail(std::format("'{}.{}' must name a class of 'classes' with an integer >= 0",
                                             ur.full("bonus"), key.str()));
                         break;
                     }
                     cs.bonus[*cls] = static_cast<std::int32_t>(*v);
                 }
             } else {
-                ur.fail(std::format("falta la tabla '{}' (puede ser {{}})", ur.full("bonus")));
+                ur.fail(std::format("the table '{}' is missing (it can be {{}})", ur.full("bonus")));
             }
             cs.range = sim::Fixed::from_ratio(ur.get_i32("range_milli_tiles", 0, 32 * kMilli), kMilli);
             cs.reload_ticks = ur.get_i32("reload_ticks", 1, kMaxTicks);
@@ -528,13 +528,13 @@ std::expected<UnitCatalog, std::string> parse_unit_catalog(std::string_view toml
             info.type.stamina = ur.get_i32("stamina", 0, 1000);
             info.type.climbs = ur.get_bool("climbs");
             if (!error && info.type.convoy_capacity > 0 && info.type.worker) {
-                ur.fail("un aldeano no puede ser bagaje ('convoy_capacity' debe ser 0)");
+                ur.fail("a villager cannot be baggage ('convoy_capacity' must be 0)");
             }
             if (!error && sup.ammo > 0 && sup.ammo_bundle > sup.ammo) {
-                ur.fail("'ammo_bundle' no puede superar 'ammo'");
+                ur.fail("'ammo_bundle' cannot exceed 'ammo'");
             }
             if (!error && catalog.find(info.name)) {
-                ur.fail(std::format("nombre de unidad repetido: \"{}\"", info.name));
+                ur.fail(std::format("repeated unit name: \"{}\"", info.name));
             }
             catalog.types.push_back(std::move(info));
         }
@@ -555,7 +555,7 @@ std::expected<NodeCatalog, std::string> parse_node_catalog(std::string_view toml
     NodeCatalog catalog;
     const toml::array* list = r.get_table_array("node");
     if (list != nullptr && list->size() > static_cast<std::size_t>(kByteMax) + 1) {
-        r.fail(std::format("hay {} tipos de nodo y el máximo es {}", list->size(), kByteMax + 1));
+        r.fail(std::format("there are {} node types and the maximum is {}", list->size(), kByteMax + 1));
     }
     for_each_table(list, source_name, "node", error, [&](Reader& nr, std::size_t) {
         NodeInfo info;
@@ -566,7 +566,7 @@ std::expected<NodeCatalog, std::string> parse_node_catalog(std::string_view toml
         info.type.blocks_sight = nr.get_bool("blocks_sight");
         info.color = nr.get_color<3>("color");
         if (!nr.failed() && catalog.find(info.name)) {
-            nr.fail(std::format("nombre de nodo repetido: \"{}\"", info.name));
+            nr.fail(std::format("repeated node name: \"{}\"", info.name));
         }
         catalog.types.push_back(std::move(info));
     });
@@ -588,9 +588,9 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
     BuildingCatalog catalog;
     const toml::array* list = r.get_table_array("building");
     if (list != nullptr && list->size() > static_cast<std::size_t>(kByteMax) + 1) {
-        r.fail(std::format("hay {} tipos de edificio y el máximo es {}", list->size(), kByteMax + 1));
+        r.fail(std::format("there are {} building types and the maximum is {}", list->size(), kByteMax + 1));
     }
-    std::vector<std::vector<std::string>> requires_names;  // se resuelven al final: pueden nombrar edificios posteriores
+    std::vector<std::vector<std::string>> requires_names;  // they are resolved at the end: they may name later buildings
     for_each_table(list, source_name, "building", error, [&](Reader& br, std::size_t) {
         BuildingInfo info;
         requires_names.push_back(br.get_string_list("requires"));
@@ -621,17 +621,17 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         info.type.market = br.get_bool("market");
         info.type.road_speed_percent = br.get_i32("road_speed_percent", 0, 300);
         if (!error && info.type.beds > 0 && (info.type.care_percent <= 0 || info.type.heal_to_percent <= 0)) {
-            br.fail("un puesto médico ('beds' > 0) necesita 'care_percent' y 'heal_to_percent' mayores que 0");
+            br.fail("a medical post ('beds' > 0) needs 'care_percent' and 'heal_to_percent' greater than 0");
         }
         std::int64_t target_sum = 0;
         for (const std::int32_t v : info.type.store_target) {
             target_sum += v;
         }
         if (!error && target_sum > info.type.store_capacity) {
-            br.fail("'store_target' no puede sumar más que 'store_capacity'");
+            br.fail("'store_target' cannot add up to more than 'store_capacity'");
         }
         if (!error && info.type.store_capacity > 0 && !info.type.supplies) {
-            br.fail("un campamento ('store_capacity' > 0) debe abastecer ('supplies = true')");
+            br.fail("a camp ('store_capacity' > 0) must resupply ('supplies = true')");
         }
         const std::string material = br.get_string("material");
         if (material == "wood") {
@@ -639,12 +639,12 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         } else if (material == "stone") {
             info.type.material = sim::Material::Stone;
         } else if (!br.failed()) {
-            br.fail(std::format("'{}' = \"{}\": debe ser \"wood\" o \"stone\"", br.full("material"), material));
+            br.fail(std::format("'{}' = \"{}\": must be \"wood\" or \"stone\"", br.full("material"), material));
         }
         for (const std::string& key : br.get_string_list("accepts")) {
             const auto res = find_resource(key);
             if (!res) {
-                br.fail(std::format("'{}' contiene \"{}\", que no es un recurso", br.full("accepts"), key));
+                br.fail(std::format("'{}' contains \"{}\", which is not a resource", br.full("accepts"), key));
                 return;
             }
             info.type.accepts = static_cast<std::uint8_t>(info.type.accepts | sim::resource_bit(*res));
@@ -652,14 +652,14 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         for (const std::string& name : br.get_string_list("trains")) {
             const auto id = units.find(name);
             if (!id) {
-                br.fail(std::format("'{}' contiene \"{}\", que no está en units.toml", br.full("trains"), name));
+                br.fail(std::format("'{}' contains \"{}\", which is not in units.toml", br.full("trains"), name));
                 return;
             }
             info.type.trains.push_back(*id);
         }
         info.color = br.get_color<3>("color");
         if (!br.failed() && catalog.find(info.name)) {
-            br.fail(std::format("nombre de edificio repetido: \"{}\"", info.name));
+            br.fail(std::format("repeated building name: \"{}\"", info.name));
         }
         catalog.types.push_back(std::move(info));
     });
@@ -667,15 +667,15 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         for (const std::string& name : requires_names[i]) {
             const auto id = catalog.find(name);
             if (!id || *id == i) {
-                r.fail(std::format("building[{}].requires contiene \"{}\", que no es otro edificio de la lista", i, name));
+                r.fail(std::format("building[{}].requires contains \"{}\", which is not another building of the list", i, name));
                 break;
             }
             catalog.types[i].type.required.push_back(*id);
         }
     }
-    // Sin ciclos: un edificio que (directa o indirectamente) se exige a sí mismo nunca
-    // se podría colocar. Búsqueda en profundidad con colores.
-    std::vector<std::uint8_t> state(catalog.types.size(), 0);  // 0 sin ver, 1 en curso, 2 hecho
+    // No cycles: a building that (directly or indirectly) requires itself could never
+    // be placed. Depth-first search with colours.
+    std::vector<std::uint8_t> state(catalog.types.size(), 0);  // 0 unseen, 1 in progress, 2 done
     const auto cyclic = [&](auto&& self, std::size_t b) -> bool {
         if (state[b] == 1) {
             return true;
@@ -694,13 +694,13 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
     };
     for (std::size_t b = 0; b < catalog.types.size() && !error; ++b) {
         if (cyclic(cyclic, b)) {
-            r.fail(std::format("los requisitos (requires) de \"{}\" forman un ciclo", catalog.types[b].name));
+            r.fail(std::format("the requirements (requires) of \"{}\" form a cycle", catalog.types[b].name));
         }
     }
-    // Mejoras (C1): [[upgrade]], opcional. requires nombra otra mejora anterior.
+    // Upgrades (C1): [[upgrade]], optional. requires names another, earlier upgrade.
     const toml::array* ups = r.get_table_array("upgrade", false);
     if (ups != nullptr && ups->size() > static_cast<std::size_t>(kByteMax) + 1) {
-        r.fail(std::format("hay {} mejoras y el máximo es {}", ups->size(), kByteMax + 1));
+        r.fail(std::format("there are {} upgrades and the maximum is {}", ups->size(), kByteMax + 1));
     }
     for_each_table(ups, source_name, "upgrade", error, [&](Reader& ur, std::size_t) {
         UpgradeInfo info;
@@ -709,7 +709,7 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         const std::string at = ur.get_string("at");
         const auto at_id = catalog.find(at);
         if (!at_id) {
-            ur.fail(std::format("'{}' = \"{}\" no es un edificio", ur.full("at"), at));
+            ur.fail(std::format("'{}' = \"{}\" is not a building", ur.full("at"), at));
             return;
         }
         info.type.at = *at_id;
@@ -719,7 +719,7 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         if (!req.empty()) {
             const auto it = std::ranges::find(catalog.upgrades, req, &UpgradeInfo::name);
             if (it == catalog.upgrades.end()) {
-                ur.fail(std::format("'{}' = \"{}\" no es una mejora anterior", ur.full("requires"), req));
+                ur.fail(std::format("'{}' = \"{}\" is not an earlier upgrade", ur.full("requires"), req));
                 return;
             }
             info.type.requires_upgrade = static_cast<sim::UpgradeId>(it - catalog.upgrades.begin());
@@ -727,7 +727,7 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         for (const std::string& cls : ur.get_string_list("classes")) {
             const auto c = std::ranges::find(units.classes, cls);
             if (c == units.classes.end()) {
-                ur.fail(std::format("'{}' contiene \"{}\", que no es una clase de units.toml", ur.full("classes"), cls));
+                ur.fail(std::format("'{}' contains \"{}\", which is not a class of units.toml", ur.full("classes"), cls));
                 return;
             }
             info.type.classes |= 1U << static_cast<std::uint32_t>(c - units.classes.begin());
@@ -737,7 +737,7 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
         info.type.armor_melee = ur.get_i32("armor_melee", 0, kMaxAmount);
         info.type.armor_pierce = ur.get_i32("armor_pierce", 0, kMaxAmount);
         if (!ur.failed() && std::ranges::find(catalog.upgrades, info.name, &UpgradeInfo::name) != catalog.upgrades.end()) {
-            ur.fail(std::format("nombre de mejora repetido: \"{}\"", info.name));
+            ur.fail(std::format("repeated upgrade name: \"{}\"", info.name));
         }
         catalog.upgrades.push_back(std::move(info));
     });
@@ -749,7 +749,7 @@ std::expected<BuildingCatalog, std::string> parse_building_catalog(std::string_v
 
 namespace {
 
-// Clave de texto a valor de un enum del arte; error si no es ninguna de las válidas.
+// Text key to a value of an art enum; error if it is none of the valid ones.
 template <typename E, std::size_t N>
 E pick(Reader& r, std::string_view path, const std::array<std::pair<std::string_view, E>, N>& options) {
     const std::string key = r.get_string(path);
@@ -763,7 +763,7 @@ E pick(Reader& r, std::string_view path, const std::array<std::pair<std::string_
         for (const auto& [name, value] : options) {
             valid += std::format("{}\"{}\"", valid.empty() ? "" : ", ", name);
         }
-        r.fail(std::format("'{}' = \"{}\": debe ser uno de {}", r.full(path), key, valid));
+        r.fail(std::format("'{}' = \"{}\": must be one of {}", r.full(path), key, valid));
     }
     return options.front().second;
 }
@@ -772,7 +772,7 @@ constexpr std::int64_t kMaxArtPx = 512;
 constexpr std::int64_t kMaxArtVariants = 16;
 constexpr std::int64_t kMaxArtCount = 64;
 
-// Cada nombre de la lista del arte debe ser un tipo del catálogo, y estar todos.
+// Each name in the art list must be a type of the catalogue, and they must all be there.
 template <typename T, typename FindIndex>
 void read_named_art(Reader& root, std::string_view array, std::string_view source, std::size_t count,
                     std::vector<T>& out, std::optional<std::string>& error, FindIndex&& find_index,
@@ -785,7 +785,7 @@ void read_named_art(Reader& root, std::string_view array, std::string_view sourc
         const std::optional<std::size_t> idx = find_index(name);
         if (!idx) {
             if (!r.failed()) {
-                r.fail(std::format("'{}' = \"{}\": no existe ese tipo", r.full("name"), name));
+                r.fail(std::format("'{}' = \"{}\": that type does not exist", r.full("name"), name));
             }
             return;
         }
@@ -798,7 +798,7 @@ void read_named_art(Reader& root, std::string_view array, std::string_view sourc
     });
     for (std::size_t i = 0; i < count && !error; ++i) {
         if (!seen[i]) {
-            error = std::format("{}: falta el arte de \"{}\" en [[{}]]", source, name_of(i), array);
+            error = std::format("{}: the art of \"{}\" is missing in [[{}]]", source, name_of(i), array);
         }
     }
 }
@@ -956,7 +956,7 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
     constexpr std::int64_t kMaxHz = 20'000;
     constexpr std::int64_t kMaxVoices = 256;
     constexpr std::int64_t kMaxRepeats = 64;
-    constexpr std::int64_t kMaxLoopRepeats = 1024;  // golpes en un fondo en bucle (gotas, pájaros)
+    constexpr std::int64_t kMaxLoopRepeats = 1024;  // hits in a looping ambience (drops, birds)
     constexpr std::int64_t kMaxCents = 2400;
     constexpr std::int64_t kMaxBars = 256;
     constexpr std::int64_t kMaxBeats = 8;
@@ -994,7 +994,7 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
             l.freq_end_hz = lr.get_i32_or("freq_end_hz", l.freq_start_hz, 0, kMaxHz);
             l.delay_ms = lr.get_i32_or("delay_ms", 0, 0, kMaxMs);
             l.attack_ms = lr.get_i32_or("attack_ms", 0, 0, kMaxMs);
-            // Una capa sostenida no cae: decay_ms no hace falta.
+            // A sustained layer does not decay: decay_ms is not needed.
             l.sustain = lr.get_bool_or("sustain", false);
             l.decay_ms = l.sustain ? lr.get_i32_or("decay_ms", 1, 1, kMaxMs) : lr.get_i32("decay_ms", 1, kMaxMs);
             l.volume_percent = lr.get_i32("volume_percent", 0, 200);
@@ -1008,15 +1008,15 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
             l.tremolo_ms = lr.get_i32_or("tremolo_ms", 0, 0, kMaxMs);
             l.tremolo_percent = lr.get_i32_or("tremolo_percent", 0, 0, 100);
             if (!loop && (l.sustain || l.tremolo_ms > 0) && !lr.failed()) {
-                lr.fail(std::format("'{}': sustain y tremolo solo valen en un fondo en bucle (loop_ms)", lr.full("wave")));
+                lr.fail(std::format("'{}': sustain and tremolo are only valid in a looping ambience (loop_ms)", lr.full("wave")));
             }
             if (l.wave != audio::Wave::Noise && l.freq_start_hz == 0 && !lr.failed()) {
-                lr.fail(std::format("'{}': un oscilador que no es ruido necesita freq_start_hz", lr.full("wave")));
+                lr.fail(std::format("'{}': an oscillator that is not noise needs freq_start_hz", lr.full("wave")));
             }
             rec.layers.push_back(l);
         });
         if (rec.layers.empty() && !sr.failed()) {
-            sr.fail(std::format("'{}': un sonido necesita al menos una capa", sr.full("layers")));
+            sr.fail(std::format("'{}': a sound needs at least one layer", sr.full("layers")));
         }
         spec.recipes.push_back(std::move(rec));
     });
@@ -1032,17 +1032,17 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
         m.drone_percent = pr.get_i32("drone_percent", 0, 100);
         m.drum_percent = pr.get_i32("drum_percent", 0, 100);
         m.drum_density_percent = pr.get_i32("drum_density_percent", 0, 100);
-        // El modo: semitonos desde la tónica, empezando por 0, crecientes, dentro de la octava.
+        // The mode: semitones from the tonic, starting at 0, increasing, within the octave.
         const toml::array* mode = pr.table().at_path("mode").as_array();
         if (mode == nullptr || mode->empty()) {
-            pr.fail(std::format("falta la lista '{}'", pr.full("mode")));
+            pr.fail(std::format("the list '{}' is missing", pr.full("mode")));
             return;
         }
         for (std::size_t i = 0; i < mode->size(); ++i) {
             const auto v = (*mode)[i].value<std::int64_t>();
             const std::int64_t prev = m.mode.empty() ? -1 : m.mode.back();
             if (!v || *v <= prev || *v >= kSemitones || (i == 0 && *v != 0)) {
-                pr.fail(std::format("'{}[{}]': el modo empieza en 0 y sube sin pasar de 11", pr.full("mode"), i));
+                pr.fail(std::format("'{}[{}]': the mode starts at 0 and rises without going past 11", pr.full("mode"), i));
                 return;
             }
             m.mode.push_back(static_cast<std::int32_t>(*v));
@@ -1058,7 +1058,7 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
             }
         }
         if (!r.failed()) {
-            r.fail(std::format("'{}' = \"{}\": no hay ningún [[sound]] con ese nombre", r.full(path), name));
+            r.fail(std::format("'{}' = \"{}\": there is no [[sound]] with that name", r.full(path), name));
         }
         return -1;
     };
@@ -1086,19 +1086,19 @@ std::expected<audio::SoundSpec, std::string> parse_sound_spec(std::string_view t
             }
         }
         if (!r.failed()) {
-            r.fail(std::format("'{}' = \"{}\": no hay ninguna [[piece]] con ese nombre", r.full(path), name));
+            r.fail(std::format("'{}' = \"{}\": there is no [[piece]] with that name", r.full(path), name));
         }
         return -1;
     };
     spec.peace_music = piece_index("music.peace");
     spec.battle_music = piece_index("music.battle");
-    // Fondo (opcional): cada uno, una receta en bucle.
+    // Ambience (optional): each one, a looping recipe.
     if (r.table().contains("ambient")) {
         audio::AmbientSounds& a = spec.ambient;
         const auto loop_index = [&](std::string_view path) {
             const std::int32_t i = recipe_index(path);
             if (i >= 0 && spec.recipes[static_cast<std::size_t>(i)].loop_ms <= 0 && !r.failed()) {
-                r.fail(std::format("'{}': el fondo necesita un [[sound]] en bucle (loop_ms)", r.full(path)));
+                r.fail(std::format("'{}': the ambience needs a looping [[sound]] (loop_ms)", r.full(path)));
             }
             return i;
         };
@@ -1153,14 +1153,14 @@ std::expected<Scenario, std::string> parse_scenario(std::string_view toml_text, 
             o.building = orr.get_named("building", catalogs.buildings, "buildings.toml");
             o.unit = orr.get_named("unit", catalogs.units, "units.toml");
         } else if (!orr.failed()) {
-            orr.fail(std::format("'{}' = \"{}\" no es una acción (mover, recoger, construir, entrenar)",
+            orr.fail(std::format("'{}' = \"{}\" is not an action (move, gather, build, train)",
                                  orr.full("action"), action));
         }
-        // entrenar no elige unidades: count es cuántas se encolan.
+        // train does not choose units: count is how many are queued.
         o.first = o.action == ScenarioAction::Train ? 0 : orr.get_i32("first", 0, 1'000'000);
         o.count = orr.get_i32("count", 1, 1'000'000);
         if (!orders.empty() && o.tick < orders.back().tick) {
-            orr.fail(std::format("'{}' debe ser >= que el de la orden anterior", orr.full("tick")));
+            orr.fail(std::format("'{}' must be >= that of the previous order", orr.full("tick")));
         }
         orders.push_back(o);
     });
@@ -1181,7 +1181,7 @@ std::expected<TerrainCatalog, std::string> parse_terrain_catalog(std::string_vie
     TerrainCatalog catalog;
     const toml::array* types = r.get_table_array("terrain");
     if (types != nullptr && types->size() > static_cast<std::size_t>(kByteMax) + 1) {
-        r.fail(std::format("hay {} tipos de terreno y el máximo es {}", types->size(), kByteMax + 1));
+        r.fail(std::format("there are {} terrain types and the maximum is {}", types->size(), kByteMax + 1));
     }
     if (types != nullptr && !error) {
         for (std::size_t i = 0; i < types->size(); ++i) {
@@ -1195,7 +1195,7 @@ std::expected<TerrainCatalog, std::string> parse_terrain_catalog(std::string_vie
             info.charge = tr.get_bool("charge");
             info.buildable = tr.get_bool_or("buildable", true);
             if (!error && catalog.find(info.name)) {
-                tr.fail(std::format("nombre de terreno repetido: \"{}\"", info.name));
+                tr.fail(std::format("repeated terrain name: \"{}\"", info.name));
             }
             catalog.types.push_back(std::move(info));
         }
@@ -1230,7 +1230,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         cfg.world.passable_by_terrain.push_back(t.passable ? 1 : 0);
         cfg.world.buildable_by_terrain.push_back(t.buildable ? 1 : 0);
     }
-    // Terreno en combate (B2): desactivado, ni la marcha ni el combate lo miran.
+    // Terrain in combat (B2): disabled, neither marching nor combat looks at it.
     sim::TerrainCombatParams& tc = cfg.world.combat.terrain;
     tc.enabled = r.get_bool("terrain.enabled");
     tc.range_per_level =
@@ -1259,46 +1259,46 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         cfg.world.node_types.push_back(n.type);
     }
 
-    // Jugadores: inicio (simulación) y color (presentación).
-    std::vector<std::pair<std::string, std::string>> ai_profile_names;  // nombre, clave (para errores)
+    // Players: start (simulation) and colour (presentation).
+    std::vector<std::pair<std::string, std::string>> ai_profile_names;  // name, key (for errors)
     bool spare_seen = false;
     for_each_table(r.get_table_array("player"), source_name, "player", error, [&](Reader& pr, std::size_t i) {
         if (i >= static_cast<std::size_t>(kMaxPlayers)) {
-            pr.fail(std::format("hay más de {} jugadores", kMaxPlayers));
+            pr.fail(std::format("there are more than {} players", kMaxPlayers));
             return;
         }
         const sim::TileCoord start = pr.get_tile("start");
         if (!pr.failed() && (start.x >= cfg.world.map.width || start.y >= cfg.world.map.height)) {
-            pr.fail(std::format("'{}' queda fuera del mapa", pr.full("start")));
+            pr.fail(std::format("'{}' is off the map", pr.full("start")));
         }
         const auto color = pr.get_color<3>("color");
         cfg.seat_starts.push_back(start);
         cfg.seat_colors.push_back(color);
         const std::string controller = pr.get_string("controller");
-        // Libre: un puesto que solo se ocupa si los ajustes de la partida lo piden (E2).
+        // Open: a seat that is only taken if the match settings ask for it (E2).
         if (controller == "open") {
             spare_seen = true;
             return;
         }
         if (spare_seen) {
-            pr.fail(std::format("'{}': los jugadores libres van al final", pr.full("controller")));
+            pr.fail(std::format("'{}': the open players go at the end", pr.full("controller")));
             return;
         }
         cfg.world.setup.starts.push_back(start);
         cfg.player_colors.push_back(color);
         if (controller == "ai") {
-            // El perfil se resuelve cuando se hayan leído los de [ai].
+            // The profile is resolved once those of [ai] have been read.
             ai_profile_names.emplace_back(pr.get_string("ai_profile"), pr.full("ai_profile"));
             cfg.world.ai_players.push_back({static_cast<sim::PlayerId>(i), 0});
         } else if (controller != "human" && !pr.failed()) {
-            pr.fail(std::format("'{}' = \"{}\": debe ser \"human\", \"ai\" o \"open\"", pr.full("controller"),
+            pr.fail(std::format("'{}' = \"{}\": must be \"human\", \"ai\" or \"open\"", pr.full("controller"),
                                 controller));
         }
     });
 
-    // Los ríos no pasan cerca de los inicios.
+    // Rivers do not pass near the starts.
     cfg.world.map.keep_dry = cfg.world.setup.starts;
-    // Tipos de mapa (F3).
+    // Map types (F3).
     for_each_table(r.get_table_array("map.preset", false), source_name, "map.preset", error, [&](Reader& mr, std::size_t) {
         MapPreset preset;
         preset.name = mr.get_string("name");
@@ -1321,7 +1321,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     for (std::size_t i = 0; i < sim::kResourceCount; ++i) {
         eco.gather_ticks[i] = gather[i];
         if (!error && gather[i] < 1) {
-            r.fail(std::format("'economy.gather_ticks.{}' debe ser al menos 1", kResourceKeys[i]));
+            r.fail(std::format("'economy.gather_ticks.{}' must be at least 1", kResourceKeys[i]));
         }
     }
     eco.interact_range = sim::Fixed::from_ratio(r.get_i32("economy.interact_range_milli_tiles", 0, 4 * kMilli), kMilli);
@@ -1341,8 +1341,8 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
                    catalogs.nodes.types[eco.rubble_wood].type.kind != sim::Resource::Wood ||
                    catalogs.nodes.types[eco.breach_stone].type.kind != sim::Resource::Stone ||
                    catalogs.nodes.types[eco.breach_wood].type.kind != sim::Resource::Wood)) {
-        r.fail("'economy.rubble_stone' y 'economy.breach_stone' deben ser nodos de piedra; 'economy.rubble_wood' y "
-               "'economy.breach_wood', de madera");
+        r.fail("'economy.rubble_stone' and 'economy.breach_stone' must be stone nodes; 'economy.rubble_wood' and"
+               "'economy.breach_wood', wood ones");
     }
 
     sim::FireParams& fp = cfg.world.fire;
@@ -1359,7 +1359,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     fp.spread_gap_tiles = r.get_i32("fire.spread_gap_tiles", 0, 8);
     fp.extinguish_reach = sim::Fixed::from_ratio(r.get_i32("fire.extinguish_reach_milli_tiles", 0, 4 * kMilli), kMilli);
     if (!error && (fp.sustain_intensity > fp.max_intensity || fp.spread_intensity > fp.max_intensity)) {
-        r.fail("'fire.sustain_intensity' y 'fire.spread_intensity' no pueden superar 'fire.max_intensity'");
+        r.fail("'fire.sustain_intensity' and 'fire.spread_intensity' cannot exceed 'fire.max_intensity'");
     }
 
     sim::SupplyParams& sp = cfg.world.supply;
@@ -1375,7 +1375,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         mix_sum += v;
     }
     if (!error && mix_sum != sim::kPercent) {
-        r.fail("'supply.convoy_mix' debe sumar 100");
+        r.fail("'supply.convoy_mix' must add up to 100");
     }
     sp.load_ticks = r.get_i32("supply.load_ticks", 0, kMaxTicks);
     sp.convoy_reach = sim::Fixed::from_ratio(r.get_i32("supply.convoy_reach_milli_tiles", 0, 4 * kMilli), kMilli);
@@ -1400,7 +1400,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     vp.night_sight_percent = r.get_i32("vision.night_sight_percent", 1, 100);
     vp.start_tick = r.get_i32("vision.start_tick", 0, kMaxTicks);
     if (!error && 2 * vp.twilight_ticks > vp.day_ticks) {
-        r.fail("'vision.twilight_ticks' no puede pasar de la mitad de 'vision.day_ticks'");
+        r.fail("'vision.twilight_ticks' cannot be more than half of 'vision.day_ticks'");
     }
 
     sim::MedicineParams& md = cfg.world.medicine;
@@ -1414,7 +1414,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     md.natural_heal_interval_ticks = r.get_i32("medicine.natural_heal_interval_ticks", 0, kMaxTicks);
     md.calm_ticks = r.get_i32("medicine.calm_ticks", 0, kMaxTicks);
 
-    // Enfermedad en el real (H3).
+    // Disease in camp (H3).
     sim::DiseaseParams& ds = cfg.world.disease;
     ds.enabled = r.get_bool("disease.enabled");
     ds.check_every_ticks = r.get_i32("disease.check_every_ticks", 1, kMaxTicks);
@@ -1468,15 +1468,15 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
 
     cfg.world.objectives.check_every_ticks = r.get_i32("objectives.check_every_ticks", 1, kMaxTicks);
 
-    // Estación de campaña (H2): cuatro, en orden (primavera, verano, otoño, invierno).
+    // Campaign season (H2): four, in order (spring, summer, autumn, winter).
     {
         constexpr std::int64_t kMaxSeasonPercent = 400;
-        constexpr std::int64_t kMinPacePercent = 10;  // marcha y consumo: nunca parados del todo
+        constexpr std::int64_t kMinPacePercent = 10;  // marching and consumption: never stopped completely
         sim::SeasonParams& season = cfg.world.season;
         for_each_table(r.get_table_array("season.kind"), source_name, "season.kind", error,
                        [&](Reader& sr, std::size_t i) {
                            if (i >= sim::kSeasonCount) {
-                               sr.fail(std::format("hay más de {} estaciones", sim::kSeasonCount));
+                               sr.fail(std::format("there are more than {} seasons", sim::kSeasonCount));
                                return;
                            }
                            cfg.season_names.push_back(sr.get_string("name"));
@@ -1487,13 +1487,13 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
                            se.ration_percent = sr.get_i32("ration_percent", kMinPacePercent, kMaxSeasonPercent);
                        });
         if (!error && cfg.season_names.size() != sim::kSeasonCount) {
-            r.fail(std::format("'season.kind' debe tener {} estaciones: primavera, verano, otoño e invierno",
+            r.fail(std::format("'season.kind' must have {} seasons: spring, summer, autumn and winter",
                                sim::kSeasonCount));
         }
         const std::string start = r.get_string("season.start");
         const auto it = std::ranges::find(cfg.season_names, start);
         if (!error && it == cfg.season_names.end()) {
-            r.fail(std::format("'season.start' = \"{}\": no es ninguna de 'season.kind'", start));
+            r.fail(std::format("'season.start' = \"{}\": it is none of 'season.kind'", start));
         } else if (!error) {
             season.start = static_cast<std::uint8_t>(it - cfg.season_names.begin());
         }
@@ -1517,7 +1517,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     mk.caravan_gold_milli_per_tile = r.get_i32("market.caravan_gold_milli_per_tile", 0, kMaxAmount);
     mk.caravan_reach = sim::Fixed::from_ratio(r.get_i32("market.caravan_reach_milli_tiles", 0, 4 * kMilli), kMilli);
     if (!error && mk.min_price > mk.max_price) {
-        r.fail("'market.min_price' no puede pasar de 'market.max_price'");
+        r.fail("'market.min_price' cannot be more than 'market.max_price'");
     }
 
     sim::FatigueParams& fa = cfg.world.fatigue;
@@ -1561,7 +1561,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     mo.flee_repath_ticks = r.get_i32("morale.flee_repath_ticks", 1, kMaxTicks);
     mo.rally_reorganize_ticks = r.get_i32("morale.rally_reorganize_ticks", 0, kMaxTicks);
     if (!error && mo.rally_above <= mo.rout_below) {
-        r.fail("'morale.rally_above' debe ser mayor que 'morale.rout_below'");
+        r.fail("'morale.rally_above' must be greater than 'morale.rout_below'");
     }
 
     sim::CombatParams& cb = cfg.world.combat;
@@ -1593,13 +1593,13 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         for (const std::string& name : r.get_string_list("combat.target_priority")) {
             const auto it = std::ranges::find(kTargetClasses, name, &std::pair<std::string_view, sim::TargetClass>::first);
             if (it == kTargetClasses.end()) {
-                r.fail(std::format("'combat.target_priority' contiene \"{}\"; valen: me_ataca, armada, asedio, "
-                                   "bagaje, aldeano, otra",
+                r.fail(std::format("'combat.target_priority' contains \"{}\"; valid: attacking_me, armed, siege,"
+                                   "baggage, villager, other",
                                    name));
                 break;
             }
             if (std::ranges::find(cb.target_priority, it->second) != cb.target_priority.end()) {
-                r.fail(std::format("'combat.target_priority' repite \"{}\"", name));
+                r.fail(std::format("'combat.target_priority' repeats \"{}\"", name));
                 break;
             }
             cb.target_priority.push_back(it->second);
@@ -1615,46 +1615,46 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     ai.barracks = r.get_named("ai.barracks", catalogs.buildings, "buildings.toml");
     ai.farm = r.get_named("ai.farm", catalogs.buildings, "buildings.toml");
     ai.workshop = r.get_named("ai.workshop", catalogs.buildings, "buildings.toml");
-    // Logística (módulo logistica): "" en los dos = sin campamentos ni convoyes.
+    // Logistics (logistics module): "" in both = no camps or convoys.
     if (const std::string post = r.get_string("ai.medical_post"); !error && !post.empty()) {
         ai.medical_post = catalogs.buildings.find(post);
         if (!ai.medical_post || catalogs.buildings.types[*ai.medical_post].type.beds <= 0) {
-            r.fail(std::format("'ai.medical_post' = \"{}\": no es un puesto médico de buildings.toml", post));
+            r.fail(std::format("'ai.medical_post' = \"{}\": not a medical post of buildings.toml", post));
         }
     }
     if (const std::string forge = r.get_string("ai.forge"); !error && !forge.empty()) {
         ai.forge = catalogs.buildings.find(forge);
         if (!ai.forge) {
-            r.fail(std::format("'ai.forge' = \"{}\": no está en buildings.toml", forge));
+            r.fail(std::format("'ai.forge' = \"{}\": not in buildings.toml", forge));
         }
     }
     if (const std::string market = r.get_string("ai.market"); !error && !market.empty()) {
         ai.market = catalogs.buildings.find(market);
         if (!ai.market || !catalogs.buildings.types[*ai.market].type.market) {
-            r.fail(std::format("'ai.market' = \"{}\": no es un mercado de buildings.toml", market));
+            r.fail(std::format("'ai.market' = \"{}\": not a market of buildings.toml", market));
         }
     }
     if (const std::string tower = r.get_string("ai.tower"); !error && !tower.empty()) {
         ai.tower = catalogs.buildings.find(tower);
         if (!ai.tower || catalogs.buildings.types[*ai.tower].type.garrison <= 0) {
-            r.fail(std::format("'ai.tower' = \"{}\": no es una torre de buildings.toml", tower));
+            r.fail(std::format("'ai.tower' = \"{}\": not a tower of buildings.toml", tower));
         }
     }
     if (const std::string surgeon = r.get_string("ai.surgeon"); !error && !surgeon.empty()) {
         ai.surgeon = units.find(surgeon);
         if (!ai.surgeon) {
-            r.fail(std::format("'ai.surgeon' = \"{}\": no está en units.toml", surgeon));
+            r.fail(std::format("'ai.surgeon' = \"{}\": not in units.toml", surgeon));
         }
     }
     const std::string camp = r.get_string("ai.camp");
     const std::string carrier = r.get_string("ai.carrier");
     if (!error && camp.empty() != carrier.empty()) {
-        r.fail("'ai.camp' y 'ai.carrier' van juntos: los dos con nombre o los dos vacíos");
+        r.fail("'ai.camp' and 'ai.carrier' go together: both named or both empty");
     }
     if (const std::string engine = r.get_string("ai.siege_engine"); !error && !engine.empty()) {
         ai.siege_engine = units.find(engine);
         if (!ai.siege_engine) {
-            r.fail(std::format("'ai.siege_engine' = \"{}\": no está en units.toml", engine));
+            r.fail(std::format("'ai.siege_engine' = \"{}\": not in units.toml", engine));
         }
     }
     if (!error && !camp.empty()) {
@@ -1662,7 +1662,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         ai.carrier = units.find(carrier);
         if (!ai.camp || catalogs.buildings.types[*ai.camp].type.store_capacity <= 0 || !ai.carrier ||
             units.types[*ai.carrier].type.convoy_capacity <= 0) {
-            r.fail("'ai.camp' debe nombrar un campamento (store_capacity > 0) y 'ai.carrier', un bagaje "
+            r.fail("'ai.camp' must name a camp (store_capacity > 0) and 'ai.carrier', a baggage unit"
                    "(convoy_capacity > 0)");
         }
     }
@@ -1672,7 +1672,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     std::vector<std::string> profile_names;
     for_each_table(r.get_table_array("ai.profile"), source_name, "ai.profile", error, [&](Reader& pr, std::size_t) {
         if (profile_names.size() >= kMaxAiProfiles) {
-            pr.fail(std::format("hay más de {} perfiles de IA", kMaxAiProfiles));
+            pr.fail(std::format("there are more than {} AI profiles", kMaxAiProfiles));
             return;
         }
         sim::AiProfile p;
@@ -1680,7 +1680,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         for (const std::string& name : pr.get_string_list("behaviors")) {
             const auto it = std::ranges::find(kAiBehaviorNames, name);
             if (it == kAiBehaviorNames.end()) {
-                pr.fail(std::format("'{}' contiene \"{}\", que no es un módulo de IA", pr.full("behaviors"), name));
+                pr.fail(std::format("'{}' contains \"{}\", which is not an AI module", pr.full("behaviors"), name));
                 return;
             }
             p.behaviors.push_back(static_cast<sim::AiBehavior>(it - kAiBehaviorNames.begin()));
@@ -1693,7 +1693,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
             pct_sum += gather_pct[i];
         }
         if (!pr.failed() && pct_sum != 100) {
-            pr.fail(std::format("'{}' debe sumar 100 (suma {})", pr.full("gather_percent"), pct_sum));
+            pr.fail(std::format("'{}' must add up to 100 (it adds up to {})", pr.full("gather_percent"), pct_sum));
         }
         p.house_margin = pr.get_i32("house_margin", 0, 100);
         p.barracks_at_villagers = pr.get_i32("barracks_at_villagers", 0, 1000);
@@ -1719,7 +1719,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         if (const std::string raider = pr.get_string("raid_unit"); !raider.empty()) {
             p.raid_unit = units.find(raider);
             if (!p.raid_unit && !pr.failed()) {
-                pr.fail(std::format("'{}' = \"{}\": no está en units.toml", pr.full("raid_unit"), raider));
+                pr.fail(std::format("'{}' = \"{}\": not in units.toml", pr.full("raid_unit"), raider));
             }
         }
         p.raid_group = pr.get_i32("raid_group", 1, 1000);
@@ -1761,7 +1761,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
             if (const auto id = units.find(name)) {
                 p.army.push_back(*id);
             } else if (!pr.failed()) {
-                pr.fail(std::format("'{}' contiene \"{}\", que no está en units.toml", pr.full("army"), name));
+                pr.fail(std::format("'{}' contains \"{}\", which is not in units.toml", pr.full("army"), name));
             }
         }
         ai.profiles.push_back(std::move(p));
@@ -1771,7 +1771,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         const auto& [name, key] = ai_profile_names[k];
         const auto it = std::ranges::find(profile_names, name);
         if (it == profile_names.end()) {
-            r.fail(std::format("'{}' = \"{}\": no hay ningún [[ai.profile]] con ese nombre", key, name));
+            r.fail(std::format("'{}' = \"{}\": there is no [[ai.profile]] with that name", key, name));
         } else {
             cfg.world.ai_players[k].profile = static_cast<std::uint8_t>(it - profile_names.begin());
         }
@@ -1874,7 +1874,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
     cfg.replay.directory = r.get_string("replay.directory");
     cfg.replay.speeds = r.get_increasing_list("replay.speeds", kMaxReplaySpeeds);
     if (!error && cfg.replay.speeds.empty()) {
-        r.fail("'replay.speeds' debe tener al menos una velocidad");
+        r.fail("'replay.speeds' must have at least one speed");
     }
 
     LockstepConfig& ls = cfg.net.lockstep;
@@ -1900,7 +1900,7 @@ std::expected<EngineConfig, std::string> parse_engine_config(std::string_view to
         return std::unexpected(*error);
     }
     if (cfg.view.tile_width_px != 2 * cfg.view.tile_height_px) {
-        return std::unexpected(std::format("{}: la proyección es 2:1, view.tile_width_px ({}) debe ser el doble de "
+        return std::unexpected(std::format("{}: the projection is 2:1, view.tile_width_px ({}) must be twice"
                                            "view.tile_height_px ({})",
                                            source_name, cfg.view.tile_width_px, cfg.view.tile_height_px));
     }
@@ -1936,11 +1936,11 @@ std::expected<std::vector<DataFile>, std::string> read_data_files(const std::fil
 std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files) {
     GameData data;
     data.files = std::move(files);
-    // Cada fichero: buscar, analizar y mover al resultado; el primer error corta.
+    // Each file: find, parse and move into the result; the first error stops.
     auto load = [&](std::string_view rel, auto&& parse, auto& dest) -> std::optional<std::string> {
         const auto it = std::ranges::find(data.files, rel, &DataFile::path);
         if (it == data.files.end()) {
-            return std::format("{}: falta el fichero", rel);
+            return std::format("{}: the file is missing", rel);
         }
         auto parsed = parse(it->text, it->path);
         if (!parsed) {
@@ -1978,8 +1978,8 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
                       data.headless_scenario)) {
         return std::unexpected(*e);
     }
-    // Arte (F1). Opcional: las repeticiones grabadas antes de que existiera no lo llevan
-    // (la simulación no lo usa; quien las abre con ventana añade el de data/).
+    // Art (F1). Optional: replays recorded before it existed do not carry it
+    // (the simulation does not use it; whoever opens them with a window adds the one in data/).
     if (const auto art = std::ranges::find(data.files, kDataFilePaths[6], &DataFile::path); art != data.files.end()) {
         auto spec = parse_art_spec(art->text, catalogs, art->path);
         if (!spec) {
@@ -1987,7 +1987,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         }
         data.art = std::move(*spec);
     }
-    // Sonido (F2), opcional por la misma razón que el arte.
+    // Sound (F2), optional for the same reason as the art.
     if (const auto snd = std::ranges::find(data.files, kDataFilePaths[7], &DataFile::path); snd != data.files.end()) {
         auto spec = parse_sound_spec(snd->text, snd->path);
         if (!spec) {
@@ -1996,13 +1996,13 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         for (const auto* names : {&spec->ambient.water_terrains, &spec->ambient.forest_terrains}) {
             for (const std::string& n : *names) {
                 if (std::ranges::none_of(data.terrain.types, [&](const TerrainInfo& t) { return t.name == n; })) {
-                    return std::unexpected(std::format("{}: [ambient]: no hay ningún terreno \"{}\"", snd->path, n));
+                    return std::unexpected(std::format("{}: [ambient]: there is no terrain \"{}\"", snd->path, n));
                 }
             }
         }
         data.sound = std::move(*spec);
     }
-    // Ajustes de la partida elegidos en el menú (opcional).
+    // Match settings chosen in the menu (optional).
     const auto match = std::ranges::find(data.files, kMatchSettingsFile, &DataFile::path);
     if (match != data.files.end()) {
         auto root = parse_toml(match->text, match->path);
@@ -2014,24 +2014,24 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         const auto seed = static_cast<std::uint64_t>(r.get_i32("seed", 0, std::numeric_limits<std::int32_t>::max()));
         const std::string rival = r.get_string("rival");
         const bool fog = r.get_bool("fog");
-        // Opcional (partidas en red, E2): quién ocupa cada puesto, del primero en adelante.
+        // Optional (networked matches, E2): who takes each seat, from the first onwards.
         std::vector<std::string> seats;
         if (root->contains("seats")) {
             seats = r.get_string_list("seats");
         }
-        // Opcional (F3): tipo de mapa.
+        // Optional (F3): map type.
         std::string map_type;
         bool mirror = false;
         if (root->contains("map")) {
             map_type = r.get_string("map");
         }
-        // Opcional (H2): estación.
+        // Optional (H2): season.
         if (root->contains("season")) {
             const std::string season = r.get_string("season");
             const auto& seasons = data.engine.season_names;
             const auto s = std::ranges::find(seasons, season);
             if (!error && s == seasons.end()) {
-                r.fail(std::format("'season' = \"{}\": no es una estación de [[season.kind]]", season));
+                r.fail(std::format("'season' = \"{}\": not a season of [[season.kind]]", season));
             } else if (!error) {
                 data.engine.world.season.start = static_cast<std::uint8_t>(s - seasons.begin());
             }
@@ -2039,7 +2039,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         const auto& names = data.engine.ai_profile_names;
         const auto it = std::ranges::find(names, rival);
         if (!error && it == names.end()) {
-            r.fail(std::format("'rival' = \"{}\": no es un perfil de [[ai.profile]]", rival));
+            r.fail(std::format("'rival' = \"{}\": not a profile of [[ai.profile]]", rival));
         }
         if (error) {
             return std::unexpected(*error);
@@ -2048,7 +2048,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         if (!seats.empty()) {
             EngineConfig& e = data.engine;
             if (seats.size() < 2 || seats.size() > e.seat_starts.size()) {
-                return std::unexpected(std::format("{}: 'seats' debe tener de 2 a {} puestos", match->path,
+                return std::unexpected(std::format("{}: 'seats' must have 2 to {} seats", match->path,
                                                    e.seat_starts.size()));
             }
             e.world.setup.starts.assign(e.seat_starts.begin(), e.seat_starts.begin() + std::ssize(seats));
@@ -2059,7 +2059,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
                 if (seats[i] == "ai") {
                     e.world.ai_players.push_back({static_cast<sim::PlayerId>(i), profile});
                 } else if (seats[i] != "human") {
-                    return std::unexpected(std::format("{}: 'seats' = \"{}\": debe ser \"human\" o \"ai\"",
+                    return std::unexpected(std::format("{}: 'seats' = \"{}\": must be \"human\" or \"ai\"",
                                                        match->path, seats[i]));
                 }
             }
@@ -2068,7 +2068,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
             const auto& presets = data.engine.map_presets;
             const auto p = std::ranges::find(presets, map_type, &MapPreset::name);
             if (p == presets.end()) {
-                return std::unexpected(std::format("{}: 'map' = \"{}\": no es un [[map.preset]]", match->path, map_type));
+                return std::unexpected(std::format("{}: 'map' = \"{}\": not a [[map.preset]]", match->path, map_type));
             }
             data.engine.world.map.rivers.count = p->rivers;
             data.engine.world.map.rivers.width_tiles = p->river_width_tiles;
@@ -2081,14 +2081,14 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         for (sim::AiSeat& seat : data.engine.world.ai_players) {
             seat.profile = profile;
         }
-        // Mapa espejo: el generado, con la mitad del jugador 0 reflejada sobre la del 1.
-        // Con más de dos jugadores no se refleja.
+        // Mirror map: the generated one, with player 0's half reflected onto player 1's.
+        // With more than two players it is not reflected.
         if (mirror && data.engine.world.setup.starts.size() == 2) {
             const sim::World generated(data.engine.world);
             data.engine.world.scenario = mirrored_scenario(scenario_from_world(generated, map_type, 2), data).params;
         }
     }
-    // Escenario hecho a mano (F3, opcional): mapa y objetos propios.
+    // Hand-made scenario (F3, optional): its own map and objects.
     if (const auto sc = std::ranges::find(data.files, kScenarioFile, &DataFile::path); sc != data.files.end()) {
         auto doc = parse_scenario_doc(sc->text, data, sc->path);
         if (!doc) {
@@ -2099,7 +2099,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
         data.scenario_briefing = std::move(doc->briefing);
         data.objective_texts = std::move(doc->objective_texts);
         data.objectives_in_order = doc->objectives_in_order;
-        if (!doc->season.empty()) {  // validada al leer el escenario
+        if (!doc->season.empty()) {  // validated when reading the scenario
             const auto& seasons = data.engine.season_names;
             data.engine.world.season.start =
                 static_cast<std::uint8_t>(std::ranges::find(seasons, doc->season) - seasons.begin());
@@ -2109,7 +2109,7 @@ std::expected<GameData, std::string> parse_game_data(std::vector<DataFile> files
 }
 
 std::string match_settings_toml(const MatchSettings& s) {
-    std::string out = std::format("# Ajustes de esta partida (los genera el menú).\nseed = {}\nrival = \"{}\"\nfog = {}\n",
+    std::string out = std::format("# Settings of this match (generated by the menu).\nseed = {}\nrival = \"{}\"\nfog = {}\n",
                                   s.seed, s.rival, s.fog ? "true" : "false");
     if (!s.map.empty()) {
         out += std::format("map = \"{}\"\n", s.map);

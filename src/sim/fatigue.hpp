@@ -31,7 +31,7 @@ struct FatigueParams {
     bool enabled = false;
     std::int32_t march_per_tick = 0;     // marching on flat ground, at normal pace
     std::int32_t strike = 0;             // per blow struck
-    std::int32_t rest_per_tick = 0;      // parada (no escalado: descansar no depende del aguante)
+    std::int32_t rest_per_tick = 0;      // stopped (not scaled: resting does not depend on stamina)
     std::int32_t forced_speed_percent = 100;
     std::int32_t forced_fatigue_percent = 100;
     std::int32_t exhausted_speed_percent = 100;

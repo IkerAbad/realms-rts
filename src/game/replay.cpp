@@ -63,27 +63,27 @@ std::vector<std::uint8_t> encode_replay(const Replay& replay) {
 
 std::expected<Replay, std::string> decode_replay(std::span<const std::uint8_t> bytes) {
     if (bytes.size() < kMagic.size() || !std::equal(kMagic.begin(), kMagic.end(), bytes.begin())) {
-        return std::unexpected("no es una repetición (.rep)");
+        return std::unexpected("not a replay (.rep)");
     }
     ByteReader r(bytes.subspan(kMagic.size()));
     const std::uint32_t version = r.u32();
     if (!r.ok()) {
-        return std::unexpected("repetición truncada");
+        return std::unexpected("truncated replay");
     }
     if (version != kReplayFormatVersion) {
         return std::unexpected(
-            std::format("versión de formato {} no admitida (esta versión del juego lee la {})", version,
+            std::format("format version {} not supported (this version of the game reads {})", version,
                         kReplayFormatVersion));
     }
     if (bytes.size() < kMagic.size() + kChecksumBytes) {
-        return std::unexpected("repetición truncada");
+        return std::unexpected("truncated replay");
     }
     const auto body = bytes.first(bytes.size() - kChecksumBytes);
     ByteReader tail(bytes.last(kChecksumBytes));
     if (tail.u64() != fnv1a(body)) {
-        return std::unexpected("repetición corrupta: la suma de comprobación no coincide");
+        return std::unexpected("corrupt replay: the checksum does not match");
     }
-    // A partir de aquí el contenido está íntegro; aun así, cada lectura se comprueba.
+    // From here on the content is intact; even so, every read is checked.
     Replay replay;
     const std::uint64_t expected_data_hash = r.u64();
     replay.data.resize(r.count(2 * sizeof(std::uint32_t)));
@@ -95,7 +95,7 @@ std::expected<Replay, std::string> decode_replay(std::span<const std::uint8_t> b
     for (ReplayCommand& rc : replay.commands) {
         rc.issued_at = r.u32();
         if (!read_command(r, rc.command)) {
-            return std::unexpected("repetición corrupta: orden no válida");
+            return std::unexpected("corrupt replay: invalid order");
         }
     }
     replay.checkpoints.resize(r.count(sizeof(std::uint32_t) + sizeof(std::uint64_t)));
@@ -106,10 +106,10 @@ std::expected<Replay, std::string> decode_replay(std::span<const std::uint8_t> b
     replay.end_tick = r.u32();
     replay.end_hash = r.u64();
     if (!r.ok() || r.remaining() != kChecksumBytes) {
-        return std::unexpected("repetición corrupta: estructura no válida");
+        return std::unexpected("corrupt replay: invalid structure");
     }
     if (data_hash(replay.data) != expected_data_hash) {
-        return std::unexpected("repetición corrupta: los datos no coinciden con su hash");
+        return std::unexpected("corrupt replay: the data do not match their hash");
     }
     return replay;
 }
@@ -123,7 +123,7 @@ std::expected<void, std::string> save_replay(const std::filesystem::path& path, 
     std::ofstream file(path, std::ios::binary);
     file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     if (!file) {
-        return std::unexpected(std::format("{}: no se puede escribir", path.string()));
+        return std::unexpected(std::format("{}: cannot be written", path.string()));
     }
     return {};
 }
@@ -131,7 +131,7 @@ std::expected<void, std::string> save_replay(const std::filesystem::path& path, 
 std::expected<Replay, std::string> load_replay(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        return std::unexpected(std::format("{}: no se puede abrir", path.string()));
+        return std::unexpected(std::format("{}: cannot be opened", path.string()));
     }
     const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     auto replay = decode_replay(bytes);
@@ -141,7 +141,7 @@ std::expected<Replay, std::string> load_replay(const std::filesystem::path& path
     return replay;
 }
 
-// --- Grabación -----------------------------------------------------------------
+// --- Recording -----------------------------------------------------------------
 
 ReplayRecorder::ReplayRecorder(std::vector<DataFile> data, std::int32_t checkpoint_interval_ticks)
     : interval_(checkpoint_interval_ticks) {
@@ -178,13 +178,13 @@ std::expected<void, std::string> resume_saved_game(const Replay& save, sim::Worl
     }
     if (world.state_hash() != save.end_hash) {
         return std::unexpected(std::format(
-            "la partida guardada no se reproduce igual (tick {}: hash {:016x}, guardado {:016x})", world.tick(),
+            "the saved game does not play the same (tick {}: hash {:016x}, saved {:016x})", world.tick(),
             world.state_hash(), save.end_hash));
     }
     return {};
 }
 
-// --- Reproducción --------------------------------------------------------------
+// --- Playback --------------------------------------------------------------
 
 void ReplayPlayer::before_step(sim::World& world) {
     const auto& commands = replay_->commands;

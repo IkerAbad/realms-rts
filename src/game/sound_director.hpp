@@ -1,9 +1,9 @@
 #pragma once
 
-// Qué suena en cada momento (F2). Traduce lo que pasa en la partida (golpes, disparos,
-// bajas, derrumbes, obras, fuego, avisos, órdenes) en sonidos con volumen y panorama
-// según dónde ocurre en pantalla, y elige la música: de paz o de batalla si hay combate
-// a la vista. Puro: no toca SDL; lo que decide se recoge con take().
+// What plays at each moment (F2). It translates what happens in the match (blows, shots,
+// casualties, collapses, construction, fire, alerts, orders) into sounds with volume and pan
+// according to where it happens on screen, and chooses the music: peace, or battle if there is combat
+// in view. Pure: it does not touch SDL; what it decides is collected with take().
 
 #include <array>
 #include <cstdint>
@@ -22,8 +22,8 @@ namespace realms::game {
 
 enum class WorkSound : std::uint8_t { Chop, Mine, Build };
 
-// Lo que se ve, para el fondo: casillas exploradas en pantalla y cuántas son agua o
-// bosque (terreno o árbol), y la luz del día.
+// What is in view, for the ambience: explored tiles on screen and how many are water or
+// forest (terrain or tree), and the daylight.
 struct AmbientView {
     std::int32_t tiles = 0;
     std::int32_t water = 0;
@@ -33,27 +33,27 @@ struct AmbientView {
 
 class SoundDirector {
 public:
-    // Posición en pantalla de un punto del mapa, o nada si el jugador no lo ve.
+    // Screen position of a map point, or nothing if the player does not see it.
     using Locate = std::function<std::optional<render::Vec2>(sim::Position)>;
 
     SoundDirector(const audio::SoundSpec& spec, const GameData& data);
 
-    // Tras cada tick: golpes, disparos, bajas, derrumbes y obras terminadas del jugador me.
+    // After each tick: blows, shots, casualties, collapses and finished construction of player me.
     void on_tick(const sim::Snapshot& prev, const sim::Snapshot& curr, sim::PlayerId me, const Locate& locate,
                  render::Vec2 screen, double now_ms);
     void on_alert(AlertKind kind, double now_ms);
     void on_order(double now_ms);
-    // Golpe de herramienta de una figura que trabaja.
+    // Tool stroke of a working figure.
     void on_work(WorkSound kind, render::Vec2 at, render::Vec2 screen, double now_ms);
-    // Crepitar de los edificios en llamas a la vista (posiciones en pantalla).
+    // Crackle of the burning buildings in view (screen positions).
     void on_fires(const std::vector<render::Vec2>& burning, render::Vec2 screen, double now_ms);
 
     [[nodiscard]] std::vector<audio::SoundCue> take();
-    // Pieza que toca ahora (índice en SoundSpec::music).
+    // Piece playing now (index in SoundSpec::music).
     [[nodiscard]] std::int32_t music(double now_ms) const noexcept;
 
-    // Fondo: qué terrenos cuentan como agua o bosque, y el volumen 0..1 de cada bucle
-    // (por AmbientSlot), que sigue a lo que se ve en fade_ms.
+    // Ambience: which terrains count as water or forest, and the volume 0..1 of each loop
+    // (by AmbientSlot), which follows what is in view over fade_ms.
     [[nodiscard]] bool water_terrain(sim::TerrainId t) const noexcept { return t < water_.size() && water_[t] != 0; }
     [[nodiscard]] bool forest_terrain(sim::TerrainId t) const noexcept { return t < forest_.size() && forest_[t] != 0; }
     void on_view(const AmbientView& view, double now_ms);
@@ -66,10 +66,10 @@ private:
 
     const audio::SoundSpec* spec_;
     const GameData* data_;
-    std::vector<double> last_played_;  // por receta: última vez (ms)
+    std::vector<double> last_played_;  // per recipe: last time (ms)
     std::vector<audio::SoundCue> cues_;
     double last_combat_ms_ = -1.0e9;
-    std::vector<std::uint8_t> water_;   // por terreno
+    std::vector<std::uint8_t> water_;   // per terrain
     std::vector<std::uint8_t> forest_;
     std::array<float, audio::kAmbientCount> ambient_{};
     double last_view_ms_ = -1.0;

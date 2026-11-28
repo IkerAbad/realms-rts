@@ -1,42 +1,42 @@
 #pragma once
 
-// Escenarios hechos a mano (F3): formato, captura de un mapa generado y ediciones.
+// Hand-made scenarios (F3): format, capture of a generated map, and edits.
 //
-// Un escenario es un fichero TOML (el editor los guarda en escenarios/) que, al jugarlo,
-// viaja con los datos de la partida como config/escenario.toml: la repetición y la
-// partida en red lo llevan dentro.
+// A scenario is a TOML file (the editor saves them in scenarios/) that, when played,
+// travels with the match data as config/scenario.toml: the replay and the
+// networked match carry it inside.
 //
 //   name = "..."
 //   players = 2
 //   width = 128
 //   height = 128
-//   terrain = ["abcc...", ...]    # una letra por casilla: a = terreno 0 de terrain.toml
-//   elevation = ["0012...", ...]  # un dígito por casilla: nivel de altura
-//   [[building]] player = 0, type = "town_centre", at = [x, y]   (origen)
-//   [[node]] type = "tree", at = [x, y]                            (origen)
-//   [[unit]] player = 0, type = "villager", at = [x, y]              (casilla)
+//   terrain = ["abcc...", ...]    # one letter per tile: a = terrain 0 of terrain.toml
+//   elevation = ["0012...", ...]  # one digit per tile: height level
+//   [[building]] player = 0, type = "town_centre", at = [x, y]   (origin)
+//   [[node]] type = "tree", at = [x, y]                            (origin)
+//   [[unit]] player = 0, type = "villager", at = [x, y]              (tile)
 //
-// Para escribir escenarios a mano (F4) también vale, en lugar de terrain y elevation:
+// To write scenarios by hand (F4), instead of terrain and elevation, this also works:
 //
-//   base = "grassland"                  # terreno de todo el mapa
-//   base_level = 1                    # y su altura
-//   [[paint]] at = [x, y], radius = 3, to = [[x, y], ...]   # trazo de rombos
-//             terrain = "rock", raise = 1 | level = 2        # qué hace en cada rombo
-//   [[forest]] at = [x, y], radius = 9, density = 400, type = "tree"   # (por mil)
-//   [[unit]] ... count = 12, cols = 4  # un bloque de unidades desde at, fila a fila
+//   base = "grassland"                  # terrain of the whole map
+//   base_level = 1                    # and its height
+//   [[paint]] at = [x, y], radius = 3, to = [[x, y], ...]   # stroke of diamonds
+//             terrain = "rock", raise = 1 | level = 2        # what it does in each diamond
+//   [[forest]] at = [x, y], radius = 9, density = 400, type = "tree"   # (per thousand)
+//   [[unit]] ... count = 12, cols = 4  # a block of units from at, row by row
 //
-// y, en cualquier escenario:
+// and, in any scenario:
 //
-//   briefing = "..."                  # lo que se cuenta antes de jugar
-//   objectives_in_order = true        # tutorial: la interfaz enseña los pasos de uno en uno
-//   season = "winter"               # estación del escenario (H2, [[season.kind]])
-//   [[player]] stock = { food = 300, wood = 200 }   # almacén inicial, por orden
-//   [[building]] ... store = { food = 240 }           # campamento ya abastecido
+//   briefing = "..."                  # what is told before playing
+//   objectives_in_order = true        # tutorial: the interface shows the steps one at a time
+//   season = "winter"               # season of the scenario (H2, [[season.kind]])
+//   [[player]] stock = { food = 300, wood = 200 }   # starting store, in order
+//   [[building]] ... store = { food = 240 }           # camp already supplied
 //   [[objective]] player = 0, kind = "destroy", text = "...", target = 1,
 //                 building = "stone_tower" | unit = "knight" | unit = "*",
 //                 zone = [x0, y0, x1, y1], count = 10, resource = "food", seconds = 900
-//   kind: destruir, conservar, sobrevivir, llegar, reunir (tener en el almacén), derrotar,
-//         tener (unidades o edificios terminados) y recoger (lo recogido desde el principio)
+//   kind: destroy, keep, survive, reach, assemble (have in the store), defeat,
+//         have (units or finished buildings) and gather (what was gathered since the start)
 //         (sim/objectives.hpp)
 
 #include <cstdint>
@@ -52,63 +52,63 @@
 
 namespace realms::game {
 
-inline constexpr std::string_view kScenarioFile = "config/escenario.toml";
+inline constexpr std::string_view kScenarioFile = "config/scenario.toml";
 
 struct ScenarioDoc {
     LocalizedText name;
     LocalizedText briefing;
     sim::ScenarioParams params;
-    std::vector<LocalizedText> objective_texts;  // uno por objetivo de params.objectives
-    // objectives_in_order = true (un tutorial): la interfaz enseña los objetivos propios
-    // de uno en uno, en el orden del fichero. Las reglas no cambian: se cumplen igual.
+    std::vector<LocalizedText> objective_texts;  // one per objective of params.objectives
+    // objectives_in_order = true (a tutorial): the interface shows one's own objectives
+    // one at a time, in file order. The rules do not change: they are fulfilled the same way.
     bool objectives_in_order = false;
-    // season = "summer" (H2): la estación del escenario; manda sobre la del menú. Vacía: la
-    // del menú o la de engine.toml.
+    // season = "summer" (H2): the season of the scenario; it prevails over the menu's. Empty: the
+    // menu's or that of engine.toml.
     std::string season;
 };
 
-// Qué objetivos enseña la interfaz al jugador `local`: los suyos y los plazos pendientes
-// de los demás, en el orden del escenario. Con `in_order` (un tutorial), de sus pasos por
-// cumplir solo el primero; los de conservar son condiciones, no pasos, y se ven siempre.
+// Which objectives the interface shows to player `local`: their own and the pending deadlines
+// of the others, in scenario order. With `in_order` (a tutorial), of their steps still to
+// fulfil only the first; the keep ones are conditions, not steps, and are always shown.
 struct ObjectivesView {
-    std::vector<std::size_t> shown;  // índices en el orden del escenario
-    std::size_t steps = 0;           // pasos del jugador (todo lo suyo salvo conservar)
+    std::vector<std::size_t> shown;  // indices in scenario order
+    std::size_t steps = 0;           // steps of the player (all of theirs except keep)
     std::size_t steps_done = 0;
 };
 [[nodiscard]] ObjectivesView objectives_view(std::span<const sim::Objective> objectives,
                                              std::span<const sim::ObjectiveStatus> status, sim::PlayerId local,
                                              bool in_order);
 
-// Nombre de un tipo de objetivo en los ficheros ("destroy"...).
+// Name of an objective kind in the files ("destroy"...).
 [[nodiscard]] std::string_view objective_kind_key(sim::ObjectiveKind k) noexcept;
 
 [[nodiscard]] std::expected<ScenarioDoc, std::string> parse_scenario_doc(std::string_view text, const GameData& data,
-                                                                       std::string_view source = "<memoria>");
+                                                                       std::string_view source = "<memory>");
 [[nodiscard]] std::string scenario_doc_toml(const ScenarioDoc& doc, const GameData& data);
 
-// Lo que hay en un mundo (mapa, edificios, recursos, unidades) como escenario: el punto
-// de partida del editor.
+// What there is in a world (map, buildings, resources, units) as a scenario: the starting
+// point of the editor.
 [[nodiscard]] ScenarioDoc scenario_from_world(const sim::World& world, std::string name, std::int32_t players);
 
-// Datos de una partida con este escenario: ajustes con un puesto por jugador del
-// escenario (el 0, humano; los demás, la IA con el rival de settings).
+// Data of a match with this scenario: settings with one seat per player of the
+// scenario (player 0, human; the others, the AI with the rival from settings).
 [[nodiscard]] std::expected<GameData, std::string> with_scenario(const GameData& base, const ScenarioDoc& doc,
                                                                 MatchSettings settings);
 
-// Mapa simétrico para dos jugadores: la mitad del jugador 0 (respecto a la diagonal
-// x + y = ancho - 1) se refleja por el centro sobre la otra, con el jugador 1 en el
-// sitio del 0. Lo que cruza la diagonal se quita (sus dos copias se pisarían). Solo
-// para mapas cuadrados de dos jugadores; si no, devuelve el escenario tal cual.
+// Symmetric map for two players: player 0's half (relative to the diagonal
+// x + y = width - 1) is reflected through the centre onto the other, with player 1 in
+// player 0's place. Whatever crosses the diagonal is removed (its two copies would overlap). Only
+// for square two-player maps; otherwise, it returns the scenario as it is.
 [[nodiscard]] ScenarioDoc mirrored_scenario(const ScenarioDoc& doc, const GameData& data);
 
 // --- Ediciones -------------------------------------------------------------------
 
-// Terreno en un rombo de radio radius alrededor de center.
+// Terrain in a diamond of radius radius around center.
 void paint_terrain(sim::ScenarioParams& s, sim::TileCoord center, std::int32_t radius, sim::TerrainId terrain);
-// Sube (delta > 0) o baja la altura en el rombo, sin salir de [0, max_level].
+// Raises (delta > 0) or lowers the height in the diamond, without leaving [0, max_level].
 void raise(sim::ScenarioParams& s, sim::TileCoord center, std::int32_t radius, std::int32_t delta,
            std::int32_t max_level);
-// Quita lo último colocado que ocupa la casilla (las unidades primero). Falso si no hay nada.
+// Removes the last thing placed that occupies the tile (units first). False if there is nothing.
 bool erase_at(sim::ScenarioParams& s, sim::TileCoord tile, const GameData& data);
 
 }  // namespace realms::game

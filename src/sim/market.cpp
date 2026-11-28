@@ -158,7 +158,7 @@ void MarketSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         const MoveGoal* goal = registry.try_get<MoveGoal>(e);
         if (goal == nullptr || goal->order_id != c.move_order || goal->arrived) {
             if (++c.approaches >= 2) {
-                registry.remove<Caravan>(e);  // no llega al mercado: desiste
+                registry.remove<Caravan>(e);  // cannot reach the market: gives up
                 continue;
             }
             head_to(registry, movement, e, c, next_order_id, tick);

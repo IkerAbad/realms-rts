@@ -1,28 +1,28 @@
 #pragma once
 
-// Campañas (F4): capítulos históricos en orden, cada uno un escenario con objetivos.
+// Campaigns (F4): historical chapters in order, each one a scenario with objectives.
 //
 // data/campaigns/<id>/campaign.toml:
 //
-// Los textos (name, intro, title, date, history, work) pueden ser una cadena (español)
-// o una tabla por idioma: title = { es = "...", en = "..." }.
+// The texts (name, intro, title, date, history, work) can be a string (English)
+// or a table per language: title = { en = "...", xx = "..." }.
 //
 //   name = "..."
 //   intro = "..."
 //   [[chapter]]
 //   id = "toledo"
 //   title = "..."
-//   date = "mayo-junio de 1212"
-//   scenario = "1_toledo.toml"     # en la misma carpeta
-//   rival = "normal"               # perfil de IA por omisión ([[ai.profile]])
+//   date = "May-June 1212"
+//   scenario = "1_toledo.toml"     # in the same folder
+//   rival = "normal"               # default AI profile ([[ai.profile]])
 //   fog = true
-//   history = "..."                # nota histórica, texto propio
-//   [[chapter.source]]             # de dónde sale: cita literal verificada
+//   history = "..."                # historical note, our own text
+//   [[chapter.source]]             # where it comes from: a verified literal quote
 //   quote = "..."
-//   work = "Wikipedia, «Battle of Las Navas de Tolosa»"
+//   work = "Wikipedia, "Battle of Las Navas de Tolosa""
 //   url = "https://..."
 //
-// El progreso del jugador (capítulos ganados) va en un fichero suyo, no en data/.
+// The player's progress (chapters won) goes in a file of its own, not in data/.
 
 #include <cstdint>
 #include <expected>
@@ -39,7 +39,7 @@ inline constexpr std::string_view kCampaignDir = "campaigns";
 inline constexpr std::string_view kCampaignFile = "campaign.toml";
 
 struct CampaignSource {
-    std::string quote;  // literal, en su idioma original
+    std::string quote;  // literal, in its original language
     LocalizedText work;
     std::string url;
 };
@@ -48,15 +48,15 @@ struct CampaignChapter {
     std::string id;
     LocalizedText title;
     LocalizedText date;
-    std::string scenario;  // fichero, relativo a la carpeta de la campaña
-    std::string rival;     // vacío: el del menú
+    std::string scenario;  // file, relative to the campaign's folder
+    std::string rival;     // empty: the menu's
     bool fog = false;
     LocalizedText history;
     std::vector<CampaignSource> sources;
 };
 
 struct Campaign {
-    std::string id;  // nombre de la carpeta
+    std::string id;  // name of the folder
     LocalizedText name;
     LocalizedText intro;
     std::vector<CampaignChapter> chapters;
@@ -64,19 +64,19 @@ struct Campaign {
 };
 
 [[nodiscard]] std::expected<Campaign, std::string> parse_campaign(std::string_view text,
-                                                                std::string_view source = "<memoria>");
+                                                                std::string_view source = "<memory>");
 
-// Todas las campañas de data_dir/campaigns, por id. Las que no se leen, en errors.
+// All the campaigns in data_dir/campaigns, by id. Those that cannot be read, in errors.
 [[nodiscard]] std::vector<Campaign> load_campaigns(const std::filesystem::path& data_dir,
                                                    std::vector<std::string>& errors);
 
-// Capítulos ganados, como "campaña/capítulo".
+// Chapters won, as "campaign/chapter".
 struct CampaignProgress {
     std::vector<std::string> won;
 
     [[nodiscard]] bool has_won(std::string_view campaign, std::string_view chapter) const;
     void mark_won(std::string_view campaign, std::string_view chapter);
-    // Se puede jugar el primero y los que siguen a uno ganado.
+    // The first one can be played, and those that follow one that was won.
     [[nodiscard]] bool unlocked(const Campaign& c, std::size_t chapter) const;
 };
 

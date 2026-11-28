@@ -79,7 +79,7 @@ TEST_CASE("Órdenes al azar: las invariantes detectan lo que está mal") {
     world.set_stock(0, negative);
     const auto bad = realms::game::check_invariants(world);
     REQUIRE(bad);
-    CHECK(bad->find("negativo") != std::string::npos);
+    CHECK(bad->find("negative") != std::string::npos);
 }
 
 // Encontrado por realms_fuzz: una orden con una unidad repetida (puede llegar por la red)

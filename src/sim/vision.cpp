@@ -37,14 +37,14 @@ std::int32_t VisionSystem::daylight_percent(Tick tick) const noexcept {
     const std::int64_t night = params_.night_sight_percent;
     const std::int64_t tw = params_.twilight_ticks;
     if (t >= params_.day_ticks) {
-        return static_cast<std::int32_t>(night);  // noche
+        return static_cast<std::int32_t>(night);  // night
     }
     if (tw > 0 && t < tw) {
-        return static_cast<std::int32_t>(night + (kPercent - night) * t / tw);  // amanecer
+        return static_cast<std::int32_t>(night + (kPercent - night) * t / tw);  // dawn
     }
     const std::int64_t to_dusk = params_.day_ticks - t;
     if (tw > 0 && to_dusk < tw) {
-        return static_cast<std::int32_t>(night + (kPercent - night) * to_dusk / tw);  // anochecer
+        return static_cast<std::int32_t>(night + (kPercent - night) * to_dusk / tw);  // dusk
     }
     return kPercent;
 }

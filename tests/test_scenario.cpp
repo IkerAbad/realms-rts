@@ -138,13 +138,13 @@ TEST_CASE("Escenario: errores claros en el fichero") {
     };
     CHECK(broken("players = 2", "players = 9").error().find("players") != std::string::npos);
     CHECK(broken("type = \"town_centre\"", "type = \"castillo\"").error().find("castillo") != std::string::npos);
-    CHECK(broken("width = 256", "width = 255").error().find("casillas") != std::string::npos);
+    CHECK(broken("width = 256", "width = 255").error().find("tiles") != std::string::npos);
     // Una letra que no es un terreno.
     std::string bad_letter = good;
     bad_letter[bad_letter.find("terrain = [\n  \"") + 15] = 'z';  // la primera casilla
     const auto letter = realms::game::parse_scenario_doc(bad_letter, d);
     REQUIRE_FALSE(letter.has_value());
-    CHECK(letter.error().find("terreno") != std::string::npos);
+    CHECK(letter.error().find("terrain") != std::string::npos);
 }
 
 TEST_CASE("Escenario: el mapa reflejado es igual visto desde los dos jugadores") {

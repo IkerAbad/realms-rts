@@ -159,8 +159,8 @@ TEST_CASE("Repetición: se rechazan ficheros ajenos, truncados, corruptos o de o
         const auto d = realms::game::decode_replay(bytes);
         return d ? std::string() : d.error();
     };
-    CHECK(error_of({}).find("no es una repetición") != std::string::npos);
-    CHECK(error_of(std::vector<std::uint8_t>{0x68, 0x6f, 0x6c, 0x61}).find("no es una repetición") != std::string::npos);
+    CHECK(error_of({}).find("not a replay") != std::string::npos);
+    CHECK(error_of(std::vector<std::uint8_t>{0x68, 0x6f, 0x6c, 0x61}).find("not a replay") != std::string::npos);
 
     auto truncated = good;
     truncated.resize(truncated.size() - 3);
@@ -175,11 +175,11 @@ TEST_CASE("Repetición: se rechazan ficheros ajenos, truncados, corruptos o de o
     }
     auto corrupt = good;
     corrupt[good.size() / 2] = static_cast<std::uint8_t>(corrupt[good.size() / 2] ^ 0x01U);
-    CHECK(error_of(corrupt).find("corrupta") != std::string::npos);
+    CHECK(error_of(corrupt).find("corrupt") != std::string::npos);
 
     auto other_version = good;
     other_version[8] = static_cast<std::uint8_t>(realms::game::kReplayFormatVersion + 1);
-    CHECK(error_of(other_version).find("versión") != std::string::npos);
+    CHECK(error_of(other_version).find("version") != std::string::npos);
 }
 
 TEST_CASE("Repetición: las de antes del cambio de nombre a Realms se siguen abriendo") {

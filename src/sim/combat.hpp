@@ -39,8 +39,8 @@ enum class TargetClass : std::uint8_t {
     AttackingMe,  // armed unit targeting whoever is searching (self-preservation)
     Armed,        // can hurt troops
     Siege,        // siege engine (only attacks buildings)
-    Carrier,      // bagaje
-    Worker,       // aldeano
+    Carrier,      // baggage
+    Worker,       // villager
     Other,
 };
 
@@ -85,7 +85,7 @@ struct CombatParams {
     std::int32_t hp_percent_per_level = 0;
     std::int32_t attack_percent_per_level = 0;
     std::int32_t armor_every_levels = 0;  // +1 armour every so many levels (0 = never)
-    Fixed hero_aura_radius;               // casillas
+    Fixed hero_aura_radius;               // tiles
     std::int32_t hero_aura_attack_percent = 0;
     std::int32_t hero_name_count = 0;     // available names (the text, in the presentation)
     // Order of preference when choosing a target alone: first the class that comes earlier in the

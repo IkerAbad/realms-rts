@@ -15,7 +15,7 @@ std::int32_t FatigueSystem::scaled(UnitTypeId type, std::int64_t amount) const n
 }
 
 void FatigueSystem::refresh(Fatigue& f) const noexcept {
-    // Lineal: fresca, 100 %; agotada, exhausted_*_percent.
+    // Linear: fresh, 100 %; exhausted, exhausted_*_percent.
     const auto at = [&](std::int32_t exhausted) {
         return static_cast<std::int32_t>(kPercent - std::int64_t{kPercent - exhausted} * f.value / kFullFatigue);
     };

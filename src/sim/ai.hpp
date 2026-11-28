@@ -33,12 +33,12 @@ enum class AiBehavior : std::uint8_t {
     Villagers,  // villagers up to the target
     Houses,     // a house before running out of room
     Barracks,   // barracks once there is a certain number of villagers
-    Farms,      // granjas cuando no queda comida natural cerca
+    Farms,      // farms when there is no natural food left nearby
     Dropoffs,   // stores next to distant resources that are already worked
-    Builders,   // obras sin constructores suficientes
+    Builders,   // construction without enough builders
     Gather,     // idle villagers to the resource with the largest shortfall
     Army,       // the barracks trains in a cycle
-    Attack,     // oleadas crecientes en ataque-movimiento
+    Attack,     // growing waves in attack-move
     // Modules that think better ("normal" profile).
     ArmyCounter,     // trains the type that does best against the known enemy army
     AttackStrength,  // attacks when its strength exceeds the enemy's; retreats if it is losing the battle
@@ -69,7 +69,7 @@ struct AiProfile {
     std::int32_t dropoff_distance_tiles = 0; // a new store if the resource is further than this
     std::int32_t dropoff_min_gatherers = 0;  // ... and at least this many villagers work it
     std::int32_t builders = 1;               // villagers it sends to each construction
-    std::int32_t gatherers_per_farm = 1;     // granjas deseadas = recolectores de comida deseados / esto
+    std::int32_t gatherers_per_farm = 1;     // desired farms = desired food gatherers / this
     std::int32_t build_gap_tiles = 0;        // free tiles around its buildings
     std::int32_t build_search_radius_tiles = 0;
     std::int32_t first_wave = 0;             // size of the first attack
@@ -205,9 +205,9 @@ struct AiPlayerState {
     std::int32_t wave_size = 0;
     std::int32_t army_cycle = 0;
     std::int32_t waves_sent = 0;
-    std::vector<entt::entity> scouts;       // exploradores en curso
+    std::vector<entt::entity> scouts;       // explorers in progress
     std::vector<TileCoord> scout_targets;   // point each one is heading for (parallel to scouts)
-    std::vector<TileCoord> explore_done;    // puntos visitados o inalcanzables: no se repiten
+    std::vector<TileCoord> explore_done;    // points visited or unreachable: not repeated
     std::vector<std::int64_t> enemy_seen_milli;  // by type: remembered enemy units (thousandths)
     std::vector<entt::entity> ambushers;    // ambushing ranged units (ambush module)
     TileCoord ambush_spot{-1, -1};          // their forest clearing (-1: not chosen)

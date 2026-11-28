@@ -24,7 +24,7 @@ Current g_current;
 std::filesystem::path g_root;
 std::filesystem::path g_log;
 CrashNotify g_notify = nullptr;
-std::atomic<bool> g_writing{false};  // un informe a la vez (una caída dentro de otra)
+std::atomic<bool> g_writing{false};  // one report at a time (a crash inside another)
 
 #if defined(_MSC_VER)
 constexpr std::string_view kCompiler = "MSVC/clang-cl";
@@ -33,33 +33,33 @@ constexpr std::string_view kCompiler = "Clang";
 #elif defined(__GNUC__)
 constexpr std::string_view kCompiler = "GCC";
 #else
-constexpr std::string_view kCompiler = "desconocido";
+constexpr std::string_view kCompiler = "unknown";
 #endif
 
 #ifdef NDEBUG
 constexpr std::string_view kBuild = "optimizada";
 #else
-constexpr std::string_view kBuild = "depuración";
+constexpr std::string_view kBuild = "debug";
 #endif
 
 std::string signal_name(int sig) {
     switch (sig) {
         case SIGSEGV:
-            return "SIGSEGV (acceso a memoria no válida)";
+            return "SIGSEGV (invalid memory access)";
         case SIGABRT:
-            return "SIGABRT (abort, a menudo una aserción)";
+            return "SIGABRT (abort, often an assertion)";
         case SIGFPE:
-            return "SIGFPE (error aritmético)";
+            return "SIGFPE (arithmetic error)";
         case SIGILL:
-            return "SIGILL (instrucción no válida)";
+            return "SIGILL (invalid instruction)";
         default:
-            return std::format("señal {}", sig);
+            return std::format("signal {}", sig);
     }
 }
 
 void on_signal(int sig) {
     write_crash_report(signal_name(sig));
-    std::signal(sig, SIG_DFL);  // y termina como habría terminado
+    std::signal(sig, SIG_DFL);  // and ends as it would have ended
     std::raise(sig);
 }
 
@@ -69,9 +69,9 @@ void on_signal(int sig) {
         try {
             std::rethrow_exception(e);
         } catch (const std::exception& ex) {
-            reason = std::format("excepción no capturada: {}", ex.what());
+            reason = std::format("uncaught exception: {}", ex.what());
         } catch (...) {
-            reason = "excepción no capturada de tipo desconocido";
+            reason = "uncaught exception of unknown type";
         }
     }
     write_crash_report(reason);
@@ -113,23 +113,23 @@ std::optional<std::filesystem::path> write_crash_report(std::string_view reason)
         if (g_notify != nullptr) {
             g_notify(reason);
         }
-        std::filesystem::path dir = g_root / std::format("informe-{}", time_stamp());
-        // Dos informes en el mismo segundo: otra carpeta.
+        std::filesystem::path dir = g_root / std::format("report-{}", time_stamp());
+        // Two reports in the same second: another folder.
         for (int n = 2; std::filesystem::exists(dir); ++n) {
-            dir = g_root / std::format("informe-{}-{}", time_stamp(), n);
+            dir = g_root / std::format("report-{}-{}", time_stamp(), n);
         }
         std::filesystem::create_directories(dir);
-        std::ofstream txt(dir / "informe.txt", std::ios::binary);
-        txt << std::format("Qué pasó: {}\nCompilación: {}, {}\n", reason, kCompiler, kBuild);
+        std::ofstream txt(dir / "report.txt", std::ios::binary);
+        txt << std::format("What happened: {}\nBuild: {}, {}\n", reason, kCompiler, kBuild);
         if (g_current.recorder != nullptr && g_current.world != nullptr) {
             const sim::World& w = *g_current.world;
             txt << std::format("Tick: {}\n", w.tick());
             const Replay replay = g_current.recorder->finish(w);
-            if (save_replay(dir / "partida.rep", replay)) {
-                txt << "Repetición: partida.rep (realms --verify-replay partida.rep la reproduce)\n";
+            if (save_replay(dir / "match.rep", replay)) {
+                txt << "Replay: match.rep (realms --verify-replay match.rep plays it)\n";
             }
         } else {
-            txt << "Sin partida en curso.\n";
+            txt << "No match in progress.\n";
         }
         txt.close();
         std::error_code ec;
@@ -139,7 +139,7 @@ std::optional<std::filesystem::path> write_crash_report(std::string_view reason)
         }
         out = dir;
     } catch (...) {
-        // Un informe que falla no debe tapar el fallo original.
+        // A report that fails must not hide the original failure.
     }
     g_writing = false;
     return out;

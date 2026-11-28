@@ -284,7 +284,7 @@ TEST_CASE("Datos de sonido: errores claros en sound.toml") {
     REQUIRE(sustain_once.has_value());  // loop_ms = 0 es un sonido normal
     const auto bad_sustain = replaced("{ wave = \"sine\", freq_start_hz = 2400", "{ wave = \"sine\", sustain = true, freq_start_hz = 2400");
     REQUIRE_FALSE(bad_sustain.has_value());
-    CHECK(bad_sustain.error().find("bucle") != std::string::npos);
+    CHECK(bad_sustain.error().find("looping") != std::string::npos);
 }
 
 namespace {

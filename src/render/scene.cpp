@@ -139,7 +139,7 @@ void SceneBuilder::add_sprite(const Sprite& sprite, Vec2 at, Rgba color, bool mi
 
 bool SceneBuilder::is_flat(const SceneObject& o) const {
     if (o.art == SceneObject::Art::None || o.art_type < 0) {
-        return true;  // rombos planos
+        return true;  // flat diamonds
     }
     return o.art == SceneObject::Art::Building && static_cast<std::size_t>(o.art_type) < atlas_->flat_buildings.size() &&
            atlas_->flat_buildings[static_cast<std::size_t>(o.art_type)] != 0;

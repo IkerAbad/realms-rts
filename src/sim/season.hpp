@@ -36,7 +36,7 @@ struct SeasonEffects {
 struct SeasonParams {
     std::array<SeasonEffects, kSeasonCount> seasons{};  // all at 100 %: no effect
     std::uint8_t start = kSummer;  // which season the match starts in
-    Tick season_ticks = 0;         // 0: no cambia
+    Tick season_ticks = 0;         // 0: does not change
 };
 
 // Season at the given tick (index in seasons).

@@ -47,9 +47,9 @@ struct MedicineParams {
 };
 
 struct MedicineTickStats {
-    std::int32_t patients = 0;     // ingresados
-    std::int32_t admitted = 0;     // ingresos este tick
-    std::int32_t discharged = 0;   // altas este tick
+    std::int32_t patients = 0;     // admitted
+    std::int32_t admitted = 0;     // admissions this tick
+    std::int32_t discharged = 0;   // discharges this tick
     std::int32_t died = 0;         // dead when their post fell
 };
 

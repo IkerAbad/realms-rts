@@ -290,7 +290,7 @@ bool SupplySystem::forage(entt::registry& registry, MovementSystem& movement, Ec
     const Fixed reach = Fixed::from_int(r);
     const std::int64_t reach_sq = mul_wide(reach, reach);
     const TileCoord t = tile_of(pos);
-    entt::entity farm = entt::null;   // granja enemiga con grano
+    entt::entity farm = entt::null;   // enemy farm with grain
     entt::entity store = entt::null;  // enemy food store (the village)
     bool forest = false;
     // Fixed scan by rows: on a tie, the first one found.
@@ -327,7 +327,7 @@ bool SupplySystem::forage(entt::registry& registry, MovementSystem& movement, Ec
         n.amount -= std::min(n.amount, food);
         taken_from(registry.get<Owner>(farm).player);
         if (n.amount <= 0) {
-            economy.deplete(registry, movement, farm);  // granja vaciada
+            economy.deplete(registry, movement, farm);  // farm emptied
         }
         return true;
     }
@@ -412,7 +412,7 @@ void SupplySystem::update(entt::registry& registry, MovementSystem& movement, Ec
             }
         }
 
-        // 2. Reabastecimiento junto a una fuente propia.
+        // 2. Restocking next to an own source.
         if ((s.rations >= st.rations && s.ammo >= st.ammo) || (entt::to_integral(e) + tick) % interval != 0) {
             continue;
         }

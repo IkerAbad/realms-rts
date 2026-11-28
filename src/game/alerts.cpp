@@ -24,7 +24,7 @@ bool AlertTracker::allow(AlertKind kind, sim::TileCoord where, sim::Tick tick) {
 std::vector<Alert> AlertTracker::update(const sim::Snapshot& prev, const sim::Snapshot& curr, sim::PlayerId me) {
     std::vector<Alert> out;
     if (prev.entities.empty() && prev.objects.empty()) {
-        return out;  // primer estado: no hay con qué comparar
+        return out;  // first state: there is nothing to compare with
     }
     const auto raise = [&](AlertKind kind, sim::TileCoord where) {
         if (allow(kind, where, curr.tick)) {
@@ -60,10 +60,10 @@ std::vector<Alert> AlertTracker::update(const sim::Snapshot& prev, const sim::Sn
         }
         const auto it = before.find(e.id);
         if (it == before.end()) {
-            raise(AlertKind::UnitReady, t);  // nueva: recién producida
+            raise(AlertKind::UnitReady, t);  // new: just produced
         } else if (e.routing && !it->second->routing) {
             raise(AlertKind::Rout, t);
-        } else if (e.hp < it->second->hp && !e.admitted && !e.sick) {  // la enfermedad no es un ataque
+        } else if (e.hp < it->second->hp && !e.admitted && !e.sick) {  // disease is not an attack
             raise(AlertKind::UnderAttack, t);
         }
     }

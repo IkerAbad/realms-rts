@@ -98,7 +98,7 @@ private:
         std::vector<std::int32_t> stuck;
         std::vector<std::int32_t> passing;   // ticks it has left passing through its own units
         std::vector<std::uint8_t> fighting;  // with a target or in attack-move
-        std::vector<std::uint8_t> waiting;  // esperando camino del planificador
+        std::vector<std::uint8_t> waiting;  // waiting for a path from the planner
         std::vector<Fixed> blob_radius;  // expected radius of the cluster of its order
         std::vector<FVec2> goal_point;
         std::vector<std::int32_t> owner;  // player (-1 ownerless): for the gates
@@ -107,7 +107,7 @@ private:
         // Spatial grid by counting sort: cell_start[c]..cell_start[c+1].
         std::vector<std::uint32_t> cell_start;
         std::vector<std::uint32_t> cell_units;
-        std::vector<std::uint32_t> neighbors;  // max_neighbors por unidad
+        std::vector<std::uint32_t> neighbors;  // max_neighbors per unit
         std::vector<std::uint32_t> neighbor_count;
     };
 

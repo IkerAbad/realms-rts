@@ -62,7 +62,7 @@ std::expected<LockstepSession, std::string> LockstepSession::host(std::uint16_t 
                                                                   const LockstepConfig& config,
                                                                   std::uint64_t data_hash, sim::Tick end_tick) {
     if (auto_start_players != 0 && (auto_start_players < 2 || auto_start_players > config.max_players)) {
-        return std::unexpected(std::format("una partida en red es de 2 a {} jugadores, no de {}", config.max_players,
+        return std::unexpected(std::format("a networked match has 2 to {} players, not {}", config.max_players,
                                            auto_start_players));
     }
     auto listener = net::Listener::listen(port);
@@ -106,7 +106,7 @@ std::optional<std::string> LockstepSession::connect_to_host() {
     w.u8(static_cast<std::uint8_t>(Msg::Hello));
     w.u32(kLockstepProtocolVersion);
     w.u64(data_hash_);
-    host_->send(w.out());  // sale en cuanto se conecte
+    host_->send(w.out());  // goes out as soon as it connects
     retry_at_.reset();
     return std::nullopt;
 }
@@ -173,7 +173,7 @@ void LockstepSession::poll(std::int32_t wait_ms) {
         for (Peer& p : peers_) {
             const bool was_open = p.conn.open();
             const bool alive = p.conn.pump();
-            // Lo que llegó antes del cierre se procesa igual (p. ej. su mensaje de fin).
+            // What arrived before the close is processed anyway (e.g. their end message).
             while (auto frame = p.conn.receive()) {
                 if (state_ == LockstepState::Failed) {
                     break;
@@ -185,7 +185,7 @@ void LockstepSession::poll(std::int32_t wait_ms) {
             }
         }
         for (const sim::PlayerId player : lost) {
-            // Primer turno del que no llegó nada suyo: nadie lo ha podido ejecutar.
+            // First turn from which nothing of theirs arrived: nobody can have run it.
             const auto it = std::ranges::find(peers_, player, &Peer::player);
             const std::uint32_t from = it->last_turn ? *it->last_turn + 1 : static_cast<std::uint32_t>(delay_turns_);
             ByteWriter w;
@@ -196,7 +196,7 @@ void LockstepSession::poll(std::int32_t wait_ms) {
             drop(player, from);
         }
         if (state_ == LockstepState::Lobby) {
-            // En la sala, quien se va deja su sitio.
+            // In the lobby, whoever leaves gives up their place.
             const std::size_t before = peers_.size();
             std::erase_if(peers_, [](const Peer& p) { return !p.conn.open(); });
             if (peers_.size() != before) {
@@ -211,8 +211,8 @@ void LockstepSession::poll(std::int32_t wait_ms) {
             }
             handle_client_frame(std::move(*frame));
         }
-        // Sin bienvenida aún, el anfitrión puede no estar escuchando: se reintenta
-        // cada connect_retry_ms durante connect_timeout_ms (sin bloquear).
+        // Without a welcome yet, the host may not be listening: it retries
+        // every connect_retry_ms for connect_timeout_ms (without blocking).
         const bool joining = state_ == LockstepState::Lobby && turn_ticks_ == 0;
         if (!alive && joining && ms_since(created_) < config_.connect_timeout_ms) {
             if (!retry_at_) {
@@ -223,14 +223,14 @@ void LockstepSession::poll(std::int32_t wait_ms) {
                 }
             }
         } else if (joining && ms_since(created_) >= config_.connect_timeout_ms) {
-            fail(std::format("no se pudo conectar con {}:{} en {} ms: {}", join_address_, join_port_,
-                             config_.connect_timeout_ms, host_->error().empty() ? "sin respuesta" : host_->error()));
+            fail(std::format("could not connect to {}:{} in {} ms: {}", join_address_, join_port_,
+                             config_.connect_timeout_ms, host_->error().empty() ? "no answer" : host_->error()));
         } else if (!alive && (state_ == LockstepState::Running || state_ == LockstepState::Lobby)) {
-            fail("se perdió la conexión con el anfitrión: " + host_->error());
+            fail("the connection to the host was lost:" + host_->error());
         }
     }
     if (state_ == LockstepState::Lobby && auto_start_ != 0 && ms_since(created_) > config_.lobby_timeout_ms) {
-        fail(std::format("los jugadores no llegaron a reunirse en {} ms", config_.lobby_timeout_ms));
+        fail(std::format("the players did not gather within {} ms", config_.lobby_timeout_ms));
     }
 }
 
@@ -251,7 +251,7 @@ void LockstepSession::send_roster() {
 
 void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> frame) {
     if (frame.empty()) {
-        from.conn.close("mensaje vacío");
+        from.conn.close("empty message");
         return;
     }
     const auto type = static_cast<Msg>(frame[0]);
@@ -263,13 +263,13 @@ void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> fr
         const auto welcomed = std::ranges::count_if(peers_, [](const Peer& p) { return p.welcomed; });
         const std::int64_t capacity = auto_start_ != 0 ? auto_start_ : config_.max_players;
         if (type != Msg::Hello || !r.ok()) {
-            reason = "se esperaba el saludo";
+            reason = "the greeting was expected";
         } else if (version != kLockstepProtocolVersion) {
-            reason = std::format("protocolo {} (el anfitrión usa el {})", version, kLockstepProtocolVersion);
+            reason = std::format("protocol {} (the host uses {})", version, kLockstepProtocolVersion);
         } else if (hash != data_hash_) {
-            reason = "los ficheros de datos no son los mismos que los del anfitrión";
+            reason = "the data files are not the same as the host's";
         } else if (state_ != LockstepState::Lobby || welcomed + 1 >= capacity) {
-            reason = "la partida está completa o ya ha empezado";
+            reason = "the match is full or has already started";
         }
         if (!reason.empty()) {
             from.conn.send(reject_frame(reason));
@@ -295,7 +295,7 @@ void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> fr
     }
     bool ok = false;
     if (type == Msg::Turn && frame.size() > 1 + sizeof(std::uint32_t)) {
-        // El jugador va tras el número de turno: solo puede hablar por sí mismo.
+        // The player goes after the turn number: one can only speak for oneself.
         ok = frame[1 + sizeof(std::uint32_t)] == from.player && handle_turn(frame);
         if (ok) {
             ByteReader r(std::span<const std::uint8_t>(frame).subspan(1));
@@ -304,12 +304,12 @@ void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> fr
     } else if (type == Msg::Done && frame.size() > 1) {
         ok = frame[1] == from.player && handle_done(frame);
     } else if (type == Msg::Chat && frame.size() > 1) {
-        // En la sala los puestos se renumeran al empezar: el remitente lo pone el anfitrión.
+        // In the lobby the seats are renumbered on starting: the host sets the sender.
         frame[1] = from.player;
         ok = handle_chat(frame);
     }
     if (!ok) {
-        fail(std::format("mensaje no válido del jugador {}", from.player));
+        fail(std::format("invalid message from player {}", from.player));
         return;
     }
     relay(&from, frame);
@@ -317,7 +317,7 @@ void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> fr
 
 void LockstepSession::handle_client_frame(std::vector<std::uint8_t> frame) {
     if (frame.empty()) {
-        fail("mensaje vacío del anfitrión");
+        fail("empty message from the host");
         return;
     }
     const auto body = std::span<const std::uint8_t>(frame).subspan(1);
@@ -328,7 +328,7 @@ void LockstepSession::handle_client_frame(std::vector<std::uint8_t> frame) {
             return;
         case Msg::Reject: {
             ByteReader r(body);
-            fail("el anfitrión no admite la conexión: " + r.str());
+            fail("the host does not accept the connection:" + r.str());
             return;
         }
         case Msg::Roster: {
@@ -357,7 +357,7 @@ void LockstepSession::handle_client_frame(std::vector<std::uint8_t> frame) {
             break;
     }
     if (!ok) {
-        fail(std::format("mensaje no válido del anfitrión (tipo {})", frame[0]));
+        fail(std::format("invalid message from the host (type {})", frame[0]));
     }
 }
 
@@ -369,7 +369,7 @@ void LockstepSession::apply_welcome(std::span<const std::uint8_t> body) {
     hash_every_ = static_cast<std::int32_t>(r.u32());
     end_tick_ = r.u32();
     if (!r.ok() || local_ == 0 || turn_ticks_ <= 0 || delay_turns_ <= 0 || hash_every_ <= 0) {
-        fail("bienvenida no válida");
+        fail("invalid welcome");
         return;
     }
     next_send_turn_ = static_cast<std::uint32_t>(delay_turns_);
@@ -382,7 +382,7 @@ void LockstepSession::apply_start(std::span<const std::uint8_t> body) {
     const std::uint8_t profile = r.u8();
     std::string settings = r.str();
     if (!r.ok() || turn_ticks_ == 0 || players < 2 || me == 0 || me >= players || state_ != LockstepState::Lobby) {
-        fail("el anfitrión empezó sin una bienvenida válida");
+        fail("the host started without a valid welcome");
         return;
     }
     local_ = me;
@@ -399,7 +399,7 @@ void LockstepSession::start(std::string settings, std::uint8_t takeover_profile)
     if (!is_host_ || state_ != LockstepState::Lobby) {
         return;
     }
-    // Los que siguen conectados, numerados de nuevo sin huecos.
+    // Those still connected, renumbered without gaps.
     std::erase_if(peers_, [](const Peer& p) { return !p.conn.open() || !p.welcomed; });
     players_ = static_cast<std::uint8_t>(peers_.size() + 1);
     connected_ = players_;
@@ -445,7 +445,7 @@ LockstepSession::TurnInputs& LockstepSession::inputs(std::uint32_t turn) {
 
 bool LockstepSession::has_input(const TurnInputs* in, sim::PlayerId player, std::uint32_t turn) const {
     if (dropped_[player] && turn >= *dropped_[player]) {
-        return true;  // abandonó: sus turnos desde entonces van vacíos
+        return true;  // left: their turns from then on are empty
     }
     return in != nullptr && in->by_player[player].has_value();
 }
@@ -461,15 +461,15 @@ bool LockstepSession::handle_turn(std::span<const std::uint8_t> frame) {
     const std::uint64_t hash = r.u64();
     std::vector<sim::Command> commands(r.count(1));
     for (sim::Command& c : commands) {
-        // El relevo de la IA solo lo decide la sesión.
+        // Only the session decides the AI takeover.
         if (!read_command(r, c) || c.type == sim::CommandType::AiTakeover) {
             return false;
         }
-        // Nadie da órdenes por otro ni para otro momento.
+        // Nobody gives orders on behalf of someone else or for another moment.
         c.player = player;
         c.tick = turn * static_cast<std::uint32_t>(turn_ticks_);
     }
-    // Un jugador va como mucho input_delay_turns turnos por delante: más es un error.
+    // A player goes at most input_delay_turns turns ahead: more is an error.
     const auto delay = static_cast<std::uint32_t>(delay_turns_);
     if (!r.ok() || r.remaining() != 0 || player >= players_ || player == local_ || turn < delay ||
         turn < next_run_turn_ || turn > next_run_turn_ + 2 * delay + 1 ||
@@ -518,7 +518,7 @@ void LockstepSession::send_chat(std::string_view text) {
     if (text.empty() || state_ == LockstepState::Failed) {
         return;
     }
-    // Se corta sin partir un carácter UTF-8 (los bytes de continuación son 10xxxxxx).
+    // It is cut without splitting a UTF-8 character (continuation bytes are 10xxxxxx).
     constexpr unsigned kContinuationMask = 0xC0U;
     constexpr unsigned kContinuation = 0x80U;
     std::size_t n = std::min(text.size(), static_cast<std::size_t>(config_.chat_max_chars));
@@ -530,7 +530,7 @@ void LockstepSession::send_chat(std::string_view text) {
     w.u8(static_cast<std::uint8_t>(Msg::Chat));
     w.u8(local_);
     w.str(text.substr(0, n));
-    handle_chat(w.out());  // también en el registro propio
+    handle_chat(w.out());  // also in one's own log
     send_to_all(w.out());
 }
 
@@ -554,8 +554,8 @@ void LockstepSession::drop(sim::PlayerId player, std::uint32_t from_turn) {
         }
     }
     finals_[player].reset();
-    chat_.push_back({player, "(ha abandonado; la IA toma su bando)"});
-    // Sus hashes ya no llegarán: lo que solo esperaba los suyos queda confirmado.
+    chat_.push_back({player, "(has left; the AI takes over their side)"});
+    // Their hashes will no longer arrive: whatever was only waiting for theirs is confirmed.
     check_hashes();
     check_done();
 }
@@ -662,7 +662,7 @@ void LockstepSession::stall_check() {
             missing += std::format("{}{}", missing.empty() ? "" : ", ", p);
         }
     }
-    fail(std::format("{} ms sin las órdenes del turno {} de los jugadores {}", config_.stall_timeout_ms,
+    fail(std::format("{} ms without the orders of turn {} from players {}", config_.stall_timeout_ms,
                      next_run_turn_, missing));
 }
 
@@ -691,7 +691,7 @@ void LockstepSession::check_hashes() {
         return true;
     });
     if (desync_) {
-        fail(std::format("desincronización en el tick {}: el hash del jugador {} es {:016x} y el propio {:016x}",
+        fail(std::format("desynchronisation at tick {}: player {}'s hash is {:016x} and ours {:016x}",
                          desync_->tick, desync_->player, desync_->remote, desync_->local));
         return;
     }
@@ -729,12 +729,12 @@ void LockstepSession::check_done() {
         }
         const auto& [tick, hash] = *finals_[p];
         if (tick != own_final_->first) {
-            fail(std::format("el jugador {} terminó en el tick {} y este en el {}", p, tick, own_final_->first));
+            fail(std::format("player {} finished at tick {} and this one at {}", p, tick, own_final_->first));
             return;
         }
         if (hash != own_final_->second) {
             desync_ = Desync{tick, p, own_final_->second, hash};
-            fail(std::format("desincronización al final (tick {}): el hash del jugador {} es {:016x} y el propio "
+            fail(std::format("desynchronisation at the end (tick {}): player {}'s hash is {:016x} and ours"
                              "{:016x}",
                              tick, p, hash, own_final_->second));
             return;

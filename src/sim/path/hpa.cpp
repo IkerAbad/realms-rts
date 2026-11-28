@@ -121,7 +121,7 @@ std::int32_t HpaGraph::rebuild(const PassGrid& grid, std::span<const std::uint8_
             edge_cost_.push_back(e.cost);
         }
     }
-    const std::size_t abstract_nodes = nodes_.size() + 2;  // + origen y destino temporales
+    const std::size_t abstract_nodes = nodes_.size() + 2;  // + temporary origin and destination
     stamp_.assign(abstract_nodes, 0);
     g_.assign(abstract_nodes, kUnreached);
     parent_.assign(abstract_nodes, 0);

@@ -53,7 +53,7 @@ struct Fire {
     std::int32_t burn_acc = 0;  // thousandths of health burnt not yet deducted
 };
 
-// Unidad apagando un edificio propio.
+// Unit putting out an own building.
 struct Extinguisher {
     entt::entity building = entt::null;
     std::uint32_t move_order = 0;  // own movement to the building (0 = none)
@@ -85,7 +85,7 @@ public:
 private:
     struct Heat {
         entt::entity building;
-        std::int32_t amount;  // positivo: aviva; negativo: apaga
+        std::int32_t amount;  // positive: fans; negative: puts out
     };
 
     void update_extinguishers(entt::registry& registry, MovementSystem& movement, std::uint32_t& next_order_id,

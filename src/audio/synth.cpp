@@ -115,7 +115,7 @@ public:
           lp_(l.lowpass_hz > 0 ? one_pole(l.lowpass_hz, sample_rate) : 0.0),
           hp_(l.highpass_hz > 0 ? one_pole(l.highpass_hz, sample_rate) : 0.0) {}
 
-    // Siguiente muestra a la frecuencia f (Hz), filtrada.
+    // Next sample at frequency f (Hz), filtered.
     double next(double f, Noise& noise) {
         phase_ += f / sample_rate_;
         double x = wave_at(layer_->wave, phase_, noise);

@@ -234,7 +234,7 @@ void World::setup_game(const SetupParams& setup) {
     //     on the shortest path over passable terrain between the first and each other one are felled.
     open_paths(starts_footprints(starts), setup.tree_type);
 
-    // 4. Aldeanos iniciales alrededor del edificio inicial.
+    // 4. Starting villagers around the starting building.
     for (std::size_t p = 0; p < starts.size(); ++p) {
         if (!starts[p].building) {
             continue;

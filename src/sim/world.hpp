@@ -82,7 +82,7 @@ struct ScenarioPlacement {
     enum class Kind : std::uint8_t { Unit, Building, Node };
     Kind kind = Kind::Unit;
     std::uint8_t type = 0;  // UnitTypeId, BuildingTypeId o NodeTypeId
-    PlayerId owner = 0;     // unidades y edificios
+    PlayerId owner = 0;     // units and buildings
     TileCoord at;           // tile of the unit, or origin of the building or resource
     Stock store{};          // camps (F4): their supply store at the start
 };
@@ -90,7 +90,7 @@ struct ScenarioPlacement {
 struct ScenarioParams {
     std::int32_t width = 0;
     std::int32_t height = 0;
-    std::vector<TerrainId> terrain;       // width * height, fila a fila
+    std::vector<TerrainId> terrain;       // width * height, row by row
     std::vector<std::uint8_t> elevation;  // width * height
     std::vector<ScenarioPlacement> placements;
     std::int32_t players = 0;
@@ -156,10 +156,10 @@ struct SnapshotEntity {
     bool admitted = false;                // admitted to it
     bool reorganizing = false;            // after discharge, still unable to attack
     bool tending = false;                 // tends the medical post work_building
-    std::int32_t morale = -1;             // moral (0..kFullMorale); -1 = no tiene
-    bool routing = false;                 // en desbandada
-    std::int32_t fatigue = -1;            // cansancio (0..kFullFatigue); -1 = no se cansa
-    bool forced_march = false;            // a paso forzado
+    std::int32_t morale = -1;             // morale (0..kFullMorale); -1 = has none
+    bool routing = false;                 // routing
+    std::int32_t fatigue = -1;            // tiredness (0..kFullFatigue); -1 = does not tire
+    bool forced_march = false;            // at forced pace
     bool garrisoned = false;              // inside a tower (not drawn)
     bool climbing = false;                // going up a ladder
     FormationKind formation = FormationKind::None;
@@ -180,7 +180,7 @@ struct SnapshotHit {
 };
 struct SnapshotShot {
     Position pos;
-    UnitTypeId type = 0;  // quien dispara
+    UnitTypeId type = 0;  // who shoots
 };
 
 enum class ObjectKind : std::uint8_t { Building, Resource };
@@ -190,21 +190,21 @@ struct SnapshotObject {
     std::uint32_t id = 0;
     ObjectKind kind = ObjectKind::Resource;
     std::uint8_t type = 0;  // BuildingTypeId o NodeTypeId
-    PlayerId owner = 0;     // solo edificios
+    PlayerId owner = 0;     // buildings only
     TileCoord origin;
     std::int32_t size = 1;
-    std::int32_t amount = 0;         // nodos: cantidad restante
-    std::int32_t hp = 0;             // edificios
-    std::int32_t progress = 0;       // edificios: ticks de obra acumulados
+    std::int32_t amount = 0;         // nodes: remaining amount
+    std::int32_t hp = 0;             // buildings
+    std::int32_t progress = 0;       // buildings: accumulated ticks of construction
     bool complete = true;
     std::vector<UnitTypeId> queue;   // buildings that produce
     std::int32_t queue_progress = 0; // ticks of the first in the queue
     std::int32_t fire = 0;           // buildings: fire intensity (0 = no fire)
-    bool burned = false;             // edificios de piedra quemados (inutilizados)
+    bool burned = false;             // burnt stone buildings (unusable)
     Stock store{};                   // camps: their supply store
     std::uint8_t seen_by = 0xFF;     // bit p: player p sees it now (fog of war)
     TileCoord rally{-1, -1};         // buildings that produce: rally point (-1: none)
-    std::int32_t garrison = 0;       // torres: unidades dentro
+    std::int32_t garrison = 0;       // towers: units inside
     std::int32_t research = -1;      // blacksmith: upgrade in progress (-1: none)
     std::int32_t research_progress = 0;
 };
@@ -228,7 +228,7 @@ struct Snapshot {
     std::uint8_t season = kSummer;  // H2: index of the season (season_at)
     std::vector<std::shared_ptr<const std::vector<std::uint8_t>>> fog;
     std::vector<std::vector<RememberedBuilding>> memory;
-    std::array<std::int32_t, kResourceCount> market_prices{};  // oro por lote (C3)
+    std::array<std::int32_t, kResourceCount> market_prices{};  // gold per lot (C3)
     // Scenario objectives (F4), in the order of ObjectiveSystem::objectives().
     std::vector<ObjectiveStatus> objectives;
     std::int32_t winner = -1;  // player who has fulfilled them all; -1 = nobody yet

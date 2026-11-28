@@ -50,28 +50,28 @@ namespace {
 
 constexpr std::int64_t kNsPerSecond = 1'000'000'000;
 constexpr std::int64_t kTickNs = kNsPerSecond / sim::kTicksPerSecond;
-static_assert(kTickNs * sim::kTicksPerSecond == kNsPerSecond, "el tick debe durar un número entero de ns");
+static_assert(kTickNs * sim::kTicksPerSecond == kNsPerSecond, "the tick must last a whole number of ns");
 
 constexpr double kNsPerMs = 1'000'000.0;
 constexpr float kNsPerSecondF = 1'000'000'000.0f;
-// Peso de la media móvil exponencial de los costes por fotograma: ~20 muestras efectivas.
+// Weight of the exponential moving average of the per-frame costs: ~20 effective samples.
 constexpr double kSmoothing = 0.05;
-// Un fotograma de más de 100 ms (depurador, arrastre de ventana) no debe teletransportar la cámara.
+// A frame longer than 100 ms (debugger, window drag) must not teleport the camera.
 constexpr float kMaxCameraDtS = 0.1f;
-// Separación de los paneles de depuración respecto al borde de la ventana.
+// Spacing of the debug panels from the edge of the window.
 constexpr float kPanelMarginPx = 10.0f;
-constexpr ImVec4 kWarnColor{1.0f, 0.45f, 0.35f, 1.0f};  // avisos: hambre, sin munición
+constexpr ImVec4 kWarnColor{1.0f, 0.45f, 0.35f, 1.0f};  // alerts: hunger, no ammunition
 constexpr std::uint8_t kOpaque = 255;
-// Jugador humano de esta máquina. En LAN (M8) lo asignará la sala de espera.
+// Human player of this machine. On a LAN (M8) the lobby will assign it.
 constexpr sim::PlayerId kLocalPlayer = 0;
 constexpr std::int32_t kPercent = 100;
 constexpr std::int32_t kPermille = 1000;
-// Editor de escenarios (F3): pincel máximo y carpeta de los escenarios (junto al ejecutable).
+// Scenario editor (F3): maximum brush and folder of the scenarios (next to the executable).
 constexpr int kMaxBrush = 8;
-constexpr std::string_view kScenarioDir = "escenarios";
+constexpr std::string_view kScenarioDir = "scenarios";
 
-// Teclas en uso (F5), como códigos de SDL, en el orden de KeyAction. Hasta que se leen
-// las opciones del jugador, las de siempre (las mismas que data/options.toml).
+// Keys in use (F5), as SDL codes, in KeyAction order. Until the player's options
+// are read, the usual ones (the same as data/options.toml).
 std::array<std::int32_t, kKeyActionCount>& key_codes() {
     static std::array<std::int32_t, kKeyActionCount> codes{
         SDL_SCANCODE_LEFT,  SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP,  SDL_SCANCODE_DOWN, SDL_SCANCODE_A,
@@ -85,7 +85,7 @@ bool is_key(SDL_Scancode code, KeyAction a) {
     return static_cast<std::int32_t>(code) == key_codes()[static_cast<std::size_t>(a)];
 }
 
-// Nombre a la vista de la tecla de una acción ("F10").
+// Display name of an action's key ("F10").
 std::string key_label(KeyAction a) {
     return platform::scancode_name(key_codes()[static_cast<std::size_t>(a)]);
 }
@@ -101,7 +101,7 @@ render::Rgba shaded(render::Rgba c, std::int32_t percent) noexcept {
     return c;
 }
 
-// "madera 30, piedra 100"
+// "wood 30, stone 100"
 std::string cost_text(const sim::Stock& cost) {
     std::string out;
     for (std::size_t r = 0; r < sim::kResourceCount; ++r) {
@@ -150,12 +150,12 @@ float fixed_to_float(sim::Fixed v) noexcept {
 }
 
 void print_usage() {
-    spdlog::info("Uso: realms [--data <carpeta>] [--frames <N>] | [--headless --ticks <N> [--record <fichero>]]");
-    spdlog::info("     realms --replay <fichero> [--frames <N>] | --verify-replay <fichero>");
-    spdlog::info("     realms --load <partida.sav> [--frames <N>]  (F5 guarda durante la partida)");
-    spdlog::info("     realms --headless --ticks <N> --host <puerto> [--players <N>] [--record <fichero>]");
-    spdlog::info("     realms --headless --join <dirección>:<puerto> [--record <fichero>]");
-    spdlog::info("     [--report-dir <carpeta>]  informes de errores (por omisión, informes/ junto al ejecutable)");
+    spdlog::info("Usage: realms [--data <folder>] [--frames <N>] | [--headless --ticks <N> [--record <file>]]");
+    spdlog::info("     realms --replay <file> [--frames <N>] | --verify-replay <file>");
+    spdlog::info("     realms --load <game.sav> [--frames <N>]  (F5 saves during the match)");
+    spdlog::info("     realms --headless --ticks <N> --host <port> [--players <N>] [--record <file>]");
+    spdlog::info("     realms --headless --join <address>:<port> [--record <file>]");
+    spdlog::info("     [--report-dir <folder>]  error reports (by default, reports/ next to the executable)");
 }
 
 
@@ -164,7 +164,7 @@ bool parse_count(std::string_view value, std::int64_t& out) {
     return ec == std::errc{} && end == value.data() + value.size() && out >= 0;
 }
 
-// "anfitrión:puerto" (el puerto tras el último ':').
+// "host:port" (the port after the last ':').
 bool parse_address(std::string_view value, std::string& host, std::uint16_t& port) {
     const auto colon = value.rfind(':');
     if (colon == std::string_view::npos || colon == 0) {
@@ -179,7 +179,7 @@ bool parse_address(std::string_view value, std::string& host, std::uint16_t& por
     return true;
 }
 
-// Unidades de un jugador en orden de creación (el del snapshot).
+// Units of a player in creation order (that of the snapshot).
 std::vector<std::uint32_t> player_units(const sim::Snapshot& snap, sim::PlayerId player) {
     std::vector<std::uint32_t> ids;
     for (const sim::SnapshotEntity& e : snap.entities) {
@@ -204,8 +204,8 @@ sim::TileCoord clamp_to(const sim::SnapshotObject& o, sim::TileCoord c) {
     return {std::clamp(c.x, o.origin.x, o.origin.x + o.size - 1), std::clamp(c.y, o.origin.y, o.origin.y + o.size - 1)};
 }
 
-// Resolución del guion en enteros (sin coma flotante): el hash de la CI depende de
-// qué nodo y qué sitio se eligen, y debe coincidir entre compiladores.
+// Script resolution in integers (no floating point): the CI hash depends on
+// which node and which site are chosen, and it must match across compilers.
 std::optional<std::uint32_t> nearest_node(const GameData& data, const sim::Snapshot& snap,
                                           std::span<const std::uint32_t> units, sim::Resource kind) {
     std::int64_t sx = 0;
@@ -245,7 +245,7 @@ std::optional<sim::TileCoord> build_site(const GameData& data, const sim::World&
     }
     const std::int32_t size = data.buildings.types[type].type.size;
     const Scenario& sc = data.headless_scenario;
-    // Anillos de orígenes alrededor de la huella de referencia, con gap casillas libres.
+    // Rings of origins around the reference footprint, with gap free tiles.
     for (std::int32_t r = sc.build_gap_tiles + size; r <= sc.build_search_radius_tiles; ++r) {
         const std::int32_t x0 = home->origin.x - r;
         const std::int32_t y0 = home->origin.y - r;
@@ -263,8 +263,8 @@ std::optional<sim::TileCoord> build_site(const GameData& data, const sim::World&
     return std::nullopt;
 }
 
-// Convierte las órdenes del guion en órdenes de la simulación, resueltas contra el
-// estado inicial del mundo, y las entrega a issue.
+// Converts the script orders into simulation orders, resolved against the
+// initial state of the world, and hands them to issue.
 template <typename Issue>
 void issue_scenario(const GameData& data, sim::World& world, Issue&& issue) {
     sim::Snapshot snap;
@@ -285,7 +285,7 @@ void issue_scenario(const GameData& data, sim::World& world, Issue&& issue) {
             case ScenarioAction::Gather: {
                 const auto node = nearest_node(data, snap, c.units, o.resource);
                 if (!node) {
-                    spdlog::warn("guion: no hay nodos de {} para el jugador {}", resource_key(o.resource), o.player);
+                    spdlog::warn("script: there are no {} nodes for player {}", resource_key(o.resource), o.player);
                     continue;
                 }
                 c.type = sim::CommandType::Gather;
@@ -295,7 +295,7 @@ void issue_scenario(const GameData& data, sim::World& world, Issue&& issue) {
             case ScenarioAction::Build: {
                 const auto site = build_site(data, world, snap, o.player, o.building);
                 if (!site) {
-                    spdlog::warn("guion: sin sitio para {} del jugador {}", data.buildings.types[o.building].name,
+                    spdlog::warn("script: no room for {} of player {}", data.buildings.types[o.building].name,
                                  o.player);
                     continue;
                 }
@@ -307,7 +307,7 @@ void issue_scenario(const GameData& data, sim::World& world, Issue&& issue) {
             case ScenarioAction::Train: {
                 const sim::SnapshotObject* b = first_building(snap, o.player, o.building);
                 if (b == nullptr) {
-                    spdlog::warn("guion: el jugador {} no tiene {}", o.player, data.buildings.types[o.building].name);
+                    spdlog::warn("script: player {} has no {}", o.player, data.buildings.types[o.building].name);
                     continue;
                 }
                 c.type = sim::CommandType::Train;
@@ -324,8 +324,8 @@ void issue_scenario(const GameData& data, sim::World& world, Issue&& issue) {
     }
 }
 
-// replays/partida-2026-09-25_18-30-05.rep, con la hora local de inicio (UTC si el
-// sistema no tiene zona horaria).
+// replays/match-2026-09-25_18-30-05.rep, with the local start time (UTC if the
+// system has no time zone).
 std::string time_stamp() {
     const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     try {
@@ -337,21 +337,21 @@ std::string time_stamp() {
 
 std::filesystem::path auto_replay_path(const GameData& data) {
     return std::filesystem::path(platform::executable_dir()) / data.engine.replay.directory /
-           std::format("partida-{}{}", time_stamp(), kReplayExtension);
+           std::format("match-{}{}", time_stamp(), kReplayExtension);
 }
 
-// Partida guardada con F5: guardada-<fecha>.sav junto a las repeticiones.
+// Game saved with F5: saved-<date>.sav next to the replays.
 std::filesystem::path save_game_path(const GameData& data) {
     return std::filesystem::path(platform::executable_dir()) / data.engine.replay.directory /
-           std::format("guardada-{}{}", time_stamp(), kSaveExtension);
+           std::format("saved-{}{}", time_stamp(), kSaveExtension);
 }
 
-// Métricas del panel de depuración.
+// Metrics of the debug panel.
 struct FrameStats {
     double frame_ms = 0.0;
-    double sim_ms_per_tick = 0.0;  // media móvil
-    double scene_ms = 0.0;         // media móvil: traducir la escena a sprites (CPU pura)
-    double submit_ms = 0.0;        // media móvil: subir, grabar y presentar (incluye la espera de vsync)
+    double sim_ms_per_tick = 0.0;  // moving average
+    double scene_ms = 0.0;         // moving average: translating the scene into sprites (pure CPU)
+    double submit_ms = 0.0;        // moving average: upload, record and present (includes waiting for vsync)
     std::int32_t ticks_this_frame = 0;
     std::int64_t dropped_ticks_total = 0;
     double alpha = 0.0;
@@ -359,14 +359,14 @@ struct FrameStats {
     render::SceneStats scene;
 };
 
-// Sonido de la ventana (F2): el mezclador con todo lo sintetizado y la salida de la
-// plataforma. Solo existe si hay dispositivo de audio.
+// Window sound (F2): the mixer with everything synthesised and the platform's
+// output. It only exists if there is an audio device.
 struct AudioSystem {
     audio::Mixer mixer;
     audio::Bank bank;
     platform::AudioOut out;
     const audio::SoundSpec* spec;
-    // La música se compone en otro hilo (unos 300 ms): los efectos ya suenan mientras.
+    // The music is composed on another thread (about 300 ms): the effects already play meanwhile.
     std::future<std::vector<std::vector<float>>> music_ready;
     std::int32_t wanted_piece = -1;
 
@@ -383,7 +383,7 @@ struct AudioSystem {
             music_ready.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
             bank.add_music(mixer, music_ready.get());
             const std::int32_t piece = wanted_piece;
-            wanted_piece = -2;  // forzar el cambio ahora que hay pistas
+            wanted_piece = -2;  // force the change now that there are tracks
             music(piece);
         }
         out.pump(mixer);
@@ -396,7 +396,7 @@ struct AudioSystem {
         constexpr std::int32_t kMsPerS = 1000;
         mixer.set_music(bank.piece(piece), spec->config.sample_rate / kMsPerS * spec->config.fade_ms);
     }
-    // Fondo (F2): el volumen de cada bucle (viento, agua, pájaros, noche); ceros lo callan.
+    // Ambience (F2): the volume of each loop (wind, water, birds, night); zeros silence them.
     void ambient(const std::array<float, audio::kAmbientCount>& volume) {
         const audio::AmbientSounds& a = spec->ambient;
         const std::array<std::int32_t, audio::kAmbientCount> recipes{a.wind, a.water, a.birds, a.night};
@@ -406,7 +406,7 @@ struct AudioSystem {
     }
 };
 
-// Registro de la charla y línea para escribir (sala y partida en red).
+// Chat log and the line to type in (lobby and networked match).
 void draw_chat(LockstepSession& net, const GameData& data, std::string& input) {
     const float input_h = ImGui::GetFrameHeightWithSpacing();
     ImGui::BeginChild("lineas", {0.0f, -input_h});
@@ -422,12 +422,12 @@ void draw_chat(LockstepSession& net, const GameData& data, std::string& input) {
         ImGui::TextWrapped("%s", line.text.c_str());
     }
     if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
-        ImGui::SetScrollHereY(1.0f);  // pegado al final mientras no se suba a leer
+        ImGui::SetScrollHereY(1.0f);  // stuck to the end unless scrolled up to read
     }
     ImGui::EndChild();
     input.resize(static_cast<std::size_t>(data.engine.net.lockstep.chat_max_chars) + 1, '\0');
     ImGui::SetNextItemWidth(-1.0f);
-    if (ImGui::InputText("##charla", input.data(), input.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
+    if (ImGui::InputText("##chat", input.data(), input.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
         net.send_chat(input.c_str());
         std::fill(input.begin(), input.end(), '\0');
         ImGui::SetKeyboardFocusHere(-1);
@@ -436,8 +436,8 @@ void draw_chat(LockstepSession& net, const GameData& data, std::string& input) {
 
 class WindowedGame {
 public:
-    // Con replay, reproduce esa repetición (sin órdenes); sin ella, partida nueva que
-    // se graba sola.
+    // With replay, it plays that replay (no orders); without it, a new match that
+    // records itself.
     WindowedGame(const GameData& data, platform::Window& window, render::Renderer& renderer, const Replay* replay,
                  const Replay* resume, LockstepSession* net = nullptr, AudioSystem* audio = nullptr,
                  ScenarioDoc* editor = nullptr)
@@ -450,13 +450,13 @@ public:
           renderer_(renderer),
           world_(std::make_unique<sim::World>(data.engine.world)),
           proj_(data.engine.view),
-          // A velocidad xN caben N veces más ticks por fotograma.
+          // At speed xN, N times more ticks fit per frame.
           clock_({kTickNs, data.engine.loop.max_ticks_per_frame *
                                (replay != nullptr ? data.engine.replay.speeds.back() : 1)}),
           selection_(data.engine.selection) {
         view_player_ = local_;
         if (editor_ != nullptr) {
-            // Editor de escenarios (F3): todo a la vista, sin simulación ni ayuda de partida.
+            // Scenario editor (F3): everything in view, no simulation or in-match help.
             view_player_.reset();
             show_help_ = false;
             edit_params_ = data_.engine.world;
@@ -464,35 +464,35 @@ public:
         if (audio_ != nullptr && !data_.sound.recipes.empty()) {
             sounds_.emplace(data_.sound, data_);
         }
-        // Partida nueva de un escenario con informe: se lee antes de empezar.
+        // A new match of a scenario with a briefing: it is read before starting.
         briefing_open_ = editor_ == nullptr && replay == nullptr && resume == nullptr && net_ == nullptr &&
                          !data_.scenario_briefing.empty();
         if (!data_.engine.world.scenario.objectives.empty()) {
-            show_help_ = false;  // con objetivos a la vista; F2 la abre
+            show_help_ = false;  // with the objectives in view; F2 opens it
         }
         if (replay != nullptr) {
             player_.emplace(*replay);
             replay_end_ = replay->end_tick;
-            view_player_.reset();  // en una repetición se ve todo (se puede elegir la vista de un jugador)
+            view_player_.reset();  // in a replay everything is seen (a player's view can be chosen)
         } else {
             recorder_.emplace(data.files, data.engine.replay.checkpoint_interval_ticks);
             replay_path_ = auto_replay_path(data);
             if (editor_ == nullptr) {
-                crash_guard_.emplace(*recorder_, *world_);  // G3: un fallo guarda esta partida
+                crash_guard_.emplace(*recorder_, *world_);  // G3: a crash saves this match
             }
             if (resume != nullptr) {
-                // Partida guardada: se rehace hasta donde se guardó y se sigue desde ahí.
+                // Saved game: it is replayed up to where it was saved and continues from there.
                 if (auto ok = resume_saved_game(*resume, *world_, *recorder_); !ok) {
                     throw std::runtime_error(ok.error());
                 }
-                spdlog::info("Partida cargada en el tick {}", world_->tick());
+                spdlog::info("Game loaded at tick {}", world_->tick());
             }
         }
         world_->write_snapshot(curr_);
         prev_ = curr_;
         stats_.state_hash = world_->state_hash();
-        // La cámara arranca sobre el primer edificio del jugador local o, sin él, en el
-        // centro del mapa (donde aparecen las unidades de prueba).
+        // The camera starts over the local player's first building or, without one, in the
+        // centre of the map (where the test units appear).
         const sim::TileMap& map = world_->map();
         render::Vec2 center{static_cast<float>(map.width()) * 0.5f, static_cast<float>(map.height()) * 0.5f};
         for (const sim::SnapshotObject& o : curr_.objects) {
@@ -506,12 +506,12 @@ public:
     }
 
     [[nodiscard]] sim::Tick tick() const noexcept { return world_->tick(); }
-    // Editor: se pidió probar el escenario.
+    // Editor: testing the scenario was requested.
     [[nodiscard]] bool play_requested() const noexcept { return play_requested_; }
 
-    // Al salir de run(): ¿se pidió volver al menú (F10 o el botón del final)?
+    // On leaving run(): was going back to the menu requested (F10 or the end button)?
     [[nodiscard]] bool back_to_menu() const noexcept { return back_to_menu_; }
-    // El jugador local ha ganado (campaña: el capítulo cuenta como superado).
+    // The local player has won (campaign: the chapter counts as passed).
     [[nodiscard]] bool won() const noexcept { return won_; }
 
     int run(std::int64_t max_frames) {
@@ -527,7 +527,7 @@ public:
             last_ns = now;
             anim_time_s_ += static_cast<double>(frame_ns) / static_cast<double>(kNsPerSecond);
             if (window_.minimized()) {
-                // Minimizada la simulación sigue su curso; solo se evita presentar.
+                // While minimised the simulation carries on; only presenting is skipped.
                 SDL_WaitEventTimeout(nullptr, static_cast<std::int32_t>(kTickNs / 1'000'000));
             }
             simulate(frame_ns);
@@ -539,14 +539,14 @@ public:
                 present();
             }
         }
-        spdlog::info("{} fotogramas; medias móviles: escena {:.3f} ms, envío {:.3f} ms (con espera de vsync), "
-                     "simulación {:.3f} ms/tick; {} sprites en el último",
+        spdlog::info("{} frames; moving averages: scene {:.3f} ms, submit {:.3f} ms (with vsync wait),"
+                     "simulation {:.3f} ms/tick; {} sprites in the last one",
                      frame, stats_.scene_ms, stats_.submit_ms, stats_.sim_ms_per_tick, renderer_.sprites_last_frame());
         if (recorder_ && world_->tick() > 0) {
             if (const auto saved = save_replay(replay_path_, recorder_->finish(*world_)); saved) {
-                spdlog::info("Repetición guardada en {}", replay_path_.string());
+                spdlog::info("Replay saved to {}", replay_path_.string());
             } else {
-                spdlog::error("Repetición: {}", saved.error());
+                spdlog::error("Replay: {}", saved.error());
             }
         }
         return 0;
@@ -592,8 +592,8 @@ private:
                     if (player_ && !renderer_.ui_wants_keyboard()) {
                         replay_key(event.key.scancode);
                     }
-                    // Editor: Ctrl+Z deshace, Ctrl+Y (o Ctrl+Mayús+Z) rehace.
-                    // Los modificadores, los del propio evento: el estado global puede ir por detrás.
+                    // Editor: Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes.
+                    // The modifiers, those of the event itself: the global state can lag behind.
                     if (editor_ != nullptr && !renderer_.ui_wants_keyboard() && (event.key.mod & SDL_KMOD_CTRL) != 0 &&
                         (event.key.scancode == SDL_SCANCODE_Z || event.key.scancode == SDL_SCANCODE_Y)) {
                         edit_history(event.key.scancode == SDL_SCANCODE_Z && (event.key.mod & SDL_KMOD_SHIFT) == 0);
@@ -609,7 +609,7 @@ private:
                         }
                     }
                     if (is_key(event.key.scancode, KeyAction::Menu)) {
-                        back_to_menu_ = true;  // la partida se graba al salir
+                        back_to_menu_ = true;  // the match is recorded on exit
                     }
                     if (is_key(event.key.scancode, KeyAction::Debug)) {
                         show_debug_ = !show_debug_;
@@ -633,9 +633,9 @@ private:
         return true;
     }
 
-    // Grupos de control: Ctrl + 1…9 guarda la selección en ese grupo; 1…9 la recupera
-    // (solo lo que siga vivo).
-    // ctrl: con Ctrl pulsado según el propio evento (el estado global puede ir por detrás).
+    // Control groups: Ctrl + 1…9 stores the selection in that group; 1…9 recalls it
+    // (only whatever is still alive).
+    // ctrl: with Ctrl held according to the event itself (the global state can lag behind).
     void control_group_key(SDL_Scancode key, bool ctrl) {
         if (key < SDL_SCANCODE_1 || key > SDL_SCANCODE_9) {
             return;
@@ -659,7 +659,7 @@ private:
         }
     }
 
-    // Reproductor: espacio pausa; 1, 2, 3... eligen la velocidad de la lista de datos.
+    // Player: space pauses; 1, 2, 3... choose the speed from the data list.
     void replay_key(SDL_Scancode key) {
         if (key == SDL_SCANCODE_SPACE) {
             paused_ = !paused_;
@@ -671,14 +671,14 @@ private:
         }
     }
 
-    // Toda orden del jugador pasa por aquí: se graba. En una repetición no se aceptan.
-    // Reloj de la presentación en ms (animaciones y sonido).
+    // Every order of the player goes through here: it is recorded. In a replay they are not accepted.
+    // Presentation clock in ms (animations and sound).
     [[nodiscard]] double now_ms() const noexcept {
         constexpr double kMsPerS = 1000.0;
         return anim_time_s_ * kMsPerS;
     }
 
-    // Dónde se ve en pantalla un punto del mapa; nada si la niebla lo tapa.
+    // Where a map point is seen on screen; nothing if the fog covers it.
     [[nodiscard]] std::optional<render::Vec2> locate(sim::Position p) const {
         const render::Vec2 tile{fixed_to_float(p.x), fixed_to_float(p.y)};
         if (const std::vector<std::uint8_t>* fog = view_fog(); fog != nullptr && curr_.map) {
@@ -695,7 +695,7 @@ private:
         return camera_.world_to_screen(proj_.tile_to_world(tile));
     }
 
-    // Golpes de herramienta: cuando una figura que trabaja llega a la pose de golpe.
+    // Tool strokes: when a working figure reaches the striking pose.
     void work_sound(const sim::SnapshotEntity& se, render::Pose pose, render::Vec2 at) {
         const auto prev = last_pose_.find(se.id);
         const bool struck = pose == render::Pose::Strike && (prev == last_pose_.end() || prev->second != pose);
@@ -712,7 +712,7 @@ private:
         }
     }
 
-    // Lo que el director de sonido decidió en este fotograma, al mezclador.
+    // What the sound director decided in this frame, to the mixer.
     void flush_sounds() {
         if (!sounds_ || audio_ == nullptr) {
             return;
@@ -738,8 +738,8 @@ private:
         audio_->ambient(sounds_->ambient());
     }
 
-    // Lo que se ve, para el fondo: casillas exploradas en pantalla, cuántas son agua o
-    // bosque, y los árboles a la vista (un soto en la pradera también trae pájaros).
+    // What is in view, for the ambience: explored tiles on screen, how many are water or
+    // forest, and the trees in view (a copse in the grassland also brings birds).
     [[nodiscard]] AmbientView ambient_view(render::Vec2 screen) const {
         AmbientView view;
         view.daylight_percent = curr_.daylight_percent;
@@ -779,7 +779,7 @@ private:
             sounds_->on_order(now_ms());
         }
         if (net_ != nullptr) {
-            net_->submit(std::move(c));  // sale por la red y se graba al ejecutarse
+            net_->submit(std::move(c));  // it goes out over the network and is recorded when executed
         } else if (recorder_) {
             recorder_->issue(*world_, std::move(c));
         }
@@ -795,8 +795,8 @@ private:
         return it == curr_.objects.end() ? nullptr : &*it;
     }
 
-    // Lo que el jugador que mira sabe que hay en la casilla: el objeto si lo ve (o, si
-    // es un recurso, si la casilla está explorada) o, si no, el edificio recordado.
+    // What the watching player knows is on the tile: the object if they see it (or, if
+    // it is a resource, if the tile is explored) or, otherwise, the remembered building.
     [[nodiscard]] const sim::SnapshotObject* object_under(sim::TileCoord tile) const {
         const auto id = world_->object_at(tile);
         const sim::SnapshotObject* o = id ? find_object(*id) : nullptr;
@@ -812,7 +812,7 @@ private:
         return nullptr;
     }
 
-    // --- Niebla de guerra: lo que ve el jugador que mira (en las repeticiones, se elige) ---
+    // --- Fog of war: what the watching player sees (in replays, it is chosen) ---
 
     [[nodiscard]] const std::vector<std::uint8_t>* view_fog() const {
         if (!view_player_ || *view_player_ >= curr_.fog.size() || !curr_.fog[*view_player_]) {
@@ -833,7 +833,7 @@ private:
 
     [[nodiscard]] bool sees_entity(const sim::SnapshotEntity& e) const {
         if (e.garrisoned) {
-            return false;  // dentro de una torre: se cuenta en ella, no se dibuja
+            return false;  // inside a tower: counted in it, not drawn
         }
         return !view_player_ || e.owner == *view_player_ || (e.seen_by & (1U << *view_player_)) != 0;
     }
@@ -855,7 +855,7 @@ private:
         return o.owner == *view_player_ || (o.seen_by & (1U << *view_player_)) != 0;
     }
 
-    // Edificios enemigos recordados por el jugador que mira y que ahora no ve.
+    // Enemy buildings remembered by the watching player that they do not see now.
     void refresh_remembered() {
         remembered_objects_.clear();
         if (!view_player_ || *view_player_ >= curr_.memory.size()) {
@@ -864,7 +864,7 @@ private:
         for (const sim::RememberedBuilding& m : curr_.memory[*view_player_]) {
             const sim::SnapshotObject* live = find_object(entt::to_integral(m.entity));
             if (live != nullptr && shows_object(*live)) {
-                continue;  // se ve ahora: se dibuja tal cual es
+                continue;  // seen now: drawn as it is
             }
             sim::SnapshotObject r;
             r.id = entt::to_integral(m.entity);
@@ -881,14 +881,14 @@ private:
         }
     }
 
-    // Clic (sin rectángulo) sin unidades debajo: un edificio propio queda seleccionado.
-    // Solo se seleccionan unidades propias; se usan las posiciones del último fotograma,
-    // que es lo que el jugador veía.
+    // Click (no rectangle) with no units under it: an own building is selected.
+    // Only own units are selected; the positions of the last frame are used,
+    // which is what the player was seeing.
     void finish_selection(render::Vec2 at, std::uint8_t clicks) {
         const bool click = !selection_.has_visible_rect();
         selection_.end_drag(at, window_.shift_held(), own_screen_entities_);
         selected_building_.reset();
-        // Doble clic sobre una unidad propia: todas las suyas de ese tipo en pantalla.
+        // Double click on an own unit: all of theirs of that type on screen.
         if (click && clicks >= 2 && selection_.selected().size() == 1) {
             const auto it = std::ranges::find(curr_.entities, selection_.selected().front(), &sim::SnapshotEntity::id);
             if (it != curr_.entities.end()) {
@@ -913,8 +913,8 @@ private:
     }
 
     [[nodiscard]] sim::Command local_command(sim::CommandType type) const {
-        // Se aplica al inicio del siguiente tick; en lockstep (M8) se programará unos
-        // ticks más tarde para absorber la latencia.
+        // Applied at the start of the next tick; in lockstep (M8) it will be scheduled a few
+        // ticks later to absorb latency.
         sim::Command c;
         c.tick = world_->tick();
         c.player = local_;
@@ -923,8 +923,8 @@ private:
         return c;
     }
 
-    // Unidad enemiga más cercana al cursor dentro del radio de clic (posiciones del
-    // último fotograma, lo que el jugador veía).
+    // Enemy unit nearest to the cursor within the click radius (positions of the
+    // last frame, what the player was seeing).
     [[nodiscard]] std::optional<std::uint32_t> enemy_unit_at(render::Vec2 screen_pos) const {
         const auto radius = static_cast<float>(data_.engine.selection.click_radius_px);
         std::optional<std::uint32_t> best;
@@ -944,14 +944,14 @@ private:
         return best;
     }
 
-    // Clic derecho: atacar a un enemigo (prender fuego a un edificio, o dañarlo con
-    // asedio); apagar un edificio propio en llamas; recoger si hay un recurso o una
-    // granja propia terminada; construir, reparar o descargar si es otro edificio
-    // propio; mover en cualquier otro caso. Con Ctrl, ataque-movimiento: ir al destino peleando con lo que se
-    // encuentre.
+    // Right click: attack an enemy (set a building on fire, or damage it with
+    // siege); put out an own burning building; gather if there is a resource or a
+    // finished own farm; build, repair or unload if it is another own
+    // building; move in any other case. With Ctrl, attack-move: go to the destination fighting whatever is
+    // met on the way.
     void issue_context_order(render::Vec2 screen_pos) {
         if (selection_.selected().empty()) {
-            // Edificio que produce seleccionado: clic derecho fija su punto de reunión.
+            // Producing building selected: right click sets its rally point.
             if (selected_building_) {
                 const sim::SnapshotObject* b = find_object(*selected_building_);
                 if (b != nullptr && !data_.buildings.types[b->type].type.trains.empty()) {
@@ -974,7 +974,7 @@ private:
             c.object = *enemy;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner != local_ &&
                    window_.ctrl_held() && data_.buildings.types[o->type].type.climbable) {
-            c.type = sim::CommandType::Climb;  // Ctrl: tomar el muro con escalas
+            c.type = sim::CommandType::Climb;  // Ctrl: take the wall with ladders
             c.object = o->id;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner != local_) {
             c.type = sim::CommandType::Attack;
@@ -984,21 +984,21 @@ private:
             c.object = o->id;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner == local_ &&
                    window_.shift_held()) {
-            c.type = sim::CommandType::Demolish;  // Mayús: desmontarlo (deja escombros recuperables)
+            c.type = sim::CommandType::Demolish;  // Shift: dismantle it (leaves recoverable rubble)
             c.object = o->id;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner == local_ && o->fire > 0) {
-            c.type = sim::CommandType::Extinguish;  // edificio propio en llamas: apagarlo
+            c.type = sim::CommandType::Extinguish;  // own burning building: put it out
             c.object = o->id;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner == local_ && o->complete &&
                    data_.buildings.types[o->type].type.farm_food > 0 && !o->burned &&
                    o->hp >= data_.buildings.types[o->type].type.hp) {
-            c.type = sim::CommandType::Gather;  // granja propia terminada e intacta: cultivarla
+            c.type = sim::CommandType::Gather;  // own farm finished and intact: farm it
             c.object = o->id;
         } else if (o != nullptr && o->kind == sim::ObjectKind::Building && o->owner == local_) {
             c.type = sim::CommandType::Build;
             c.object = o->id;
-            // Puesto médico terminado y en uso: los heridos ingresan; los aldeanos, si no
-            // hay que repararlo, se quedan de enfermeros; el resto, la orden de siempre.
+            // Finished medical post in use: the wounded are admitted; villagers, if it does not
+            // need repairing, stay as nurses; the rest, the usual order.
             const BuildingInfo& binfo = data_.buildings.types[o->type];
             if (binfo.type.beds > 0 && o->complete && !o->burned && o->hp >= binfo.type.hp) {
                 sim::Command treat = local_command(sim::CommandType::Treat);
@@ -1014,7 +1014,7 @@ private:
                     }
                     const sim::UnitType& ut = data_.units.types[it->type].type;
                     if (ut.worker || ut.care_skill > 0) {
-                        tend.units.push_back(id);  // aldeanos (enfermeros) y cirujanos
+                        tend.units.push_back(id);  // villagers (nurses) and surgeons
                         return true;
                     }
                     if (ut.treatable && it->hp < it->max_hp) {
@@ -1032,7 +1032,7 @@ private:
                     return;
                 }
             }
-            // Torre terminada: las tropas (no los aldeanos ni el bagaje) la guarnecen.
+            // Finished tower: the troops (not villagers or baggage) garrison it.
             if (binfo.type.garrison > 0 && o->complete) {
                 sim::Command garrison = local_command(sim::CommandType::Garrison);
                 garrison.object = o->id;
@@ -1057,7 +1057,7 @@ private:
                     return;
                 }
             }
-            // El bagaje, a un mercado propio: ruta de caravana.
+            // Baggage, to an own market: caravan route.
             if (binfo.type.market && o->complete) {
                 sim::Command route = local_command(sim::CommandType::TradeRoute);
                 route.object = o->id;
@@ -1078,8 +1078,8 @@ private:
                     return;
                 }
             }
-                        // El bagaje, a un edificio que abastece: ruta de convoy (campamento) o cargar
-            // y quedarse; el resto de la selección, la orden de siempre.
+                        // Baggage, to a building that resupplies: convoy route (camp) or load
+            // and stay; the rest of the selection, the usual order.
             if (data_.buildings.types[o->type].type.supplies) {
                 sim::Command convoy = local_command(sim::CommandType::Convoy);
                 convoy.object = o->id;
@@ -1103,7 +1103,7 @@ private:
         } else {
             c.target = tile;
             if (window_.shift_held()) {
-                c.kind = sim::kQueueMove;  // Mayús: se encola tras el movimiento en curso
+                c.kind = sim::kQueueMove;  // Shift: queued after the movement in progress
             }
         }
         issue(std::move(c));
@@ -1114,8 +1114,8 @@ private:
         return {hover.x - size / 2, hover.y - size / 2};
     }
 
-    // Coloca el edificio en curso bajo el cursor con los aldeanos seleccionados. Con
-    // Mayús se sigue colocando más del mismo tipo.
+    // Places the building in progress under the cursor with the selected villagers. With
+    // Shift, more of the same type keep being placed.
     void place_at(render::Vec2 screen_pos) {
         const sim::BuildingTypeId type = *placing_;
         sim::Command c = local_command(sim::CommandType::Place);
@@ -1127,13 +1127,13 @@ private:
         }
     }
 
-    // Superposiciones de depuración. Leen el registro en solo lectura: son herramientas,
-    // no presentación del juego, y no pasan por el snapshot.
+    // Debug overlays. They read the registry read-only: they are tools,
+    // not game presentation, and do not go through the snapshot.
     void build_overlays() {
         tints_.clear();
         if (selected_building_) {
             if (const sim::SnapshotObject* b = find_object(*selected_building_); b != nullptr && b->rally.x >= 0) {
-                tints_.push_back({b->rally, data_.engine.view.marker_selected_color});  // punto de reunión
+                tints_.push_back({b->rally, data_.engine.view.marker_selected_color});  // rally point
             }
         }
         path_points_.clear();
@@ -1170,7 +1170,7 @@ private:
             }
         }
         if (show_flow_ && field != nullptr) {
-            // Tinte proporcional a la cercanía al destino, solo en las casillas visibles.
+            // Tint proportional to the closeness to the destination, only on visible tiles.
             const render::Vec2 screen = renderer_.screen_size();
             const sim::TileMap& map = world_->map();
             std::int32_t max_cost = 1;
@@ -1194,7 +1194,7 @@ private:
 
     void simulate(std::int64_t frame_ns) {
         if (editor_ != nullptr || briefing_open_) {
-            return;  // el editor no simula; con el informe abierto, la partida aún no empieza
+            return;  // the editor does not simulate; with the briefing open, the match has not started yet
         }
         std::int64_t sim_ns = frame_ns;
         if (player_) {
@@ -1206,7 +1206,7 @@ private:
             net_waiting_ = false;
             if (net_->desync() && !desync_reported_) {
                 desync_reported_ = true;
-                write_crash_report(std::format("desincronización en red: {}", net_->error()));
+                write_crash_report(std::format("network desynchronisation: {}", net_->error()));
             }
         }
         const StepPlan plan = clock_.advance(sim_ns);
@@ -1216,8 +1216,8 @@ private:
             if (player_ && player_->finished(*world_)) {
                 break;
             }
-            // En red, un turno solo empieza con las órdenes de todos: si faltan, este
-            // fotograma no avanza más (la partida va al paso del más lento).
+            // On the network, a turn only starts with everyone's orders: if some are missing, this
+            // frame advances no further (the match goes at the pace of the slowest).
             if (net_ != nullptr &&
                 !net_->begin_tick(*world_, [this](sim::Command c) { recorder_->issue(*world_, std::move(c)); })) {
                 net_waiting_ = net_->state() == LockstepState::Running;
@@ -1252,7 +1252,7 @@ private:
             stats_.state_hash = world_->state_hash();
         }
         if (plan.dropped_ticks > 0) {
-            spdlog::warn("Fotograma lento: {} ticks descartados", plan.dropped_ticks);
+            spdlog::warn("Slow frame: {} ticks discarded", plan.dropped_ticks);
         }
         stats_.frame_ms = static_cast<double>(frame_ns) / kNsPerMs;
         stats_.ticks_this_frame = plan.ticks;
@@ -1272,7 +1272,7 @@ private:
         }
         const platform::MouseState mouse = window_.mouse();
         input.mouse = {mouse.x, mouse.y};
-        // Durante un arrastre de selección el borde no desplaza: el rectángulo se movería bajo el ratón.
+        // During a selection drag the edge does not scroll: the rectangle would move under the mouse.
         input.mouse_in_window = mouse.in_window && !selection_.dragging() && !renderer_.ui_wants_mouse();
 
         const float dt = std::min(static_cast<float>(frame_ns) / kNsPerSecondF, kMaxCameraDtS);
@@ -1281,14 +1281,14 @@ private:
         camera_.clamp_to_map(proj_, map.width(), map.height(), screen);
     }
 
-    // Interpola cada marcador entre los dos últimos ticks y lo proyecta a pantalla.
+    // Interpolates each marker between the last two ticks and projects it to the screen.
     void build_screen_entities() {
         screen_entities_.clear();
         screen_index_.clear();
         const bool can_interpolate = prev_.entities.size() == curr_.entities.size();
         const auto a = static_cast<float>(stats_.alpha);
         moving_.assign(curr_.entities.size(), false);
-        // Las figuras se pulsan por el cuerpo, no por los pies.
+        // Figures are clicked by the body, not by the feet.
         const render::Vec2 lift{0.0f, art_ ? -static_cast<float>(data_.engine.view.unit_pick_lift_px) : 0.0f};
         for (std::size_t i = 0; i < curr_.entities.size(); ++i) {
             const sim::SnapshotEntity& c = curr_.entities[i];
@@ -1298,7 +1298,7 @@ private:
                 const render::Vec2 step = tile - p;
                 if (step.x != 0.0f || step.y != 0.0f) {
                     moving_[i] = true;
-                    // En pantalla, x crece con (dx - dy): de ahí hacia dónde mira.
+                    // On screen, x grows with (dx - dy): hence where it faces.
                     const float dx = step.x - step.y;
                     if (dx != 0.0f) {
                         facing_left_[c.id] = dx < 0.0f;
@@ -1320,8 +1320,8 @@ private:
                 own_screen_entities_.push_back(screen_entities_[i]);
             }
         }
-        // Orden de pintado: de atrás (y pequeña) hacia delante. Se ordena una permutación
-        // para llevar el tipo de cada unidad con su posición.
+        // Painting order: from back (small y) to front. A permutation is sorted
+        // to carry the type of each unit with its position.
         order_.resize(screen_entities_.size());
         for (std::size_t i = 0; i < order_.size(); ++i) {
             order_[i] = i;
@@ -1330,7 +1330,7 @@ private:
         sorted_.clear();
         for (const std::size_t i : order_) {
             if (!sees_entity(curr_.entities[i])) {
-                continue;  // fuera de la vista del jugador que mira
+                continue;  // out of the watching player's sight
             }
             sorted_.push_back(screen_entities_[i]);
             screen_index_.push_back(i);
@@ -1377,7 +1377,7 @@ private:
         }
     }
 
-    // Paneles de depuración (F1): rendimiento, movimiento, combate y la casilla bajo el ratón.
+    // Debug panels (F1): performance, movement, combat and the tile under the mouse.
     void draw_debug(const ImVec2& display, const std::optional<sim::TileCoord>& hover) {
         ImGui::SetNextWindowPos({kPanelMarginPx, kPanelMarginPx}, ImGuiCond_FirstUseEver);
         ImGui::Begin(T("Debug"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
@@ -1413,7 +1413,7 @@ private:
                     cb.melee_hits, cb.projectiles_fired, cb.projectiles_hit, cb.projectiles_missed, cb.kills);
         ImGui::End();
 
-        // Arriba a la derecha, anclado por su esquina superior derecha.
+        // Top right, anchored by its top-right corner.
         ImGui::SetNextWindowPos({display.x - kPanelMarginPx, kPanelMarginPx}, ImGuiCond_FirstUseEver, {1.0f, 0.0f});
         ImGui::Begin(T("Tile"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         if (hover && curr_.map) {
@@ -1440,7 +1440,7 @@ private:
         ImGui::End();
     }
 
-    // Recursos no nulos de un almacén o una carga, p. ej. "comida 21 · madera 6".
+    // Non-zero resources of a store or a load, e.g. "food 21 · wood 6".
     [[nodiscard]] static std::string stock_text(const sim::Stock& s) {
         std::string out;
         for (std::size_t r = 0; r < sim::kResourceCount; ++r) {
@@ -1467,7 +1467,7 @@ private:
         return data_.units.types[e.type].type.supply.ammo > 0 && e.ammo <= 0;
     }
 
-    // Víveres y munición de una unidad propia (lo que el jugador sabe de las suyas).
+    // Rations and ammunition of an own unit (what the player knows about theirs).
     void draw_supply_text(const sim::SnapshotEntity& e) const {
         const sim::SupplyStats& st = data_.units.types[e.type].type.supply;
         if (st.rations > 0) {
@@ -1492,7 +1492,7 @@ private:
         }
     }
 
-    // Mercado (C3): comprar y vender lotes por oro a los precios de ahora.
+    // Market (C3): buy and sell lots for gold at the current prices.
     void draw_market(const sim::SnapshotObject& o, std::uint32_t id) {
         if (!data_.buildings.types[o.type].type.market || !world_->market().enabled()) {
             return;
@@ -1527,7 +1527,7 @@ private:
         }
     }
 
-    // Herrería (C1): mejoras que se investigan aquí, en curso, hechas o por hacer.
+    // Blacksmith (C1): upgrades researched here, in progress, done or to do.
     void draw_research(const sim::SnapshotObject& o, std::uint32_t id) {
         const auto& ups = data_.buildings.upgrades;
         if (std::ranges::none_of(ups, [&](const UpgradeInfo& u) { return u.type.at == o.type; })) {
@@ -1571,7 +1571,7 @@ private:
         }
     }
 
-    // Estado sanitario de una unidad.
+    // Medical state of a unit.
     void draw_care_text(const sim::SnapshotEntity& e) const {
         if (e.admitted) {
             ImGui::TextColored({0.6f, 0.85f, 1.0f, 1.0f}, "%s", T("admitted to a medical post: not fighting"));
@@ -1604,7 +1604,7 @@ private:
         }
     }
 
-    // Ayuda (F2): controles y leyenda de los marcadores.
+    // Help (F2): controls and the legend of the markers.
     void draw_help(const ImVec2& display) {
         if (!show_help_) {
             ImGui::SetNextWindowPos({display.x - kPanelMarginPx, display.y - kPanelMarginPx}, ImGuiCond_Always,
@@ -1677,13 +1677,13 @@ private:
         ImGui::End();
     }
 
-    // Texto del dueño visto por el jugador local.
+    // Text of the owner as seen by the local player.
     [[nodiscard]] std::string owner_text(sim::PlayerId owner) const {
         return owner == local_ ? std::string(T("yours")) : TF("enemy (player {})", owner);
     }
 
-    // Nombre de lo que hay bajo el ratón: la unidad más cercana dentro del radio de clic
-    // o, si no hay, el edificio o recurso de la casilla.
+    // Name of what is under the mouse: the nearest unit within the click radius
+    // or, if there is none, the building or resource of the tile.
     void draw_hover_tooltip(const std::optional<sim::TileCoord>& hover) {
         if (!hover || selection_.dragging()) {
             return;
@@ -1728,7 +1728,7 @@ private:
         } else {
             const BuildingInfo& b = data_.buildings.types[o->type];
             ImGui::Text("%s · %s", N(b.name), owner_text(o->owner).c_str());
-            ImGui::Text(T("health %d/%d%s"), o->hp, b.type.hp, o->complete ? "" : " · en obra");
+            ImGui::Text(T("health %d/%d%s"), o->hp, b.type.hp, o->complete ? "" : " · under construction");
             if (o->fire > 0) {
                 ImGui::TextColored({1.0f, 0.5f, 0.1f, 1.0f}, "%s", T("on fire"));
             } else if (o->burned) {
@@ -1738,11 +1738,11 @@ private:
         ImGui::EndTooltip();
     }
 
-    // Inicial del tipo junto a cada unidad (a la derecha del marcador, para no tapar su
-    // color ni la barra de vida), sobre un recuadro oscuro que se lee en cualquier terreno.
-    // Va en la capa de fondo de ImGui: encima de la escena y debajo de los paneles.
-    // Minimapa (arriba a la izquierda): terreno con la niebla del jugador que mira, lo
-    // que ve y recuerda, y el recuadro de la cámara. Clic o arrastre: mover la cámara.
+    // Initial of the type next to each unit (to the right of the marker, so as not to cover its
+    // colour or the health bar), on a dark box that reads on any terrain.
+    // It goes on ImGui's background layer: above the scene and below the panels.
+    // Minimap (top left): terrain with the watching player's fog, what
+    // they see and remember, and the camera box. Click or drag: move the camera.
     void draw_minimap() {
         if (!curr_.map) {
             return;
@@ -1750,7 +1750,7 @@ private:
         const sim::TileMap& map = *curr_.map;
         const render::ViewParams& view = data_.engine.view;
         const auto width = static_cast<float>(view.minimap_width_px);
-        const float k = width / static_cast<float>(map.width() + map.height());  // píxeles por casilla
+        const float k = width / static_cast<float>(map.width() + map.height());  // pixels per tile
         ImGui::SetNextWindowPos({kPanelMarginPx, kPanelMarginPx * 5.0f}, ImGuiCond_FirstUseEver);
         ImGui::Begin(T("Map"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse);
@@ -1798,16 +1798,16 @@ private:
         for (const MinimapDot& d : minimap_dots(curr_, view_player_, players, nodes)) {
             const auto x = static_cast<float>(d.origin.x);
             const auto y = static_cast<float>(d.origin.y);
-            const auto s = static_cast<float>(std::max(d.size, 2));  // al menos 2 casillas: que se vea
+            const auto s = static_cast<float>(std::max(d.size, 2));  // at least 2 tiles: so it shows
             dl->AddQuadFilled(to_mini(x, y), to_mini(x + s, y), to_mini(x + s, y + s), to_mini(x, y + s),
                               IM_COL32(d.color[0], d.color[1], d.color[2], 255));
         }
-        // Contorno del mapa (lo no explorado es casi negro).
+        // Outline of the map (the unexplored is almost black).
         const auto mw = static_cast<float>(map.width());
         const auto mh = static_cast<float>(map.height());
         dl->AddQuad(to_mini(0.0f, 0.0f), to_mini(mw, 0.0f), to_mini(mw, mh), to_mini(0.0f, mh),
                     IM_COL32(120, 120, 130, 255));
-        // Recuadro de la cámara.
+        // Camera box.
         const render::Vec2 screen = renderer_.screen_size();
         const auto corner = [&](float sx, float sy) {
             const render::Vec2 t = proj_.world_to_tile(camera_.screen_to_world({sx, sy}));
@@ -1815,7 +1815,7 @@ private:
         };
         dl->AddQuad(corner(0.0f, 0.0f), corner(screen.x, 0.0f), corner(screen.x, screen.y), corner(0.0f, screen.y),
                     IM_COL32(255, 255, 255, 200));
-        ImGui::InvisibleButton("minimapa", {width, width * 0.5f});
+        ImGui::InvisibleButton("minimap", {width, width * 0.5f});
         if (ImGui::IsItemActive()) {
             const ImVec2 m = ImGui::GetIO().MousePos;
             const float a = (m.x - o.x - width * 0.5f) / k;  // tx - ty
@@ -1849,7 +1849,7 @@ private:
         return "";
     }
 
-    // Avisos bajo la barra de recursos, el más reciente arriba.
+    // Alerts below the resource bar, the most recent at the top.
     void draw_alerts(const ImVec2& display) {
         const auto shown = alerts_.shown(curr_.tick);
         if (shown.empty()) {
@@ -1868,7 +1868,7 @@ private:
         ImGui::End();
     }
 
-    // Mensaje breve (partida guardada).
+    // Short message (game saved).
     void draw_notice(const ImVec2& display) {
         if (notice_.empty() || curr_.tick - notice_tick_ > static_cast<sim::Tick>(data_.engine.alerts.show_ticks)) {
             return;
@@ -1881,7 +1881,7 @@ private:
         ImGui::End();
     }
 
-    // Partida en red: charla, espera y fallo de la conexión.
+    // Networked match: chat, waiting and connection failure.
     void draw_net(const ImVec2& display) {
         ImGui::SetNextWindowPos({kPanelMarginPx, display.y * 0.5f}, ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize({display.x * 0.3f, display.y * 0.25f}, ImGuiCond_FirstUseEver);
@@ -1909,20 +1909,20 @@ private:
         }
     }
 
-    // F5: guarda la partida (su repetición hasta ahora) y lo dice en pantalla.
+    // F5: saves the match (its replay so far) and says so on screen.
     void save_game() {
         const auto path = save_game_path(data_);
         if (auto ok = save_replay(path, recorder_->finish(*world_)); !ok) {
-            spdlog::error("No se pudo guardar: {}", ok.error());
+            spdlog::error("Could not save: {}", ok.error());
             notice_ = T("Could not save (details in realms.log)");
         } else {
-            spdlog::info("Partida guardada en {}", path.string());
+            spdlog::info("Game saved to {}", path.string());
             notice_ = TF("Game saved: {}", path.filename().string());
         }
         notice_tick_ = curr_.tick;
     }
 
-    // Espacio: la cámara al último aviso que tiene lugar.
+    // Space: the camera to the last alert that has a place.
     void jump_to_alert() {
         for (const Alert& a : alerts_.shown(curr_.tick)) {
             if (a.where.x >= 0) {
@@ -1936,7 +1936,7 @@ private:
         }
     }
 
-    // Velo de la noche: más opaco cuanto menos luz (sobre la escena, bajo los paneles).
+    // Night veil: more opaque the less light (over the scene, under the panels).
     void draw_night() const {
         const std::int32_t night = data_.engine.world.vision.night_sight_percent;
         if (curr_.daylight_percent >= kPercent || night >= kPercent) {
@@ -1952,8 +1952,8 @@ private:
     void draw_unit_labels() {
         ImDrawList* draw = ImGui::GetBackgroundDrawList();
         constexpr ImU32 kBack = IM_COL32(0, 0, 0, 170);
-        constexpr ImU32 kBackWarn = IM_COL32(170, 20, 20, 220);  // con hambre o sin munición
-        constexpr ImU32 kBackRout = IM_COL32(200, 160, 0, 230);  // en desbandada
+        constexpr ImU32 kBackWarn = IM_COL32(170, 20, 20, 220);  // hungry or with no ammunition
+        constexpr ImU32 kBackRout = IM_COL32(200, 160, 0, 230);  // routing
         constexpr ImU32 kText = IM_COL32(255, 255, 255, 255);
         constexpr float kPadPx = 1.0f;
         const auto radius = static_cast<float>(data_.engine.view.marker_radius_px);
@@ -1962,7 +1962,7 @@ private:
             const std::string& label = data_.units.types[se.type].label;
             const bool warn = se.owner == local_ && (se.hungry || out_of_ammo(se));
             if (art_ && !warn && !se.routing) {
-                continue;  // con arte, la figura ya dice qué es: la inicial solo avisa
+                continue;  // with art, the figure already says what it is: the initial only warns
             }
             const ImVec2 size = ImGui::CalcTextSize(label.c_str());
             const render::Vec2 p = screen_entities_[i].pos;
@@ -1973,7 +1973,7 @@ private:
         }
     }
 
-    // Reproductor: tiempo, pausa, velocidad y estado de la verificación en curso.
+    // Player: time, pause, speed and state of the verification in progress.
     void draw_replay_panel(const ImVec2& display) {
         if (!player_) {
             return;
@@ -1998,7 +1998,7 @@ private:
                 speed_index_ = i;
             }
         }
-        // Vista: todo, o lo que veía cada jugador (niebla de guerra).
+        // View: everything, or what each player saw (fog of war).
         ImGui::TextUnformatted(T("View:"));
         ImGui::SameLine();
         if (ImGui::RadioButton(T("everything"), !view_player_)) {
@@ -2022,9 +2022,9 @@ private:
         ImGui::End();
     }
 
-    // Objetivos del escenario (F4): los propios, con su estado, y los plazos de los demás.
-    // En un tutorial (objectives_in_order), de los propios por cumplir solo se ve el primero;
-    // los de conservar se ven siempre, porque son condiciones y no pasos.
+    // Scenario objectives (F4): one's own, with their state, and the deadlines of the others.
+    // In a tutorial (objectives_in_order), of one's own still to fulfil only the first is shown;
+    // the keep ones are always shown, because they are conditions and not steps.
     void draw_objectives(const ImVec2& display) {
         const auto& objectives = data_.engine.world.scenario.objectives;
         if (objectives.empty() || curr_.objectives.size() != objectives.size()) {
@@ -2032,7 +2032,7 @@ private:
         }
         const ObjectivesView view = objectives_view(objectives, curr_.objectives, local_, data_.objectives_in_order);
         constexpr float kMargin = 10.0f;
-        constexpr float kTop = 40.0f;  // debajo de la barra de recursos
+        constexpr float kTop = 40.0f;  // below the resource bar
         ImGui::SetNextWindowPos({display.x - kMargin, kTop}, ImGuiCond_Always, {1.0f, 0.0f});
         ImGui::Begin(T("Objectives"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoFocusOnAppearing);
@@ -2061,7 +2061,7 @@ private:
         ImGui::End();
     }
 
-    // Informe del escenario (F4) antes de empezar.
+    // Scenario briefing (F4) before starting.
     void draw_briefing(const ImVec2& display) {
         if (!briefing_open_) {
             return;
@@ -2079,10 +2079,10 @@ private:
         ImGui::End();
     }
 
-    // Victoria o derrota: el jugador local sin unidades ni edificios pierde; si todos los
-    // demás que llegaron a tener algo lo han perdido todo, gana.
-    // Con objetivos (F4), además: gana quien los cumple todos; pierde quien falla uno de
-    // conservar o ve ganar a otro.
+    // Victory or defeat: the local player with no units or buildings loses; if all the
+    // others who came to have something have lost everything, they win.
+    // With objectives (F4), also: whoever fulfils them all wins; whoever fails a keep
+    // objective, or sees someone else win, loses.
     void draw_outcome(const ImVec2& display) {
         if (curr_.players.size() <= local_) {
             return;
@@ -2112,7 +2112,7 @@ private:
         ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.35f}, ImGuiCond_Always, {0.5f, 0.5f});
         ImGui::Begin(T("Result"), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove);
-        constexpr float kOutcomeScale = 3.0f;  // letra del cartel: tres veces la normal
+        constexpr float kOutcomeScale = 3.0f;  // banner font: three times the normal one
         ImGui::SetWindowFontScale(kOutcomeScale);
         ImGui::TextColored(won ? ImVec4{0.4f, 1.0f, 0.4f, 1.0f} : ImVec4{1.0f, 0.35f, 0.3f, 1.0f}, "%s",
                            won ? T("Victory!") : T("Defeat"));
@@ -2124,7 +2124,7 @@ private:
         ImGui::End();
     }
 
-    // Estadísticas de la partida, por jugador.
+    // Match statistics, per player.
     void draw_stats_table() const {
         const auto mins = curr_.tick / static_cast<sim::Tick>(sim::kTicksPerSecond * 60);
         ImGui::Text(T("Duration: %u min"), mins);
@@ -2154,7 +2154,7 @@ private:
         ImGui::EndTable();
     }
 
-    // Barra superior: recursos y población del jugador local.
+    // Top bar: resources and population of the local player.
     void draw_resource_bar(const ImVec2& display) {
         if (curr_.players.size() <= local_) {
             return;
@@ -2173,7 +2173,7 @@ private:
             ImGui::SameLine();
         }
         ImGui::Text(T("· population %d/%d"), ps.population, ps.population_cap);
-        // Estación de campaña (H2).
+        // Campaign season (H2).
         const auto& season_names = data_.engine.season_names;
         if (static_cast<std::size_t>(curr_.season) < season_names.size()) {
             ImGui::SameLine();
@@ -2182,10 +2182,10 @@ private:
         ImGui::End();
     }
 
-    // Panel inferior: menú de construcción con aldeanos seleccionados, o la cola del
-    // edificio seleccionado.
+    // Bottom panel: build menu with villagers selected, or the queue of the
+    // selected building.
     void draw_selection_panel(const ImVec2& display) {
-        // Anclado siempre por la esquina inferior izquierda: crece hacia arriba.
+        // Always anchored by the bottom-left corner: it grows upwards.
         ImGui::SetNextWindowPos({kPanelMarginPx, display.y - kPanelMarginPx}, ImGuiCond_Always, {0.0f, 1.0f});
         ImGui::Begin(T("Selection"), nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         const sim::Stock stock =
@@ -2312,7 +2312,7 @@ private:
     void draw_building_panel(std::uint32_t id, const sim::Stock& stock) {
         const sim::SnapshotObject* o = find_object(id);
         if (o == nullptr) {
-            selected_building_.reset();  // destruido
+            selected_building_.reset();  // destroyed
             return;
         }
         const BuildingInfo& info = data_.buildings.types[o->type];
@@ -2323,7 +2323,7 @@ private:
             for (const sim::SnapshotEntity& e : curr_.entities) {
                 patients += e.admitted && e.care_post == id ? 1 : 0;
             }
-            // Personal asignado (enfermeros y cirujanos; cuidan los que están a su lado).
+            // Assigned staff (nurses and surgeons; those next to it provide care).
             for (const sim::SnapshotEntity& e : curr_.entities) {
                 nurses += e.owner == local_ && e.tending && e.work_building == id ? 1 : 0;
             }
@@ -2391,7 +2391,7 @@ private:
             }
         }
         const bool full = std::cmp_greater_equal(o->queue.size(), data_.engine.world.economy.queue_capacity);
-        // Un campamento paga con su propio almacén (lo traído en convoy).
+        // A camp pays with its own store (what was brought by convoy).
         const sim::Stock& pays = info.type.store_capacity > 0 ? o->store : stock;
         if (info.type.store_capacity > 0) {
             ImGui::TextDisabled("%s", T("Paid from the camp's store"));
@@ -2418,8 +2418,8 @@ private:
         ImGui::EndDisabled();
     }
 
-    // Edificios y recursos del snapshot, más el fantasma de colocación. Los rombos de
-    // huellas distintas nunca se solapan, así que no hace falta ordenarlos.
+    // Buildings and resources of the snapshot, plus the placement ghost. The diamonds of
+    // different footprints never overlap, so there is no need to sort them.
     void build_objects(const std::optional<sim::TileCoord>& hover) {
         const render::ViewParams& view = data_.engine.view;
         objects_.clear();
@@ -2430,7 +2430,7 @@ private:
                 so.base = shaded(so.base, view.fog_explored_shade_percent);
                 so.body = shaded(so.body, view.fog_explored_shade_percent);
                 so.tint = shaded(so.tint, view.fog_explored_shade_percent);
-                so.fire_permille = 0;  // lo recordado no arde a la vista
+                so.fire_permille = 0;  // what is remembered does not burn in view
             }
             objects_.push_back(so);
         };
@@ -2453,7 +2453,7 @@ private:
             ghost.body = can_pay && world_->can_place(*placing_, origin) ? view.ghost_valid_color : view.ghost_invalid_color;
             objects_.push_back(ghost);
             if (art_) {
-                // El edificio mismo, translúcido y teñido de verde o rojo, sobre la huella.
+                // The building itself, translucent and tinted green or red, over the footprint.
                 render::SceneObject shape = ghost;
                 shape.art = render::SceneObject::Art::Building;
                 shape.art_type = *placing_;
@@ -2475,7 +2475,7 @@ private:
                 if (art_) {
                     so.art = render::SceneObject::Art::Node;
                     so.art_type = o.type;
-                    // Variante fija por casilla: el bosque no cambia al moverse la cámara.
+                    // Fixed variant per tile: the forest does not change as the camera moves.
                     constexpr std::uint32_t kVariantMask = 0x7FFF;
                     so.variant = static_cast<std::int32_t>(
                         (static_cast<std::uint32_t>(o.origin.x) * 73856093U ^ static_cast<std::uint32_t>(o.origin.y) * 19349663U) &
@@ -2509,7 +2509,7 @@ private:
                     so.body = shaded(so.body, view.burned_shade_percent);
                 }
                 if (o.fire > 0) {
-                    // Hacia el color del fuego en proporción a su intensidad.
+                    // Towards the fire colour in proportion to its intensity.
                     const std::int32_t t = o.fire * kPercent / data_.engine.world.fire.max_intensity;
                     for (std::size_t i = 0; i < 3; ++i) {
                         so.body[i] = static_cast<std::uint8_t>((so.body[i] * (kPercent - t) + view.fire_color[i] * t) /
@@ -2527,7 +2527,7 @@ private:
         }
     }
 
-    // --- Editor de escenarios (F3) ---------------------------------------------------
+    // --- Scenario editor (F3) ---------------------------------------------------
 
     void rebuild_world() {
         edit_params_.scenario = editor_->params;
@@ -2542,7 +2542,7 @@ private:
         return world_->map().contains(t) ? std::optional(t) : std::nullopt;
     }
 
-    // Pincel (terreno y altura) en una casilla nueva del trazo.
+    // Brush (terrain and height) on a new tile of the stroke.
     void edit_stroke(sim::TileCoord t) {
         if (edit_last_ == t) {
             return;
@@ -2557,7 +2557,7 @@ private:
         edit_stroke_.push_back(t);
     }
 
-    // Colocar en la casilla t lo que dice la herramienta, si cabe.
+    // Place on tile t whatever the tool says, if it fits.
     void edit_place(sim::TileCoord t) {
         sim::ScenarioParams& sp = editor_->params;
         sim::ScenarioPlacement p;
@@ -2598,7 +2598,7 @@ private:
         rebuild_world();
     }
 
-    // Eventos del ratón en el editor; true si los ha consumido.
+    // Mouse events in the editor; true if it has consumed them.
     bool edit_event(const SDL_Event& event, bool ui_mouse) {
         switch (event.type) {
             case SDL_EVENT_MOUSE_BUTTON_DOWN: {
@@ -2614,7 +2614,7 @@ private:
                     return true;
                 }
                 if (edit_tool_ == EditTool::Terrain || edit_tool_ == EditTool::Height) {
-                    remember_edit();  // un trazo entero se deshace de una vez
+                    remember_edit();  // a whole stroke is undone at once
                     edit_painting_ = true;
                     edit_lowering_ = event.button.button == SDL_BUTTON_RIGHT;
                     edit_last_.reset();
@@ -2638,7 +2638,7 @@ private:
                 if (edit_painting_) {
                     edit_painting_ = false;
                     edit_stroke_.clear();
-                    rebuild_world();  // al soltar: el mundo se rehace una vez por trazo
+                    rebuild_world();  // on release: the world is rebuilt once per stroke
                     return true;
                 }
                 return false;
@@ -2647,8 +2647,8 @@ private:
         }
     }
 
-    // Deshacer (F3, mejora): copia del escenario antes de cada cambio; como mucho
-    // kMaxUndo pasos hacia atrás. Un cambio nuevo olvida lo que se podía rehacer.
+    // Undo (F3, improvement): a copy of the scenario before each change; at most
+    // kMaxUndo steps back. A new change forgets whatever could be redone.
     static constexpr std::size_t kMaxUndo = 64;
     void remember_edit() {
         edit_undo_.push_back(editor_->params);
@@ -2670,7 +2670,7 @@ private:
         }
     }
 
-    // Deshacer (undo = true) o rehacer el último cambio.
+    // Undo (undo = true) or redo the last change.
     void edit_history(bool undo) {
         auto& from = undo ? edit_undo_ : edit_redo_;
         auto& to = undo ? edit_redo_ : edit_undo_;
@@ -2697,7 +2697,7 @@ private:
         if (ImGui::SliderInt(T("Players"), &players, 1, max_players)) {
             remember_edit();
             sp.players = players;
-            // Lo de jugadores que ya no están, fuera.
+            // Whatever belongs to players who are no longer there, out.
             std::erase_if(sp.placements, [&](const sim::ScenarioPlacement& p) {
                 return p.kind != sim::ScenarioPlacement::Kind::Node && p.owner >= players;
             });
@@ -2753,7 +2753,7 @@ private:
                 break;
         }
         ImGui::TextDisabled("%s", T("Right (except height): remove"));
-        // Siempre la misma línea: que los botones no se muevan al pasar sobre el panel.
+        // Always the same line: so the buttons do not move when hovering over the panel.
         if (hover) {
             ImGui::Text(T("Tile %d, %d"), hover->x, hover->y);
         } else {
@@ -2789,7 +2789,7 @@ private:
             ImGui::TextUnformatted(edit_status_.c_str());
         }
         ImGui::End();
-        // El trazo en curso, teñido (el mundo se rehace al soltar).
+        // The stroke in progress, tinted (the world is rebuilt on release).
         for (const sim::TileCoord& t : edit_stroke_) {
             for (std::int32_t y = t.y - edit_radius_ + 1; y <= t.y + edit_radius_ - 1; ++y) {
                 for (std::int32_t x = t.x - edit_radius_ + 1; x <= t.x + edit_radius_ - 1; ++x) {
@@ -2799,21 +2799,21 @@ private:
                 }
             }
         }
-        // Fantasma del edificio a colocar.
+        // Ghost of the building to place.
         placing_.reset();
         if (edit_tool_ == EditTool::Building && hover) {
             placing_ = static_cast<sim::BuildingTypeId>(edit_type_);
         }
     }
 
-    // Guarda en escenarios/<nombre>.toml, junto al ejecutable. Devuelve el mensaje.
+    // Saves to scenarios/<name>.toml, next to the executable. Returns the message.
     std::string save_scenario() {
         std::string file;
         for (const char c : editor_->name.base()) {
             file += std::isalnum(static_cast<unsigned char>(c)) != 0 ? c : '_';
         }
         if (file.empty()) {
-            file = "escenario";
+            file = "scenario";
         }
         const auto dir = std::filesystem::path(platform::executable_dir()) / kScenarioDir;
         std::error_code ec;
@@ -2824,12 +2824,12 @@ private:
         if (!out) {
             return T("Could not save (details in realms.log)");
         }
-        spdlog::info("Escenario guardado en {}", path.string());
+        spdlog::info("Scenario saved to {}", path.string());
         return TF("Saved: {}", path.filename().string());
     }
 
-    // Pose de la figura: andando, el ciclo de pasos; combatiendo, según cuánto falta para
-    // el golpe; trabajando, golpes de herramienta. Cada unidad, desfasada de las demás.
+    // Pose of the figure: walking, the cycle of steps; fighting, according to how long until
+    // the blow; working, tool strokes. Each unit, out of phase with the others.
     [[nodiscard]] render::Pose pose_of(const sim::SnapshotEntity& se, bool moving) const {
         const render::ViewParams& view = data_.engine.view;
         constexpr double kMsPerS = 1000.0;
@@ -2929,16 +2929,16 @@ private:
     }
 
     const GameData& data_;
-    ScenarioDoc* editor_;  // editor de escenarios (F3); null: partida
-    bool art_ = !data_.art.units.empty();  // arte propio (F1); sin él, formas planas
-    // Estado del editor.
+    ScenarioDoc* editor_;  // scenario editor (F3); null: a match
+    bool art_ = !data_.art.units.empty();  // own art (F1); without it, flat shapes
+    // Editor state.
     enum class EditTool : std::uint8_t { Terrain, Height, Node, Building, Unit, Erase };
     EditTool edit_tool_ = EditTool::Terrain;
     int edit_type_ = 0;
     int edit_player_ = 0;
     int edit_radius_ = 1;
     bool edit_painting_ = false;
-    std::vector<sim::ScenarioParams> edit_undo_;  // estados anteriores (el último, el más reciente)
+    std::vector<sim::ScenarioParams> edit_undo_;  // previous states (the last one, the most recent)
     std::vector<sim::ScenarioParams> edit_redo_;
     bool edit_lowering_ = false;
     std::optional<sim::TileCoord> edit_last_;
@@ -2947,19 +2947,19 @@ private:
     std::string edit_status_;
     std::array<char, 64> edit_name_{};
     bool play_requested_ = false;
-    std::optional<SoundDirector> sounds_;  // F2; solo con audio y datos de sonido
-    std::unordered_map<std::uint32_t, render::Pose> last_pose_;  // para oír cada golpe de herramienta
-    double anim_time_s_ = 0.0;             // reloj de la presentación (animaciones)
-    std::vector<bool> moving_;             // por índice de curr_.entities
+    std::optional<SoundDirector> sounds_;  // F2; only with audio and sound data
+    std::unordered_map<std::uint32_t, render::Pose> last_pose_;  // to hear each tool stroke
+    double anim_time_s_ = 0.0;             // presentation clock (animations)
+    std::vector<bool> moving_;             // by index of curr_.entities
     std::unordered_map<std::uint32_t, bool> facing_left_;
-    LockstepSession* net_;  // partida en red (E2); null: partida local
-    AudioSystem* audio_;    // null: sin sonido
-    sim::PlayerId local_;   // jugador de esta máquina
-    bool net_waiting_ = false;  // este fotograma faltaron órdenes de otros
+    LockstepSession* net_;  // networked match (E2); null: a local match
+    AudioSystem* audio_;    // null: no sound
+    sim::PlayerId local_;   // player of this machine
+    bool net_waiting_ = false;  // this frame, orders from others were missing
     std::string chat_input_;
     platform::Window& window_;
     render::Renderer& renderer_;
-    std::unique_ptr<sim::World> world_;  // se rehace al editar un escenario (F3)
+    std::unique_ptr<sim::World> world_;  // rebuilt when editing a scenario (F3)
     sim::Snapshot prev_;
     sim::Snapshot curr_;
     render::IsoProjection proj_;
@@ -2969,7 +2969,7 @@ private:
     std::vector<ScreenEntity> screen_entities_;
     std::vector<ScreenEntity> sorted_;
     std::vector<std::size_t> order_;
-    std::vector<std::size_t> screen_index_;  // índice en curr_.entities de cada entidad ordenada
+    std::vector<std::size_t> screen_index_;  // index in curr_.entities of each sorted entity
     std::vector<ScreenEntity> own_screen_entities_;
     std::vector<render::Marker> markers_;
     std::vector<render::SceneObject> objects_;
@@ -2979,22 +2979,22 @@ private:
     std::vector<render::Vec2> path_points_;
     std::vector<render::Vec2> projectile_points_;
     std::optional<ReplayRecorder> recorder_;
-    std::optional<CrashGuard> crash_guard_;  // después de recorder_ y world_: se va antes
+    std::optional<CrashGuard> crash_guard_;  // after recorder_ and world_: it goes first
     bool desync_reported_ = false;
     std::filesystem::path replay_path_;
     std::optional<ReplayPlayer> player_;
     sim::Tick replay_end_ = 0;
     bool paused_ = false;
     std::size_t speed_index_ = 0;
-    // Jugador cuya vista se muestra (niebla de guerra); sin valor, todo.
+    // Player whose view is shown (fog of war); without a value, everything.
     std::optional<sim::PlayerId> view_player_;
-    std::vector<sim::SnapshotObject> remembered_objects_;  // edificios recordados, no vistos ahora
-    std::array<std::vector<std::uint32_t>, 9> groups_;  // grupos de control 1…9
+    std::vector<sim::SnapshotObject> remembered_objects_;  // remembered buildings, not seen now
+    std::array<std::vector<std::uint32_t>, 9> groups_;  // control groups 1…9
     AlertTracker alerts_{data_.engine.alerts};
     bool won_ = false;
-    bool briefing_open_ = false;  // F4: informe del escenario al empezar (la partida espera)
-    bool back_to_menu_ = false;   // F10 o el botón del final: volver al menú
-    std::string notice_;          // mensaje breve en pantalla
+    bool briefing_open_ = false;  // F4: scenario briefing at the start (the match waits)
+    bool back_to_menu_ = false;   // F10 or the end button: back to the menu
+    std::string notice_;          // short message on screen
     sim::Tick notice_tick_ = 0;
     bool show_debug_ = false;  // F1
     bool show_help_ = true;    // F2
@@ -3027,41 +3027,41 @@ std::optional<LaunchOptions> parse_arguments(int argc, char** argv) {
             const std::string_view value = argv[++i];
             std::int64_t& target = arg == "--ticks" ? options.headless_ticks : options.max_frames;
             if (!parse_count(value, target)) {
-                spdlog::error("{} necesita un entero no negativo, recibido '{}'", arg, value);
+                spdlog::error("{} needs a non-negative integer, got '{}'", arg, value);
                 return std::nullopt;
             }
         } else if (arg == "--host" && has_value) {
             std::int64_t port = 0;
             if (!parse_count(argv[++i], port) || port > std::numeric_limits<std::uint16_t>::max()) {
-                spdlog::error("--host necesita un puerto, recibido '{}'", argv[i]);
+                spdlog::error("--host needs a port, got '{}'", argv[i]);
                 return std::nullopt;
             }
             options.host_port = static_cast<std::uint16_t>(port);
         } else if (arg == "--players" && has_value) {
             std::int64_t n = 0;
             if (!parse_count(argv[++i], n) || n < 2 || n > std::numeric_limits<std::uint8_t>::max()) {
-                spdlog::error("--players necesita un número de jugadores, recibido '{}'", argv[i]);
+                spdlog::error("--players needs a number of players, got '{}'", argv[i]);
                 return std::nullopt;
             }
             options.net_players = static_cast<std::uint8_t>(n);
         } else if (arg == "--join" && has_value) {
             if (!parse_address(argv[++i], options.join_host, options.join_port)) {
-                spdlog::error("--join necesita <dirección>:<puerto>, recibido '{}'", argv[i]);
+                spdlog::error("--join needs <address>:<port>, got '{}'", argv[i]);
                 return std::nullopt;
             }
         } else if (arg == "--report-dir" && has_value) {
             options.report_dir = argv[++i];
         } else if (arg == "--crash-at" && has_value) {
             if (!parse_count(argv[++i], options.crash_at)) {
-                spdlog::error("--crash-at necesita un tick, recibido '{}'", argv[i]);
+                spdlog::error("--crash-at needs a tick, got '{}'", argv[i]);
                 return std::nullopt;
             }
         } else if (arg == "--load" && has_value) {
             options.load = argv[++i];
         } else if (has_extension(arg, kReplayExtensions)) {
-            options.replay = argv[i];  // arrastrar una repetición sobre el ejecutable
+            options.replay = argv[i];  // dragging a replay onto the executable
         } else if (has_extension(arg, kSaveExtensions)) {
-            options.load = argv[i];  // arrastrar una partida guardada sobre el ejecutable
+            options.load = argv[i];  // dragging a saved game onto the executable
         } else {
             spdlog::error("Argumento no reconocido: '{}'", arg);
             print_usage();
@@ -3095,7 +3095,7 @@ int run_headless(const GameData& data, std::int64_t ticks, const std::filesystem
     const auto start = SteadyClock::now();
     for (std::int64_t i = 0; i < ticks; ++i) {
         if (i == crash_at) {
-            spdlog::warn("--crash-at: caída provocada en el tick {}", world.tick());
+            spdlog::warn("--crash-at: crash triggered at tick {}", world.tick());
             std::raise(SIGSEGV);
         }
         world.step();
@@ -3105,26 +3105,26 @@ int run_headless(const GameData& data, std::int64_t ticks, const std::filesystem
     }
     const double total_ms = elapsed_ms(start);
     const double per_tick = ticks > 0 ? total_ms / static_cast<double>(ticks) : 0.0;
-    spdlog::info("headless: mapa {}x{} generado en {:.2f} ms", world.map().width(), world.map().height(), gen_ms);
+    spdlog::info("headless: {}x{} map generated in {:.2f} ms", world.map().width(), world.map().height(), gen_ms);
     sim::Snapshot snap;
     world.write_snapshot(snap);
-    spdlog::info("headless: {} ticks, {} unidades, {} objetos, {} órdenes de guion, {:.3f} ms total, {:.4f} ms/tick",
+    spdlog::info("headless: {} ticks, {} units, {} objects, {} script orders, {:.3f} ms total, {:.4f} ms/tick",
                  ticks, snap.entities.size(), snap.objects.size(), data.headless_scenario.orders.size(), total_ms,
                  per_tick);
     for (std::size_t p = 0; p < snap.players.size(); ++p) {
         const sim::PlayerState& ps = snap.players[p];
-        spdlog::info("headless: jugador {}: comida {} madera {} piedra {} oro {} hierro {}, población {}/{}", p,
+        spdlog::info("headless: player {}: food {} wood {} stone {} gold {} iron {}, population {}/{}", p,
                      ps.stock[0], ps.stock[1], ps.stock[2], ps.stock[3], ps.stock[4], ps.population,
                      ps.population_cap);
     }
-    // Formato estable: la CI lo compara entre plataformas.
+    // Stable format: the CI compares it across platforms.
     spdlog::info("state_hash={:016x}", world.state_hash());
     if (recorder) {
         if (const auto saved = save_replay(record, recorder->finish(world)); !saved) {
-            spdlog::error("Repetición: {}", saved.error());
+            spdlog::error("Replay: {}", saved.error());
             return 1;
         }
-        spdlog::info("Repetición guardada en {}", record.string());
+        spdlog::info("Replay saved to {}", record.string());
     }
     return 0;
 }
@@ -3132,7 +3132,7 @@ int run_headless(const GameData& data, std::int64_t ticks, const std::filesystem
 int run_net_headless(const GameData& data, const LaunchOptions& options) {
     const NetConfig& net = data.engine.net;
     if (options.host_port && options.headless_ticks <= 0) {
-        spdlog::error("red: el anfitrión necesita --ticks (la duración de la partida)");
+        spdlog::error("network: the host needs --ticks (the length of the match)");
         return 2;
     }
     const std::uint64_t hash = data_hash(data.files);
@@ -3145,7 +3145,7 @@ int run_net_headless(const GameData& data, const LaunchOptions& options) {
         return 1;
     }
     if (options.host_port) {
-        spdlog::info("red: anfitrión en el puerto {}, esperando a {} jugadores más", session->port(),
+        spdlog::info("network: host on port {}, waiting for {} more players", session->port(),
                      options.net_players - 1);
     }
     while (session->state() == LockstepState::Lobby) {
@@ -3156,7 +3156,7 @@ int run_net_headless(const GameData& data, const LaunchOptions& options) {
         return 1;
     }
     const sim::PlayerId me = session->local_player();
-    spdlog::info("red: partida de {} jugadores, soy el {}, {} ticks", session->players(), me, session->end_tick());
+    spdlog::info("network: match of {} players, I am {}, {} ticks", session->players(), me, session->end_tick());
 
     sim::World world(data.engine.world);
     std::optional<ReplayRecorder> recorder;
@@ -3174,7 +3174,7 @@ int run_net_headless(const GameData& data, const LaunchOptions& options) {
             world.issue(std::move(c));
         }
     };
-    // Cada jugador su propia serie: la del otro solo se conoce por la red.
+    // Each player their own series: the other's is only known over the network.
     sim::Xoshiro256pp rng(data.engine.world.setup.seed + me);
     const sim::TileCoord map_size{world.map().width(), world.map().height()};
     std::optional<sim::Tick> probed;
@@ -3205,29 +3205,29 @@ int run_net_headless(const GameData& data, const LaunchOptions& options) {
     while (session->state() == LockstepState::Running) {
         session->poll(net.poll_wait_ms);
     }
-    // Lo último (el fin propio, lo que reenvía el anfitrión) tiene que salir antes de cerrar.
+    // The last thing (one's own end, what the host forwards) has to go out before closing.
     const auto flush_start = SteadyClock::now();
     while (!session->flushed() && elapsed_ms(flush_start) < net.lockstep.stall_timeout_ms) {
         session->poll(net.poll_wait_ms);
     }
-    spdlog::info("red: {} ticks en {:.0f} ms, {} esperas a la red, {} hashes comparados", world.tick(),
+    spdlog::info("network: {} ticks in {:.0f} ms, {} waits for the network, {} hashes compared", world.tick(),
                  elapsed_ms(start), waits, session->hashes_compared());
     spdlog::info("state_hash={:016x}", world.state_hash());
     if (recorder) {
         if (const auto saved = save_replay(options.record, recorder->finish(world)); !saved) {
-            spdlog::error("Repetición: {}", saved.error());
+            spdlog::error("Replay: {}", saved.error());
             return 1;
         }
-        spdlog::info("Repetición guardada en {}", options.record.string());
+        spdlog::info("Replay saved to {}", options.record.string());
     }
     if (session->state() != LockstepState::Finished) {
         spdlog::error("red: {}", session->error());
         if (session->desync()) {
-            write_crash_report(std::format("desincronización en red: {}", session->error()));
+            write_crash_report(std::format("network desynchronisation: {}", session->error()));
         }
         return 1;
     }
-    spdlog::info("red: todos los jugadores acaban con el mismo hash");
+    spdlog::info("network: all players end with the same hash");
     return 0;
 }
 
@@ -3239,20 +3239,20 @@ int run_verify_replay(const std::filesystem::path& path) {
     }
     const auto data = parse_game_data(replay->data);
     if (!data) {
-        spdlog::error("Datos de la repetición: {}", data.error());
+        spdlog::error("Replay data: {}", data.error());
         return 1;
     }
     const auto start = SteadyClock::now();
     const VerifyResult r = verify_replay(*replay, data->engine.world);
     const double ms = elapsed_ms(start);
-    spdlog::info("verify: {} órdenes, {} ticks de {}, {} checkpoints comparados en {:.1f} ms", replay->commands.size(),
+    spdlog::info("verify: {} orders, {} ticks of {}, {} checkpoints compared in {:.1f} ms", replay->commands.size(),
                  r.ticks, replay->end_tick, r.checkpoints, ms);
     if (!r.ok) {
-        spdlog::error("verify: DIVERGENCIA en el tick {}: esperado {:016x}, obtenido {:016x}", *r.diverged_at,
+        spdlog::error("verify: DIVERGENCE at tick {}: expected {:016x}, got {:016x}", *r.diverged_at,
                       r.expected_hash, r.actual_hash);
         return 1;
     }
-    // Formato estable, como state_hash= en headless.
+    // Stable format, like state_hash= in headless.
     spdlog::info("verify: OK state_hash={:016x}", r.actual_hash);
     return 0;
 }
@@ -3262,9 +3262,9 @@ namespace {
 struct Display {
     std::unique_ptr<platform::Window> window;
     std::unique_ptr<render::Renderer> renderer;
-    std::unique_ptr<AudioSystem> audio;  // null: sin sonido (sin dispositivo o sin datos)
+    std::unique_ptr<AudioSystem> audio;  // null: no sound (no device or no data)
 
-    // Fuera de la partida (menús): su música y sin fondo.
+    // Outside the match (menus): its music and no ambience.
     void pump_audio(std::int32_t piece) {
         if (audio) {
             audio->music(piece);
@@ -3274,7 +3274,7 @@ struct Display {
     }
 };
 
-// Con opciones del jugador (F5), la ventana sale de su tamaño (o a pantalla completa).
+// With player options (F5), the window opens at their size (or full screen).
 std::optional<Display> open_display(const GameData& data, const Options* options = nullptr) {
     const WindowConfig& wc = data.engine.window;
     auto window = platform::Window::create({wc.title, options != nullptr ? options->width : wc.width,
@@ -3299,15 +3299,15 @@ std::optional<Display> open_display(const GameData& data, const Options* options
     }
     spdlog::info("Backend GPU: {}", (*renderer)->driver_name());
     Display display{std::move(*window), std::move(*renderer), nullptr};
-    // Sonido (F2): todo se sintetiza aquí, una vez. Sin dispositivo, en silencio.
+    // Sound (F2): everything is synthesised here, once. Without a device, in silence.
     if (!data.sound.recipes.empty()) {
         if (auto out = platform::AudioOut::open(data.sound.config.sample_rate, data.sound.config.latency_ms)) {
             const auto start = SteadyClock::now();
             display.audio = std::make_unique<AudioSystem>(data.sound, std::move(*out));
-            spdlog::info("Sonido: {} recetas y {} piezas sintetizadas en {:.0f} ms", data.sound.recipes.size(),
+            spdlog::info("Sound: {} recipes and {} pieces synthesised in {:.0f} ms", data.sound.recipes.size(),
                          data.sound.music.size(), elapsed_ms(start));
         } else {
-            spdlog::info("Sonido: sin dispositivo de audio, en silencio");
+            spdlog::info("Sound: no audio device, silent");
         }
     }
     return display;
@@ -3317,16 +3317,16 @@ struct MenuChoice {
     enum class Kind : std::uint8_t { New, Load, Replay, Host, Join, EditNew, Edit, PlayScenario, Campaign, Options, Quit };
     Kind kind = Kind::Quit;
     std::filesystem::path path;
-    std::size_t campaign = 0;  // Campaign: cuál
+    std::size_t campaign = 0;  // Campaign: which one
 };
 
-// Lo que se escribe en el menú para jugar en red (E2).
+// What is typed in the menu to play over the network (E2).
 struct NetMenu {
     int port = 0;
-    std::array<char, 256> address{};  // nombre o IP del anfitrión
+    std::array<char, 256> address{};  // name or IP of the host
 };
 
-// Ficheros con esa extensión en la carpeta de repeticiones, los más recientes primero.
+// Files with that extension in the replays folder, the most recent first.
 std::vector<std::filesystem::path> saved_files(const GameData& data, std::span<const std::string_view> extensions,
                                                std::size_t max) {
     std::vector<std::filesystem::path> out;
@@ -3337,14 +3337,14 @@ std::vector<std::filesystem::path> saved_files(const GameData& data, std::span<c
             out.push_back(entry.path());
         }
     }
-    std::ranges::sort(out, std::greater<>{});  // el nombre lleva la fecha: orden inverso = recientes primero
+    std::ranges::sort(out, std::greater<>{});  // the name carries the date: reverse order = most recent first
     if (out.size() > max) {
         out.resize(max);
     }
     return out;
 }
 
-// Escenarios guardados por el editor (F3), por nombre.
+// Scenarios saved by the editor (F3), by name.
 std::vector<std::filesystem::path> scenario_files() {
     std::vector<std::filesystem::path> out;
     const auto dir = std::filesystem::path(platform::executable_dir()) / kScenarioDir;
@@ -3361,13 +3361,13 @@ std::vector<std::filesystem::path> scenario_files() {
 std::expected<ScenarioDoc, std::string> read_scenario(const std::filesystem::path& path, const GameData& base) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
-        return std::unexpected(std::format("no se puede leer {}", path.string()));
+        return std::unexpected(std::format("cannot read {}", path.string()));
     }
     const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     return parse_scenario_doc(text, base, path.filename().string());
 }
 
-// Menú inicial: nueva partida (semilla, rival, niebla), cargar, repeticiones, salir.
+// Start menu: new match (seed, rival, fog), load, replays, quit.
 MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, NetMenu& net,
                     const std::vector<Campaign>& campaigns) {
     constexpr std::size_t kListed = 8;
@@ -3407,7 +3407,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
             }
             ImGui::EndCombo();
         }
-        // Tipo de mapa (F3): ríos con vados, etc.
+        // Map type (F3): rivers with fords, etc.
         const auto& presets = base.engine.map_presets;
         if (!presets.empty()) {
             const std::string shown = settings.map.empty() ? presets.front().name : settings.map;
@@ -3420,7 +3420,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
                 ImGui::EndCombo();
             }
         }
-        // Estación (H2): la de engine.toml (verano) si no se elige otra.
+        // Season (H2): the one in engine.toml (summer) unless another is chosen.
         const auto& season_names = base.engine.season_names;
         if (static_cast<std::size_t>(base.engine.world.season.start) < season_names.size()) {
             const std::string shown =
@@ -3524,9 +3524,9 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
     }
 }
 
-// Sala de espera de una partida en red. El anfitrión ve quién hay, elige cuántos puestos
-// tiene la partida (los que no ocupa nadie, para la IA) y empieza; el invitado espera.
-// Devuelve los datos de la partida al empezar, o nada si se sale o falla.
+// Lobby of a networked match. The host sees who is there, chooses how many seats
+// the match has (those nobody takes, for the AI) and starts; the guest waits.
+// Returns the match data on starting, or nothing if it is left or fails.
 std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSettings settings, LockstepSession& net) {
     const auto& profiles = base.engine.ai_profile_names;
     const auto max_seats = static_cast<int>(
@@ -3546,7 +3546,7 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
         if (net.state() == LockstepState::Running && !net.is_host()) {
             auto data = with_match_settings_text(base, net.settings());
             if (!data) {
-                spdlog::error("Ajustes del anfitrión: {}", data.error());
+                spdlog::error("Host settings: {}", data.error());
                 return std::nullopt;
             }
             return std::move(*data);
@@ -3580,7 +3580,7 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
                 }
                 auto data = with_match_settings(base, settings);
                 if (!data) {
-                    spdlog::error("Ajustes de partida: {}", data.error());
+                    spdlog::error("Match settings: {}", data.error());
                 } else {
                     const auto it = std::ranges::find(profiles, settings.rival);
                     net.start(match_settings_toml(settings), static_cast<std::uint8_t>(it - profiles.begin()));
@@ -3590,7 +3590,7 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
             ImGui::EndDisabled();
         } else {
             if (net.joining()) {
-                ImGui::TextUnformatted("Conectando con el anfitrión...");
+                ImGui::TextUnformatted("Connecting to the host...");
             } else {
                 ImGui::Text(T("Connected. Players in the lobby: %u. The host starts the game."),
                             static_cast<unsigned>(net.connected()));
@@ -3601,7 +3601,7 @@ std::optional<GameData> run_lobby(Display& d, const GameData& base, MatchSetting
             leave = true;
         }
         ImGui::SeparatorText(T("Chat"));
-        ImGui::BeginChild("charla");
+        ImGui::BeginChild("chat");
         draw_chat(net, base, chat_input);
         ImGui::EndChild();
         ImGui::End();
@@ -3635,7 +3635,7 @@ int run_net_windowed(const GameData& base, const LaunchOptions& options) {
         spdlog::error("red: {}", session.error());
         return 1;
     }
-    // Sin sala con ventana: el anfitrión empieza en cuanto están todos, todos humanos.
+    // No windowed lobby: the host starts as soon as everyone is there, all human.
     MatchSettings settings;
     settings.seed = base.engine.world.map.seed;
     settings.fog = base.engine.world.vision.enabled;
@@ -3649,12 +3649,12 @@ int run_net_windowed(const GameData& base, const LaunchOptions& options) {
         }
     }
     if (session->state() != LockstepState::Running) {
-        spdlog::error("red: {}", session->error().empty() ? "no se reunieron los jugadores" : session->error());
+        spdlog::error("red: {}", session->error().empty() ? "the players did not gather" : session->error());
         return 1;
     }
     auto data = with_match_settings_text(base, session->settings());
     if (!data) {
-        spdlog::error("red: ajustes del anfitrión: {}", data.error());
+        spdlog::error("network: host settings: {}", data.error());
         return 1;
     }
     auto display = open_display(*data);
@@ -3663,14 +3663,14 @@ int run_net_windowed(const GameData& base, const LaunchOptions& options) {
     }
     WindowedGame game(*data, *display->window, *display->renderer, nullptr, nullptr, &*session, display->audio.get());
     const int code = game.run(options.max_frames);
-    spdlog::info("red: jugador {}, tick {}, estado {}", session->local_player(), game.tick(),
-                 session->state() == LockstepState::Running ? "en partida" : session->error());
-    // Que el otro cierre antes es lo normal al acabar una prueba de humo; una
-    // desincronización, no.
+    spdlog::info("network: player {}, tick {}, state {}", session->local_player(), game.tick(),
+                 session->state() == LockstepState::Running ? "in a match" : session->error());
+    // The other side closing first is normal at the end of a smoke test; a
+    // desynchronisation is not.
     return session->desync() ? 1 : code;
 }
 
-// --- Opciones (F5) -------------------------------------------------------------------
+// --- Options (F5) -------------------------------------------------------------------
 
 std::string read_text(const std::filesystem::path& p) {
     std::ifstream in(p, std::ios::binary);
@@ -3681,13 +3681,13 @@ std::filesystem::path options_path() {
     return std::filesystem::path(platform::executable_dir()) / kOptionsFile;
 }
 
-// Las de data/ y, encima, las del jugador. Si las del jugador no se leen, se avisa y
-// se juega con las de data/.
+// Those of data/ and, on top, the player's. If the player's cannot be read, a warning is given and
+// the game is played with those of data/.
 std::optional<Options> load_options(const std::filesystem::path& data_dir) {
     const auto defaults_path = data_dir / kOptionsFile;
     auto defaults = parse_options(read_text(defaults_path), nullptr, defaults_path.string());
     if (!defaults) {
-        spdlog::error("Opciones: {}", defaults.error());
+        spdlog::error("Options: {}", defaults.error());
         return std::nullopt;
     }
     if (!std::filesystem::exists(options_path())) {
@@ -3695,7 +3695,7 @@ std::optional<Options> load_options(const std::filesystem::path& data_dir) {
     }
     auto mine = parse_options(read_text(options_path()), &*defaults, options_path().string());
     if (!mine) {
-        spdlog::warn("Opciones del jugador: {}; se usan las de partida", mine.error());
+        spdlog::warn("Player options: {}; the default ones are used", mine.error());
         return std::move(*defaults);
     }
     return std::move(*mine);
@@ -3705,19 +3705,19 @@ void save_options(const Options& o) {
     std::ofstream out(options_path(), std::ios::binary);
     out << options_toml(o);
     if (!out) {
-        spdlog::warn("No se pudieron guardar las opciones en {}", options_path().string());
+        spdlog::warn("Could not save the options to {}", options_path().string());
     }
 }
 
-// Aplica idioma, teclas, volumen y pantalla.
+// Applies language, keys, volume and screen.
 void apply_options(const Options& o, Display& d, const std::filesystem::path& data_dir) {
     if (auto r = set_language(data_dir, o.language); !r) {
-        spdlog::warn("Idioma: {}", r.error());
+        spdlog::warn("Language: {}", r.error());
     }
     for (std::size_t i = 0; i < kKeyActionCount; ++i) {
         const std::int32_t code = platform::scancode_from_name(o.keys[i]);
         if (code < 0) {
-            spdlog::warn("Opciones: la tecla \"{}\" de {} no existe; se queda la anterior", o.keys[i], kKeyActionIds[i]);
+            spdlog::warn("Options: the key \"{}\" of {} does not exist; the previous one stays", o.keys[i], kKeyActionIds[i]);
             continue;
         }
         key_codes()[i] = code;
@@ -3737,7 +3737,7 @@ void apply_options(const Options& o, Display& d, const std::filesystem::path& da
     }
 }
 
-// Pantalla de opciones. Devuelve las nuevas si se guardan; nada si se vuelve sin guardar.
+// Options screen. Returns the new ones if they are saved; nothing if it goes back without saving.
 std::optional<Options> run_options_menu(Display& d, const GameData& base, Options o,
                                         const std::filesystem::path& data_dir) {
     const auto languages = available_languages(data_dir);
@@ -3747,7 +3747,7 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
         TK("Camera: down (alternative)"), TK("Go to the last alert"), TK("Save the game"), TK("Back to menu"),
         TK("Debug data"), TK("Help"),
     };
-    std::optional<std::size_t> capturing;  // acción que espera su tecla nueva
+    std::optional<std::size_t> capturing;  // action waiting for its new key
     while (true) {
         d.pump_audio(base.sound.peace_music);
         SDL_Event event;
@@ -3800,7 +3800,7 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
         ImGui::SliderInt(T("Effects"), &o.effects_percent, 0, kMaxPercent, "%d %%");
         ImGui::SliderInt(T("Music"), &o.music_percent, 0, kMaxPercent, "%d %%");
         ImGui::SeparatorText(T("Keys"));
-        if (ImGui::BeginTable("teclas", 2, ImGuiTableFlags_SizingFixedFit)) {
+        if (ImGui::BeginTable("keys", 2, ImGuiTableFlags_SizingFixedFit)) {
             for (std::size_t i = 0; i < kKeyActionCount; ++i) {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
@@ -3831,7 +3831,7 @@ std::optional<Options> run_options_menu(Display& d, const GameData& base, Option
     }
 }
 
-// Progreso de las campañas: junto al ejecutable, como las repeticiones.
+// Campaign progress: next to the executable, like the replays.
 std::filesystem::path progress_path() {
     return std::filesystem::path(platform::executable_dir()) / kCampaignFile;
 }
@@ -3845,22 +3845,22 @@ void save_progress(const CampaignProgress& p) {
     std::ofstream out(progress_path(), std::ios::binary);
     out << progress_toml(p);
     if (!out) {
-        spdlog::warn("No se pudo guardar el progreso de la campaña en {}", progress_path().string());
+        spdlog::warn("Could not save the campaign progress to {}", progress_path().string());
     }
 }
 
-// Capítulo elegido en la pantalla de una campaña, con su escenario y su rival.
+// Chapter chosen on a campaign's screen, with its scenario and its rival.
 struct ChapterPick {
     std::size_t chapter = 0;
     ScenarioDoc doc;
     std::string rival;
 };
 
-// Pantalla de una campaña (F4): capítulos (los bloqueados, en gris), y del elegido su
-// fecha, informe, nota histórica y fuentes; rival y «Jugar». Nada si se vuelve al menú.
+// A campaign's screen (F4): chapters (the locked ones, in grey), and for the chosen one its
+// date, briefing, historical note and sources; rival and "Play". Nothing if it goes back to the menu.
 std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, const Campaign& c,
                                              const CampaignProgress& progress, std::size_t& selected) {
-    // Escenarios leídos una vez: el informe sale de ellos.
+    // Scenarios read once: the briefing comes from them.
     std::vector<std::expected<ScenarioDoc, std::string>> docs;
     for (const CampaignChapter& ch : c.chapters) {
         docs.push_back(read_scenario(c.dir / ch.scenario, base));
@@ -3925,7 +3925,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
         ImGui::TextWrapped("%s", ch.history.get().c_str());
         ImGui::SeparatorText(T("Sources (literal quotes)"));
         for (const CampaignSource& s : ch.sources) {
-            ImGui::TextWrapped("«%s»", s.quote.c_str());
+            ImGui::TextWrapped("\"%s\"", s.quote.c_str());
             ImGui::TextDisabled("%s · %s", s.work.get().c_str(), s.url.c_str());
             ImGui::Spacing();
         }
@@ -3977,7 +3977,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
     std::vector<std::string> campaign_errors;
     const std::vector<Campaign> campaigns = load_campaigns(data_dir, campaign_errors);
     for (const std::string& e : campaign_errors) {
-        spdlog::error("Campaña: {}", e);
+        spdlog::error("Campaign: {}", e);
     }
     CampaignProgress progress = load_progress();
     std::size_t chapter_selected = 0;
@@ -3992,7 +3992,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 return 0;
             case MenuChoice::Kind::Options:
                 if (!options) {
-                    continue;  // sin data/options.toml no hay de dónde partir (ya se avisó)
+                    continue;  // without data/options.toml there is nothing to start from (already warned)
                 }
                 if (auto changed = run_options_menu(*display, base, *options, data_dir)) {
                     options = std::move(changed);
@@ -4001,7 +4001,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 }
                 continue;
             case MenuChoice::Kind::Campaign: {
-                // Capítulo a capítulo hasta volver al menú; ganar uno desbloquea el siguiente.
+                // Chapter by chapter until back to the menu; winning one unlocks the next.
                 const Campaign& c = campaigns[choice.campaign];
                 chapter_selected = std::min(chapter_selected, c.chapters.size() - 1);
                 while (auto pick = run_campaign_menu(*display, base, c, progress, chapter_selected)) {
@@ -4011,7 +4011,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                     chapter_settings.fog = ch.fog;
                     auto d = with_scenario(base, pick->doc, chapter_settings);
                     if (!d) {
-                        spdlog::error("Capítulo {}: {}", ch.id, d.error());
+                        spdlog::error("Chapter {}: {}", ch.id, d.error());
                         continue;
                     }
                     WindowedGame game(*d, *display->window, *display->renderer, nullptr, nullptr, nullptr,
@@ -4023,7 +4023,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                         chapter_selected = std::min(pick->chapter + 1, c.chapters.size() - 1);
                     }
                     if (!game.back_to_menu()) {
-                        return 0;  // ventana cerrada
+                        return 0;  // window closed
                     }
                 }
                 continue;
@@ -4032,14 +4032,14 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
             case MenuChoice::Kind::Edit:
             case MenuChoice::Kind::PlayScenario: {
                 if (choice.kind == MenuChoice::Kind::EditNew) {
-                    // Punto de partida: el mapa generado con los ajustes del menú.
+                    // Starting point: the map generated with the menu settings.
                     auto gen = with_match_settings(base, settings);
                     if (!gen) {
-                        spdlog::error("Ajustes de partida: {}", gen.error());
+                        spdlog::error("Match settings: {}", gen.error());
                         continue;
                     }
                     const sim::World world(gen->engine.world);
-                    editing = scenario_from_world(world, "Nuevo escenario",
+                    editing = scenario_from_world(world, "New scenario",
                                                   static_cast<std::int32_t>(gen->engine.world.setup.starts.size()));
                 } else {
                     auto doc = read_scenario(choice.path, base);
@@ -4052,19 +4052,19 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 if (choice.kind == MenuChoice::Kind::PlayScenario) {
                     auto d = with_scenario(base, *editing, settings);
                     if (!d) {
-                        spdlog::error("Escenario: {}", d.error());
+                        spdlog::error("Scenario: {}", d.error());
                         continue;
                     }
                     data = std::move(*d);
                     editing.reset();
                     break;
                 }
-                // Editor: los datos con todos los puestos (colores de hasta cuatro jugadores).
+                // Editor: the data with all the seats (colours of up to four players).
                 ScenarioDoc all = *editing;
                 all.params.players = static_cast<std::int32_t>(base.engine.seat_starts.size());
                 auto d = with_scenario(base, all, settings);
                 if (!d) {
-                    spdlog::error("Escenario: {}", d.error());
+                    spdlog::error("Scenario: {}", d.error());
                     continue;
                 }
                 data = std::move(*d);
@@ -4092,7 +4092,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
             case MenuChoice::Kind::New: {
                 auto d = with_match_settings(base, settings);
                 if (!d) {
-                    spdlog::error("Ajustes de partida: {}", d.error());
+                    spdlog::error("Match settings: {}", d.error());
                     continue;
                 }
                 data = std::move(*d);
@@ -4107,7 +4107,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 }
                 auto d = parse_game_data(r->data);
                 if (!d) {
-                    spdlog::error("Datos de {}: {}", choice.path.string(), d.error());
+                    spdlog::error("Data of {}: {}", choice.path.string(), d.error());
                     continue;
                 }
                 recorded = std::move(*r);
@@ -4123,13 +4123,13 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                               editing ? &*editing : nullptr);
             game.run(0);
             if (!game.back_to_menu()) {
-                return 0;  // ventana cerrada
+                return 0;  // window closed
             }
-            // Editor: «Probar» juega el escenario tal como está.
+            // Editor: "Test" plays the scenario as it is.
             if (editing && game.play_requested()) {
                 auto d = with_scenario(base, *editing, settings);
                 if (!d) {
-                    spdlog::error("Escenario: {}", d.error());
+                    spdlog::error("Scenario: {}", d.error());
                     continue;
                 }
                 WindowedGame trial(*d, *display->window, *display->renderer, nullptr, nullptr, nullptr,
@@ -4140,7 +4140,7 @@ int run_interactive(const GameData& base, const std::filesystem::path& data_dir)
                 }
             }
         } catch (const std::exception& e) {
-            spdlog::error("{}", e.what());  // p. ej. una partida guardada que no se reproduce
+            spdlog::error("{}", e.what());  // e.g. a saved game that does not replay
         }
     }
 }
@@ -4153,10 +4153,10 @@ int run_load(const std::filesystem::path& path, std::int64_t max_frames) {
     }
     const auto data = parse_game_data(save->data);
     if (!data) {
-        spdlog::error("Datos de la partida guardada: {}", data.error());
+        spdlog::error("Saved game data: {}", data.error());
         return 1;
     }
-    spdlog::info("Cargando {}: {} ticks", path.string(), save->end_tick);
+    spdlog::info("Loading {}: {} ticks", path.string(), save->end_tick);
     return run_windowed(*data, max_frames, nullptr, &*save);
 }
 
@@ -4168,10 +4168,10 @@ int run_replay(const std::filesystem::path& path, std::int64_t max_frames) {
     }
     const auto data = parse_game_data(replay->data);
     if (!data) {
-        spdlog::error("Datos de la repetición: {}", data.error());
+        spdlog::error("Replay data: {}", data.error());
         return 1;
     }
-    spdlog::info("Repetición {}: {} órdenes, {} ticks", path.string(), replay->commands.size(), replay->end_tick);
+    spdlog::info("Replay {}: {} orders, {} ticks", path.string(), replay->commands.size(), replay->end_tick);
     return run_windowed(*data, max_frames, &*replay);
 }
 
