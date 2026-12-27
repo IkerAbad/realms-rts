@@ -1,23 +1,23 @@
 #pragma once
 
-// Niebla de guerra. Solo se sabe lo que alguien ha visto. Para cada jugador y casilla:
-//   sin explorar -> explorada (se ha visto alguna vez) -> visible ahora.
-// La vista sale de sus unidades y edificios (sight_tiles), y es realista:
-//   - los árboles (nodos que tapan la vista) dejan ver cover_depth_tiles casillas de
-//     bosque; más allá, nada. Una unidad entre árboles solo se ve de cerca
-//     (spot_in_cover_tiles); un edificio, por su tamaño, en cuanto se ve una casilla
-//     de su huella. Talar abre la vista;
-//   - la altura: desde arriba se ve más lejos cuesta abajo (elevation_sight_per_level
-//     casillas por nivel de diferencia) y una loma más alta que ambos extremos tapa lo
-//     que hay detrás;
-//   - el día: de noche la vista baja a night_sight_percent, con amanecer y anochecer
-//     graduales.
-// De los edificios enemigos se recuerda el último estado visto: si caen sin que nadie
-// lo vea, siguen figurando hasta que se vuelva a mirar.
+// Fog of war. Only what someone has seen is known. For each player and tile:
+//   unexplored -> explored (seen at some time) -> visible now.
+// Sight comes from their units and buildings (sight_tiles), and it is realistic:
+//   - trees (nodes that block sight) let you see cover_depth_tiles tiles of
+//     forest; beyond that, nothing. A unit among trees is only seen from close by
+//     (spot_in_cover_tiles); a building, because of its size, as soon as one tile
+//     of its footprint is seen. Felling opens up the view;
+//   - height: from above one sees further downhill (elevation_sight_per_level
+//     tiles per level of difference) and a hill higher than both ends hides what
+//     lies behind;
+//   - daylight: at night sight falls to night_sight_percent, with gradual dawn and
+//     dusk.
+// Of enemy buildings the last state seen is remembered: if they fall without anyone
+// seeing it, they still show until someone looks again.
 //
-// Lo calcula la simulación (la IA lo usa, así que entra en el hash) cada
-// interval_ticks. Desactivada (enabled = false), todo es visible: es el mundo de las
-// pruebas de movimiento, combate y economía.
+// The simulation computes it (the AI uses it, so it is part of the hash) every
+// interval_ticks. Disabled (enabled = false), everything is visible: it is the world of the
+// movement, combat and economy tests.
 
 #include <cstdint>
 #include <memory>
@@ -32,19 +32,19 @@
 #include "sim/tile_map.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher;
 
-// data/config/engine.toml, sección [vision].
+// data/config/engine.toml, section [vision].
 struct VisionParams {
     bool enabled = false;
     std::int32_t interval_ticks = 1;
     std::int32_t elevation_sight_per_level = 0;
     std::int32_t cover_depth_tiles = 0;
     std::int32_t spot_in_cover_tiles = 0;
-    // Día: day_ticks de luz (los primeros y los últimos twilight_ticks, amanecer y
-    // anochecer) y night_ticks de noche; la partida empieza en el tick start_tick del ciclo.
+    // Day: day_ticks of light (the first and last twilight_ticks, dawn and
+    // dusk) and night_ticks of night; the match starts at tick start_tick of the cycle.
     std::int32_t day_ticks = 1;
     std::int32_t night_ticks = 0;
     std::int32_t twilight_ticks = 0;
@@ -52,7 +52,7 @@ struct VisionParams {
     std::int32_t start_tick = 0;
 };
 
-// Edificio enemigo tal como se vio por última vez.
+// Enemy building as it was last seen.
 struct RememberedBuilding {
     entt::entity entity = entt::null;
     BuildingTypeId type = 0;
@@ -69,19 +69,19 @@ public:
     VisionSystem(const VisionParams& params, const TileMap& map, std::vector<UnitType> units,
                  std::vector<BuildingType> buildings, std::vector<ResourceNodeType> nodes, std::int32_t players);
 
-    // Recalcula la visibilidad si toca (cada interval_ticks) o si se pide (force).
+    // Recomputes visibility when due (every interval_ticks) or when asked (force).
     void update(const entt::registry& registry, Tick tick, bool force = false);
 
     [[nodiscard]] bool enabled() const noexcept { return params_.enabled; }
-    // % de la vista diurna en este tick (100 de día, night_sight_percent de noche).
+    // % of daytime sight in this tick (100 by day, night_sight_percent at night).
     [[nodiscard]] std::int32_t daylight_percent(Tick tick) const noexcept;
     [[nodiscard]] bool visible(PlayerId p, TileCoord c) const noexcept;
     [[nodiscard]] bool explored(PlayerId p, TileCoord c) const noexcept;
-    // ¿Ve el jugador p esta unidad o este edificio? (los suyos, siempre)
+    // Does player p see this unit or this building? (their own, always)
     [[nodiscard]] bool sees_unit(const entt::registry& registry, PlayerId p, entt::entity e) const;
     [[nodiscard]] bool sees_footprint(PlayerId p, const Footprint& f) const noexcept;
     [[nodiscard]] std::span<const RememberedBuilding> memory(PlayerId p) const noexcept;
-    // Capa para la presentación (Fog por casilla); null si está desactivada.
+    // Layer for the presentation (Fog per tile); null if disabled.
     [[nodiscard]] std::shared_ptr<const std::vector<std::uint8_t>> fog_layer(PlayerId p) const;
     void hash_into(StateHasher& h) const;
 
@@ -110,12 +110,12 @@ private:
     std::vector<UnitType> units_;
     std::vector<BuildingType> buildings_;
     std::vector<ResourceNodeType> nodes_;
-    std::vector<std::uint8_t> cover_;               // casilla con árboles que tapan la vista
-    std::vector<std::vector<std::uint8_t>> flags_;  // por jugador y casilla: kVisible | kNear | kExplored
+    std::vector<std::uint8_t> cover_;               // tile with trees that block sight
+    std::vector<std::vector<std::uint8_t>> flags_;  // per player and tile: kVisible | kNear | kExplored
     std::vector<std::vector<RememberedBuilding>> memory_;
     std::vector<std::shared_ptr<const std::vector<std::uint8_t>>> fog_;
     std::vector<Observer> observers_;
-    std::uint64_t digest_ = 0;  // resumen del estado, rehecho en cada cálculo
+    std::uint64_t digest_ = 0;  // summary of the state, rebuilt at each computation
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

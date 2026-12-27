@@ -1,6 +1,6 @@
 #pragma once
 
-// Componentes de unidad y órdenes. Todo en Fixed/enteros.
+// Unit components and orders. All in Fixed/integers.
 
 #include <array>
 #include <cstdint>
@@ -14,28 +14,28 @@
 #include "sim/tick.hpp"
 #include "sim/tile_map.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 inline constexpr std::int32_t kPercent = 100;
 
 using UnitTypeId = std::uint8_t;
 using PlayerId = std::uint8_t;
 
-// Recursos: el índice en Stock es el valor del enum.
+// Resources: the index in Stock is the enum value.
 enum class Resource : std::uint8_t { Food, Wood, Stone, Gold, Iron };
 inline constexpr std::size_t kResourceCount = 5;
 using Stock = std::array<std::int32_t, kResourceCount>;
 
 [[nodiscard]] constexpr std::size_t resource_index(Resource r) noexcept { return static_cast<std::size_t>(r); }
 
-// Clases de armadura (data/units.toml, "classes"): el blanco de un golpe pertenece a
-// una y el atacante puede tener daño extra contra ella.
+// Armour classes (data/units.toml, "classes"): the target of a blow belongs to
+// one and the attacker may have extra damage against it.
 using ArmorClassId = std::uint8_t;
 inline constexpr std::size_t kMaxArmorClasses = 16;
 
-// Combate (M4). Fórmula por golpe, estilo del género:
-//   max(1, max(0, cuerpo - armadura_cuerpo) + max(0, proyectil - armadura_proyectil)
-//          + bonus[clase del blanco])
+// Combat (M4). Per-blow formula, in the style of the genre:
+//   max(1, max(0, melee - melee_armour) + max(0, pierce - pierce_armour)
+//          + bonus[target class])
 struct CombatStats {
     std::int32_t hp = 1;
     std::int32_t attack_melee = 0;
@@ -43,139 +43,148 @@ struct CombatStats {
     std::int32_t armor_melee = 0;
     std::int32_t armor_pierce = 0;
     ArmorClassId armor_class = 0;
-    std::array<std::int32_t, kMaxArmorClasses> bonus{};  // daño extra por clase del blanco
-    Fixed range;               // casillas entre los bordes de atacante y blanco
+    std::array<std::int32_t, kMaxArmorClasses> bonus{};  // extra damage by target class
+    Fixed range;               // tiles between the edges of attacker and target
     std::int32_t reload_ticks = 1;
-    std::int32_t sight_tiles = 0;  // radio de adquisición automática de blancos
-    Fixed projectile_speed;    // casillas por tick; 0 = cuerpo a cuerpo
-    bool auto_attack = true;   // busca blancos solo; los aldeanos, no
-    // Edificios. Sin armas de asedio no se les hace daño: el golpe de cualquier otra
-    // unidad (antorcha, flecha incendiaria) aviva un fuego en ellos con esta cantidad.
+    std::int32_t sight_tiles = 0;  // radius of automatic target acquisition
+    Fixed projectile_speed;    // tiles per tick; 0 = melee
+    bool auto_attack = true;   // looks for targets on its own; villagers do not
+    // Buildings. Without siege weapons they take no damage: the blow of any other
+    // unit (torch, fire arrow) fans a fire in them by this amount.
     std::int32_t ignite = 0;
-    std::int32_t extinguish = 0;  // fuego que quita por tick apagando (cubos, mantas, tierra)
-    bool siege = false;           // arma de asedio: su golpe daña edificios
-    bool buildings_only = false;  // solo ataca edificios (ariete)
-    // Zapador: contra la piedra, mina bajo los cimientos (su ataque ignora la armadura);
-    // contra la madera, como cualquiera, le prende fuego.
+    std::int32_t extinguish = 0;  // fire removed per tick when putting it out (buckets, blankets, earth)
+    bool siege = false;           // siege weapon: its blow damages buildings
+    bool buildings_only = false;  // only attacks buildings (ram)
+    // Sapper: against stone, a mine under the foundations (its attack ignores armour);
+    // against wood, like anyone else, it sets it on fire.
     bool undermine = false;
 };
 
-// Sustento de un tipo de unidad (data/units.toml). Un ejército no vive del aire: cada
-// unidad lleva víveres (y forraje, la caballería) que gasta con el tiempo, y los
-// tiradores, munición que gastan al disparar. Se reponen junto a un edificio propio
-// que abastece (SupplySystem), pagando del almacén del jugador.
+// Sustenance of a unit type (data/units.toml). An army does not live on air: each
+// unit carries rations (and fodder, cavalry) that it uses up over time, and
+// ranged units, ammunition they use when shooting. They are restocked next to an own building
+// that resupplies (SupplySystem), paid from the player's store.
 struct SupplyStats {
-    std::int32_t rations = 0;       // raciones que lleva encima (0 = no necesita víveres)
-    std::int32_t ration_ticks = 1;  // ticks que dura una ración
-    bool starves = false;           // sin víveres acaba perdiendo vida (los aldeanos, no)
-    std::int32_t ammo = 0;          // disparos que lleva encima (0 = no gasta munición)
-    std::int32_t ammo_bundle = 1;   // disparos que se reponen de una vez
-    Stock ammo_cost{};              // coste de cada reposición
+    std::int32_t rations = 0;       // rations it carries (0 = needs no rations)
+    std::int32_t ration_ticks = 1;  // ticks a ration lasts
+    bool starves = false;           // without rations it ends up losing health (villagers do not)
+    std::int32_t ammo = 0;          // shots it carries (0 = uses no ammunition)
+    std::int32_t ammo_bundle = 1;   // shots restocked at once
+    Stock ammo_cost{};              // cost of each restock
 };
 
-// Parámetros de un tipo de unidad (data/units.toml).
+// Parameters of a unit type (data/units.toml).
 struct UnitType {
-    Fixed radius;  // casillas
-    Fixed speed;   // casillas por tick
+    Fixed radius;  // tiles
+    Fixed speed;   // tiles per tick
     Stock cost{};
     std::int32_t train_ticks = 0;
-    std::int32_t population = 1;  // plazas de población que ocupa
-    // Aldeano: recoge recursos y construye. carry_capacity = unidades que lleva encima.
+    std::int32_t population = 1;  // population room it takes
+    // Villager: gathers resources and builds. carry_capacity = units it carries.
     bool worker = false;
     std::int32_t carry_capacity = 0;
     CombatStats combat;
     SupplyStats supply;
-    // Bagaje (acémila, carreta): lleva suministros para las tropas; 0 = no es bagaje.
+    // Baggage (pack mule, cart): carries supplies for the troops; 0 = not baggage.
     std::int32_t convoy_capacity = 0;
-    // Se le puede curar en un puesto médico y sus heridas leves sanan solas (personas;
-    // no animales ni ingenios).
+    // It can be healed at a medical post and its light wounds heal on their own (people;
+    // not animals or engines).
     bool treatable = false;
-    // Pericia atendiendo heridos (% del cuidado de un enfermero; 0 = no sabe): el
-    // aldeano, 100; el barbero cirujano, más.
+    // Skill tending the wounded (% of a nurse's care; 0 = cannot): the
+    // villager, 100; the barber-surgeon, more.
     std::int32_t care_skill = 0;
-    // Firmeza (B1): % que resiste la moral; las pérdidas se escalan por 100 / firmeza.
-    // 0 = sin moral (aldeanos, bagaje, ingenios): ni se desbanda ni cuenta como tropa.
+    // Resolve (B1): % of morale it withstands; losses are scaled by 100 / resolve.
+    // 0 = no morale (villagers, baggage, engines): it neither routs nor counts as a troop.
     std::int32_t morale_resolve = 0;
-    // Terreno (B2): % de su velocidad fuera de llano (en terreno con speed_percent < 100),
-    // sobre lo que ya resta el terreno: la carreta se atasca (50); el resto, 100.
+    // Terrain (B2): % of its speed off flat ground (on terrain with speed_percent < 100),
+    // on top of what the terrain already takes away: the cart gets stuck (50); the rest, 100.
     std::int32_t rough_speed_percent = 100;
-    // Carga: % de ataque del primer golpe tras una carrera, solo en terreno que la
-    // permite (llano firme). 100 = no carga.
+    // Charge: % of attack of the first blow after a run-up, only on terrain that
+    // allows it (firm flat ground). 100 = no charge.
     std::int32_t charge_percent = 100;
-    // Fatiga (B3): aguante; el cansancio se acumula a 100 / stamina del ritmo base.
-    // 0 = no se cansa (aldeanos, bagaje, ingenios).
+    // Fatigue (B3): stamina; tiredness builds up at 100 / stamina of the base rate.
+    // 0 = does not tire (villagers, baggage, engines).
     std::int32_t stamina = 0;
-    // Escalas (B4): sabe tomar un muro con escalas (infantería a pie).
+    // Ladders (B4): can take a wall with ladders (foot infantry).
     bool climbs = false;
 };
 
-// Personal sanitario que no es aldeano (cirujano) atendiendo un puesto médico (los
-// aldeanos usan su tarea de enfermero).
+// Medical staff who are not villagers (surgeon) tending a medical post (the
+// villagers use their nurse task).
 struct Carer {
     entt::entity post = entt::null;
     std::uint32_t move_order = 0;
-    std::int32_t approaches = 0;  // llegadas sin alcanzarlo (a la segunda, desiste)
+    std::int32_t approaches = 0;  // arrivals without reaching it (on the second, it gives up)
 };
 
-// Herido en un puesto médico. Hasta que ingresa (hay cama y está al alcance) va hacia
-// él; ingresado queda inoperativo y sin bienes, se le puede atacar y muere si cae el
-// puesto. Le curan el tiempo y los enfermeros.
+// Wounded at a medical post. Until admitted (there is a bed and it is within reach) it goes towards
+// it; admitted, it is out of action and without belongings, it can be attacked and dies if the
+// post falls. It is healed by time and by nurses.
 struct Patient {
     entt::entity post = entt::null;
     bool admitted = false;
-    std::int32_t heal_acc = 0;      // milésimas de vida curadas aún sin sumar
-    std::int32_t ration_timer = 0;  // ticks desde su última ración (come como un aldeano)
-    bool fed = true;                // ¿pudo comer su última ración?
-    std::uint32_t move_order = 0;   // desplazamiento propio hacia el puesto (0 = ninguno)
-    std::int32_t approaches = 0;    // llegadas sin alcanzarlo (a la segunda, desiste)
+    std::int32_t heal_acc = 0;      // thousandths of health healed not yet added
+    std::int32_t ration_timer = 0;  // ticks since its last ration (eats like a villager)
+    bool fed = true;                // could it eat its last ration?
+    std::uint32_t move_order = 0;   // own movement towards the post (0 = none)
+    std::int32_t approaches = 0;    // arrivals without reaching it (on the second, it gives up)
 };
 
-// Recién dado de alta (o sacado del puesto): no ataca hasta reorganizarse y armarse.
+// Just discharged (or taken out of the post): it does not attack until it regroups and arms.
 struct Reorganizing {
     std::int32_t ticks_left = 0;
 };
 
-// Moral de una unidad combatiente (B1), de 0 a kFullMorale.
+// Morale of a combat unit (B1), from 0 to kFullMorale.
 struct Morale {
     std::int32_t value = 0;
 };
 
-// En desbandada: huye, no pelea y no obedece hasta rehacerse.
+// Routing: it flees, does not fight and does not obey until it rallies.
 struct Routing {
-    std::uint32_t flee_order = 0;  // su movimiento de huida en curso (0 = ninguno)
-    Tick next_flee = 0;            // cuándo vuelve a elegir hacia dónde huir
+    std::uint32_t flee_order = 0;  // its flight movement in progress (0 = none)
+    Tick next_flee = 0;            // when it chooses again where to flee
 };
 
-// Último tick en que recibió daño (las heridas leves solo sanan en calma).
+// Last tick it took damage (light wounds only heal when calm).
 struct Hurt {
     Tick tick = 0;
 };
 
-// Víveres y munición que lleva una unidad. Hambrienta: sin raciones.
+// Rations and ammunition a unit carries. Hungry: with no rations.
 struct Supply {
     std::int32_t rations = 0;
-    std::int32_t ration_timer = 0;  // ticks consumidos de la ración en curso
-    std::int32_t hungry_ticks = 0;  // ticks seguidos sin raciones
+    std::int32_t ration_timer = 0;  // ticks used of the current ration
+    std::int32_t hungry_ticks = 0;  // consecutive ticks without rations
     std::int32_t ammo = 0;
 
     [[nodiscard]] bool hungry() const noexcept { return rations <= 0; }
 };
 
-// Trabajo parcial repartido de forma uniforme: con percent = 50, un tick sí y otro no;
-// con 25, uno de cada cuatro. Determinista y sin estado.
+// Disease in camp (H3, sim/disease.hpp). Only exposed units carry it.
+struct Sickness {
+    std::int32_t exposure = 0;    // accumulated ticks of crowded camp (they fall without one)
+    std::int32_t sick_ticks = 0;  // > 0: sick; ticks it has left
+    std::int32_t hp_timer = 0;    // ticks since the last health lost
+
+    [[nodiscard]] bool sick() const noexcept { return sick_ticks > 0; }
+};
+
+// Partial work spread evenly: with percent = 50, every other tick;
+// with 25, one in four. Deterministic and stateless.
 [[nodiscard]] constexpr bool works_this_tick(Tick tick, std::int32_t percent) noexcept {
     const auto p = static_cast<std::int64_t>(percent);
     const auto t = static_cast<std::int64_t>(tick);
     return (t + 1) * p / kPercent != t * p / kPercent;
 }
 
-// Posición en casillas: (1.5, 2.5) es el centro de la casilla (1, 2).
+// Position in tiles: (1.5, 2.5) is the centre of tile (1, 2).
 struct Position {
     Fixed x;
     Fixed y;
 };
 
-// Casilla que contiene un punto.
+// Tile containing a point.
 [[nodiscard]] inline TileCoord tile_of(FVec2 p) noexcept {
     return {p.x.floor_to_int(), p.y.floor_to_int()};
 }
@@ -183,8 +192,8 @@ struct Position {
     return {p.x.floor_to_int(), p.y.floor_to_int()};
 }
 
-// Vida de unidades y edificios. max_hp crece con el nivel (unidades) y la vida de un
-// edificio en obra crece con el avance.
+// Health of units and buildings. max_hp grows with the level (units) and the health of a
+// building under construction grows with progress.
 struct Health {
     std::int32_t hp = 0;
     std::int32_t max_hp = 0;
@@ -192,163 +201,172 @@ struct Health {
 
 enum class Stance : std::uint8_t { Aggressive, HoldGround };
 
-// SetStance con estos kind cambia el paso de marcha (B3), no la postura.
+// SetStance with these kinds changes the marching pace (B3), not the stance.
 inline constexpr std::uint8_t kPaceNormal = 16;
 inline constexpr std::uint8_t kPaceForced = 17;
 
-// Cansancio de una unidad (B3), de 0 (fresca) a kFullFatigue (agotada).
+// Tiredness of a unit (B3), from 0 (fresh) to kFullFatigue (exhausted).
 inline constexpr std::int32_t kFullFatigue = 100'000;
 struct Fatigue {
     std::int32_t value = 0;
-    bool forced = false;  // marcha a paso forzado
-    // Derivados de value y forced (los pone FatigueSystem; no forman parte del hash):
-    std::int32_t speed_percent = 100;   // de su velocidad
-    std::int32_t attack_percent = 100;  // de su ataque
+    bool forced = false;  // marches at forced pace
+    // Derived from value and forced (set by FatigueSystem; not part of the hash):
+    std::int32_t speed_percent = 100;   // of its speed
+    std::int32_t attack_percent = 100;  // of its attack
 };
 
-// Estado de combate de una unidad (M4).
+// Combat state of a unit (M4).
 struct Combatant {
     entt::entity target = entt::null;
-    bool explicit_target = false;  // atacar ordenado por el jugador (no se cambia de blanco)
-    bool attack_move = false;      // ataque-movimiento hacia move_dest
+    bool explicit_target = false;  // attack ordered by the player (the target is not changed)
+    bool attack_move = false;      // attack-move towards move_dest
     Stance stance = Stance::Aggressive;
     TileCoord move_dest;
-    std::int32_t cooldown = 0;     // ticks hasta el siguiente golpe
-    std::uint32_t chase_order = 0; // orden de movimiento interna de persecución (0 = ninguna)
-    TileCoord chase_tile;          // casilla del blanco cuando se pidió la persecución
-    std::int32_t chase_failures = 0;  // persecuciones terminadas sin alcanzar un blanco quieto
+    std::int32_t cooldown = 0;     // ticks until the next blow
+    std::uint32_t chase_order = 0; // internal chase movement order (0 = none)
+    TileCoord chase_tile;          // target's tile when the chase was requested
+    std::int32_t chase_failures = 0;  // chases finished without reaching a still target
     std::int32_t xp = 0;
     std::int32_t level = 0;
-    std::int32_t hero_name = -1;   // índice en la lista de nombres; -1 = no es héroe
-    std::int32_t run_ticks = 0;    // ticks seguidos en marcha (carrera para la carga)
+    std::int32_t hero_name = -1;   // index in the list of names; -1 = not a hero
+    std::int32_t run_ticks = 0;    // consecutive ticks on the move (run-up for the charge)
 };
 
 struct Velocity {
-    FVec2 v;  // casillas por tick
+    FVec2 v;  // tiles per tick
 };
 
 struct Unit {
     UnitTypeId type = 0;
     Fixed radius;
     Fixed speed;
-    std::int32_t rough_speed_percent = 100;  // del tipo (UnitType)
+    std::int32_t rough_speed_percent = 100;  // of the type (UnitType)
 };
 
-// Orden de movimiento en curso.
+// Movement order in progress.
 struct MoveGoal {
     TileCoord tile;
-    FVec2 point;               // centro de la casilla destino
-    std::uint32_t order_id = 0;  // unidades de la misma orden llegan "en cadena"
-    std::int32_t flow_field = -1;  // índice en la caché de campos, o -1 si va por HPA*
-    std::int32_t stuck_ticks = 0;  // ticks seguidos avanzando a menos de 1/4 de su velocidad
-    std::int32_t group_size = 1;   // unidades que recibieron la misma orden y destino
+    FVec2 point;               // centre of the destination tile
+    std::uint32_t order_id = 0;  // units of the same order arrive "in a chain"
+    std::int32_t flow_field = -1;  // index in the field cache, or -1 if it goes by HPA*
+    std::int32_t stuck_ticks = 0;  // consecutive ticks advancing at less than 1/4 of its speed
+    std::int32_t passing_ticks = 0;  // ticks it has left passing through its own units (jam)
+    std::int32_t group_size = 1;   // units that received the same order and destination
     bool arrived = false;
 };
 
-// Camino individual (HPA*): puntos de paso y el tramo refinado en curso.
+// Individual path (HPA*): waypoints and the refined stretch in progress.
 struct PathFollow {
     std::vector<TileCoord> waypoints;
     std::uint32_t next_waypoint = 0;
     std::vector<TileCoord> segment;
     std::uint32_t next_tile = 0;
-    bool waiting = true;  // pendiente de que el planificador le asigne camino
+    bool waiting = true;  // waiting for the planner to assign it a path
 };
 
 enum class CommandType : std::uint8_t {
     Move,         // units -> target
     Stop,         // units
-    Gather,       // units -> object (nodo de recurso)
-    Build,        // units -> object (edificio propio: construir, reparar o descargar)
-    Place,        // colocar el edificio de tipo kind con origen target; units lo construyen
-    Train,        // encolar una unidad de tipo kind en el edificio object
-    CancelTrain,  // quitar la última de la cola de object, con reembolso íntegro
-    Attack,       // units -> object (unidad o edificio enemigo)
-    AttackMove,   // units -> target, atacando a los enemigos que encuentren por el camino
-    SetStance,    // units adoptan la postura kind (sim::Stance)
-    Extinguish,   // units -> object (edificio propio en llamas): apagarlo
-    Demolish,     // units -> object (edificio propio): desmontarlo; deja escombros recuperables
-    // units (acémilas, carretas) -> object: a un campamento, ruta de convoy (cargar en
-    // casa, descargar allí, repetir); a otro edificio que abastece, cargar y quedarse.
+    Gather,       // units -> object (resource node)
+    Build,        // units -> object (own building: build, repair or unload)
+    Place,        // place the building of type kind with origin target; units build it
+    Train,        // queue a unit of type kind in building object
+    CancelTrain,  // remove the last one from object's queue, with a full refund
+    Attack,       // units -> object (enemy unit or building)
+    AttackMove,   // units -> target, attacking the enemies they find on the way
+    SetStance,    // units adopt stance kind (sim::Stance)
+    Extinguish,   // units -> object (own burning building): put it out
+    Demolish,     // units -> object (own building): dismantle it; leaves recoverable rubble
+    // units (pack mules, carts) -> object: to a camp, a convoy route (load at
+    // home, unload there, repeat); to another building that resupplies, load and stay.
     Convoy,
-    // units (heridos) -> object (puesto médico propio): ingresar para que los curen.
+    // units (wounded) -> object (own medical post): be admitted to be healed.
     Treat,
-    // units (aldeanos, cirujanos) -> object (puesto médico propio): atenderlo.
+    // units (villagers, surgeons) -> object (own medical post): tend it.
     Tend,
-    // object (edificio propio que produce) -> target: punto de reunión de lo que
-    // produzca (kind = kClearRally: quitarlo).
+    // object (own building that produces) -> target: rally point of what it
+    // produces (kind = kClearRally: remove it).
     SetRally,
-    // units -> object (torre propia): guarnecerla (B4). Con kind = kUngarrison y sin
-    // unidades: vaciar la torre object.
+    // units -> object (own tower): garrison it (B4). With kind = kUngarrison and no
+    // units: empty tower object.
     Garrison,
-    // units -> object (tramo de muro enemigo): escalarlo (B4).
+    // units -> object (stretch of enemy wall): climb it (B4).
     Climb,
-    // object (edificio propio): investigar la mejora kind (C1). CancelTrain la anula.
+    // object (own building): research upgrade kind (C1). CancelTrain cancels it.
     Research,
-    // object (mercado propio): comprar o vender un lote del recurso kind (C3).
+    // object (own market): buy or sell a lot of resource kind (C3).
     Trade,
-    // units (bagaje) -> object (mercado propio): ruta de caravana (C3).
+    // units (baggage) -> object (own market): caravan route (C3).
     TradeRoute,
-    // El jugador pasa a la IA con el perfil kind (E2: quien se desconecta de una partida
-    // en red). Solo la genera la sesión de red, nunca un jugador.
+    // The player passes to the AI with profile kind (E2: whoever disconnects from a networked
+    // match). Only the network session generates it, never a player.
     AiTakeover,
-    Count,        // número de tipos (no es una orden)
+    Count,        // number of types (not an order)
 };
 
 inline constexpr std::uint32_t kNoObject = 0xFFFF'FFFFU;
-// Move con este kind se encola tras el movimiento en curso (punto de paso, Mayús).
+// Move with this kind is queued after the movement in progress (waypoint, Shift).
 inline constexpr std::uint8_t kQueueMove = 1;
-// SetRally con este kind quita el punto de reunión.
+// SetRally with this kind removes the rally point.
 inline constexpr std::uint8_t kClearRally = 1;
-// Garrison con este kind vacía la torre.
+// Garrison with this kind empties the tower.
 inline constexpr std::uint8_t kUngarrison = 1;
 
-// Puntos de paso pendientes: al llegar al destino en curso, va al siguiente. También
-// lleva al punto de reunión a lo recién producido.
+// Pending waypoints: on reaching the current destination, it goes to the next one. It also
+// takes what has just been produced to the rally point.
 struct Waypoints {
     std::vector<TileCoord> pending;
 };
 
-// Orden de un jugador, aplicada al inicio del tick indicado. Es la unidad de las
-// repeticiones (M5) y de la sincronización lockstep (M8). Una orden sobre entidades
-// que no son del jugador se ignora.
+// Order of a player, applied at the start of the given tick. It is the unit of
+// replays (M5) and of lockstep synchronisation (M8). An order on entities
+// that are not the player's is ignored.
 struct Command {
     Tick tick = 0;
     PlayerId player = 0;
     CommandType type = CommandType::Move;
-    std::vector<std::uint32_t> units;  // ids de entidad
+    std::vector<std::uint32_t> units;  // entity ids
     TileCoord target;
-    std::uint32_t object = kNoObject;  // nodo o edificio
-    std::uint8_t kind = 0;              // tipo de edificio (Place), de unidad (Train) o postura
+    std::uint32_t object = kNoObject;  // node or building
+    std::uint8_t kind = 0;              // building type (Place), unit type (Train) or stance
 };
 
-// Parámetros del movimiento (data/config/engine.toml, sección [movement]).
+// Movement parameters (data/config/engine.toml, section [movement]).
 struct MovementParams {
     HpaParams hpa;
-    // Presupuesto de nodos de rejilla expandidos por tick para el planificador. Se mide
-    // en nodos, no en tiempo: el reparto entre ticks es idéntico en todas las máquinas.
+    // Budget of grid nodes expanded per tick for the planner. It is measured
+    // in nodes, not in time: the split across ticks is identical on every machine.
     std::int32_t path_node_budget_per_tick = 0;
-    // Una orden a este número de unidades o más usa un campo de flujo compartido.
+    // An order to this number of units or more uses a shared flow field.
     std::int32_t flow_field_min_group = 0;
     std::int32_t flow_field_cache_size = 0;
-    // Radio al que se buscan destinos alternativos si el pedido no es alcanzable.
+    // Radius within which alternative destinations are searched if the requested one is not reachable.
     std::int32_t retarget_radius_tiles = 0;
 
-    // Evitación local (RVO muestreado).
-    Fixed neighbor_radius;  // casillas
+    // Local avoidance (sampled RVO).
+    Fixed neighbor_radius;  // tiles
     std::int32_t max_neighbors = 0;
     std::int32_t time_horizon_ticks = 0;
-    std::int32_t preference_weight = 0;  // penaliza desviarse de la velocidad deseada
-    std::int32_t collision_weight = 0;   // penaliza la colisión inminente
+    std::int32_t preference_weight = 0;  // penalises straying from the desired velocity
+    std::int32_t collision_weight = 0;   // penalises the imminent collision
 
-    // Atasco: una unidad que lleva estos ticks casi parada llega si tiene cerca una
-    // compañera de orden ya llegada; con el cuádruple, llega de todos modos (desiste).
+    // Jam: a unit that has been almost stopped for these ticks arrives if it has nearby an
+    // already arrived comrade of its order; with four times as many, it arrives anyway (gives up).
     std::int32_t stuck_arrive_ticks = 0;
+    // Head-on jam (two columns crossing on a one-tile bridge): after
+    // these ticks almost stopped and far from the destination, the unit passes through, for
+    // pass_friends_ticks, those of its owner coming the opposite way. Only
+    // head-on and not fighting: a standing guard or a front line is not passed through.
+    std::int32_t pass_friends_after_ticks = 0;
+    std::int32_t pass_friends_ticks = 0;  // 0 = never
+    // A sick unit (H3, data: [disease]) marches at this %.
+    std::int32_t sick_speed_percent = 100;
 
-    Fixed arrive_radius;     // casillas: a esta distancia del destino se da por llegado
-    Fixed waypoint_radius;   // casillas: a esta distancia de una casilla del tramo se pasa a la siguiente
+    Fixed arrive_radius;     // tiles: at this distance from the destination it counts as arrived
+    Fixed waypoint_radius;   // tiles: at this distance from a tile of the stretch it moves on to the next
 
-    // Terreno (B2): % de velocidad por tipo de terreno (vacío = todo al 100 %).
+    // Terrain (B2): % of speed by terrain type (empty = everything at 100 %).
     std::vector<std::int32_t> speed_percent_by_terrain;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

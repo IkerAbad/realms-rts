@@ -1,13 +1,13 @@
 #include "sim/path/flow_field.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 FlowField::FlowField(const PassGrid& grid, TileCoord goal, const SectorMask& corridor, GridSearch& search)
     : goal_(goal) {
     cost_.assign(static_cast<std::size_t>(grid.width()) * static_cast<std::size_t>(grid.height()), kUnreached);
     const SearchRect whole{0, 0, grid.width(), grid.height()};
     search.dijkstra(grid, goal, whole, corridor);
-    // Se copian solo las casillas de los sectores del pasillo.
+    // Only the tiles of the corridor's sectors are copied.
     const std::int32_t s = corridor.sector_size;
     for (std::size_t sector = 0; sector < corridor.allowed.size(); ++sector) {
         if (corridor.allowed[sector] == 0) {
@@ -36,9 +36,9 @@ std::optional<TileCoord> FlowField::next_step(const PassGrid& grid, TileCoord fr
     if (here == kUnreached || here == 0) {
         return std::nullopt;
     }
-    // La que da menos coste total (paso + lo que queda): con pesos distintos por casilla
-    // no basta con la vecina más cercana al destino. A igualdad, la que deja menos por
-    // andar; luego, el orden fijo de kDirections.
+    // The one that gives the lowest total cost (step + what remains): with different weights per tile
+    // the neighbour nearest to the destination is not enough. On a tie, the one that leaves less
+    // to walk; then, the fixed order of kDirections.
     std::optional<TileCoord> best;
     std::int32_t best_total = kUnreached;
     std::int32_t best_rest = kUnreached;
@@ -49,7 +49,7 @@ std::optional<TileCoord> FlowField::next_step(const PassGrid& grid, TileCoord fr
         const TileCoord n{from.x + d.dx, from.y + d.dy};
         const std::int32_t rest = cost(grid, n);
         if (rest >= here) {
-            continue;  // también las que quedaron fuera del pasillo (kUnreached)
+            continue;  // also those left outside the corridor (kUnreached)
         }
         const std::int32_t total = rest + grid.step_cost(from, d);
         if (total < best_total || (total == best_total && rest < best_rest)) {
@@ -61,4 +61,4 @@ std::optional<TileCoord> FlowField::next_step(const PassGrid& grid, TileCoord fr
     return best;
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

@@ -9,10 +9,10 @@
 #include "render/projection.hpp"
 #include "sim/rng.hpp"
 
-using rts::render::Camera;
-using rts::render::IsoProjection;
-using rts::render::Vec2;
-using rts::render::ViewParams;
+using realms::render::Camera;
+using realms::render::IsoProjection;
+using realms::render::Vec2;
+using realms::render::ViewParams;
 
 namespace {
 
@@ -25,7 +25,7 @@ ViewParams view_64x32() {
 
 constexpr std::int32_t kMap = 256;
 
-// Misma condición que for_each_visible_tile, evaluada casilla a casilla.
+// The same condition as for_each_visible_tile, evaluated tile by tile.
 std::set<std::pair<int, int>> brute_force_visible(const IsoProjection& p, const Camera& cam, Vec2 screen) {
     std::set<std::pair<int, int>> out;
     for (int j = 0; j < kMap; ++j) {
@@ -45,21 +45,21 @@ std::set<std::pair<int, int>> brute_force_visible(const IsoProjection& p, const 
 
 }  // namespace
 
-TEST_CASE("Proyección: esquinas de casilla en los píxeles esperados") {
+TEST_CASE("Projection: tile corners at the expected pixels") {
     const IsoProjection p(view_64x32());
     CHECK(p.tile_top(0, 0).x == 0.0f);
     CHECK(p.tile_top(0, 0).y == 0.0f);
-    CHECK(p.tile_top(1, 0).x == 32.0f);  // un paso en x: derecha-abajo
+    CHECK(p.tile_top(1, 0).x == 32.0f);  // one step in x: right-down
     CHECK(p.tile_top(1, 0).y == 16.0f);
-    CHECK(p.tile_top(0, 1).x == -32.0f);  // un paso en y: izquierda-abajo
+    CHECK(p.tile_top(0, 1).x == -32.0f);  // one step in y: left-down
     CHECK(p.tile_top(0, 1).y == 16.0f);
 }
 
-TEST_CASE("Proyección: ida y vuelta en las 65 536 casillas") {
+TEST_CASE("Projection: round trip over the 65 536 tiles") {
     const IsoProjection p(view_64x32());
     for (int j = 0; j < kMap; ++j) {
         for (int i = 0; i < kMap; ++i) {
-            // El centro de la casilla vuelve a caer en la misma casilla.
+            // The centre of the tile falls back on the same tile.
             const Vec2 center{static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f};
             const Vec2 back = p.world_to_tile(p.tile_to_world(center));
             REQUIRE(static_cast<int>(std::floor(back.x)) == i);
@@ -68,13 +68,13 @@ TEST_CASE("Proyección: ida y vuelta en las 65 536 casillas") {
     }
 }
 
-TEST_CASE("Recorte: coincide con la fuerza bruta en 200 cámaras aleatorias") {
+TEST_CASE("Clipping: it matches brute force in 200 random cameras") {
     const IsoProjection p(view_64x32());
-    rts::sim::Xoshiro256pp rng(123);
+    realms::sim::Xoshiro256pp rng(123);
     const Vec2 world_lo = p.world_min(kMap, kMap);
     const Vec2 world_hi = p.world_max(kMap, kMap);
     for (int trial = 0; trial < 200; ++trial) {
-        // Ventanas de 320x240 a 2560x1440, en cualquier punto del mapa y algo fuera.
+        // Windows from 320x240 to 2560x1440, at any point of the map and somewhat outside.
         const Vec2 screen{static_cast<float>(rng.next_in_range(320, 2560)),
                           static_cast<float>(rng.next_in_range(240, 1440))};
         Camera cam;
@@ -86,7 +86,7 @@ TEST_CASE("Recorte: coincide con la fuerza bruta en 200 cámaras aleatorias") {
         std::set<std::pair<int, int>> iterated;
         int last_row = -1;
         bool ordered = true;
-        rts::render::for_each_visible_tile(p, cam, screen, kMap, kMap, [&](int i, int j) {
+        realms::render::for_each_visible_tile(p, cam, screen, kMap, kMap, [&](int i, int j) {
             iterated.insert({i, j});
             ordered = ordered && (i + j) >= last_row;
             last_row = i + j;
@@ -96,19 +96,19 @@ TEST_CASE("Recorte: coincide con la fuerza bruta en 200 cámaras aleatorias") {
     }
 }
 
-TEST_CASE("Recorte: a 1920x1080 se visitan unas 2 200 casillas, no las 65 536") {
+TEST_CASE("Clipping: at 1920x1080 about 2 200 tiles are visited, not the 65 536") {
     const IsoProjection p(view_64x32());
     const Vec2 screen{1920.0f, 1080.0f};
     Camera cam;
     cam.center_on(p.tile_to_world({128.0f, 128.0f}), screen);
     int count = 0;
-    rts::render::for_each_visible_tile(p, cam, screen, kMap, kMap, [&](int, int) { ++count; });
-    MESSAGE("casillas visibles a 1920x1080: " << count);
+    realms::render::for_each_visible_tile(p, cam, screen, kMap, kMap, [&](int, int) { ++count; });
+    MESSAGE("visible tiles at 1920x1080: " << count);
     CHECK(count > 1'900);
     CHECK(count < 2'400);
 }
 
-TEST_CASE("Cámara: el centro de la pantalla nunca sale de la caja del mapa") {
+TEST_CASE("Camera: the centre of the screen never leaves the map's box") {
     const IsoProjection p(view_64x32());
     const Vec2 screen{1600.0f, 900.0f};
     Camera cam;

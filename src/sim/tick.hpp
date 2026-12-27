@@ -2,14 +2,14 @@
 
 #include <cstdint>
 
-namespace rts::sim {
+namespace realms::sim {
 
-// Contador de ticks. A 20 Hz, 2^32 ticks son 6,8 años de partida.
+// Tick counter. At 20 Hz, 2^32 ticks are 6.8 years of play.
 using Tick = std::uint32_t;
 
-// Frecuencia de la simulación. Es una constante de arquitectura (regla 3), no un
-// parámetro de diseño: cambiarla invalida todas las magnitudes en ticks de data/
-// y todas las repeticiones grabadas. Por eso vive aquí y no en TOML.
+// Simulation frequency. It is an architectural constant (rule 3), not a
+// design parameter: changing it invalidates every magnitude in ticks in data/
+// and every recorded replay. That is why it lives here and not in TOML.
 inline constexpr std::int32_t kTicksPerSecond = 20;
 
-}  // namespace rts::sim
+}  // namespace realms::sim

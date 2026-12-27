@@ -1,7 +1,7 @@
 #pragma once
 
-// Lote de sprites de un fotograma. Cada sprite es una instancia de 28 bytes que el
-// vertex shader expande a un quad; todo el lote se dibuja en una sola llamada.
+// Sprite batch of a frame. Each sprite is a 28-byte instance that the
+// vertex shader expands to a quad; the whole batch is drawn in a single call.
 
 #include <cstdint>
 #include <span>
@@ -11,21 +11,21 @@
 #include "render/projection.hpp"
 #include "render/view_params.hpp"
 
-namespace rts::render {
+namespace realms::render {
 
-// Disposición idéntica a la entrada del vertex shader (sprite.vert.hlsl).
+// Layout identical to the vertex shader input (sprite.vert.hlsl).
 struct SpriteInstance {
-    float x;  // esquina superior izquierda, píxeles de pantalla
+    float x;  // top-left corner, screen pixels
     float y;
     float w;
     float h;
-    std::uint16_t u0;  // UV normalizadas a 16 bits
+    std::uint16_t u0;  // UV normalised to 16 bits
     std::uint16_t v0;
     std::uint16_t u1;
     std::uint16_t v1;
-    Rgba color;  // multiplica al texel
+    Rgba color;  // multiplies the texel
 };
-static_assert(sizeof(SpriteInstance) == 28, "debe coincidir con los atributos del pipeline");
+static_assert(sizeof(SpriteInstance) == 28, "must match the pipeline attributes");
 
 class SpriteBatch {
 public:
@@ -43,4 +43,4 @@ private:
     std::vector<SpriteInstance> instances_;
 };
 
-}  // namespace rts::render
+}  // namespace realms::render

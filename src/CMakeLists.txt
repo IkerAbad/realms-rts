@@ -1,24 +1,23 @@
-# Grafo de dependencias. Las flechas solo van hacia abajo:
+# Dependency graph. The arrows only point down:
 #
-#   rts (ejecutable)
-#    ├── rts_render ──── rts_platform ── SDL3
+#   realms (executable)
+#    ├── realms_render ──── realms_platform ── SDL3
 #    │      ├── imgui, shaders (dxc)
-#    │      └── rts_render_core          <- proyección, atlas, escena: sin SDL
-#    ├── rts_game_core ── toml++, rts_render_core, rts_net (sockets: sin SDL)
-#    └── rts_sim ── EnTT                  <- sin SDL, sin E/S, sin coma flotante
+#    │      └── realms_render_core          <- projection, atlas, scene: no SDL
+#    ├── realms_game_core ── toml++, realms_render_core, realms_net (sockets: no SDL)
+#    └── realms_sim ── EnTT                  <- no SDL, no I/O, no floating point
 #
-# rts_sim no enlaza SDL: un #include <SDL3/...> en src/sim/ no compila.
+# realms_sim does not link SDL: an #include <SDL3/...> in src/sim/ does not compile.
 
-include(Shaders)
-
-# --- Simulación pura -----------------------------------------------------------
-add_library(rts_sim STATIC
+# --- Pure simulation -----------------------------------------------------------
+add_library(realms_sim STATIC
     sim/ai.cpp
     sim/combat.cpp
     sim/economy.cpp
     sim/fire.cpp
     sim/supply.cpp
     sim/medicine.cpp
+    sim/disease.cpp
     sim/morale.cpp
     sim/fatigue.cpp
     sim/garrison.cpp
@@ -34,37 +33,37 @@ add_library(rts_sim STATIC
     sim/tile_map.cpp
     sim/objectives.cpp
     sim/world.cpp)
-target_include_directories(rts_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts_sim PUBLIC EnTT::EnTT)
-rts_set_warnings(rts_sim)
+target_include_directories(realms_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(realms_sim PUBLIC EnTT::EnTT)
+realms_set_warnings(realms_sim)
 
-# --- Sonido (F2): síntesis y mezcla, sin SDL ------------------------------------
-add_library(rts_audio STATIC
+# --- Sound (F2): synthesis and mixing, no SDL -----------------------------------
+add_library(realms_audio STATIC
     audio/synth.cpp
     audio/mixer.cpp
     audio/bank.cpp)
-target_include_directories(rts_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-rts_set_warnings(rts_audio)
+target_include_directories(realms_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+realms_set_warnings(realms_audio)
 
-# --- Red (E1): sockets TCP propios, sin dependencias ------------------------------
-add_library(rts_net STATIC
+# --- Network (E1): our own TCP sockets, no dependencies ---------------------------
+add_library(realms_net STATIC
     net/socket.cpp)
-target_include_directories(rts_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(realms_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 if(WIN32)
-    target_link_libraries(rts_net PRIVATE ws2_32)
+    target_link_libraries(realms_net PRIVATE ws2_32)
 endif()
-rts_set_warnings(rts_net)
+realms_set_warnings(realms_net)
 
-# --- Presentación sin GPU (se prueba sin ventana) -------------------------------
-add_library(rts_render_core STATIC
+# --- Presentation without a GPU (tested without a window) -----------------------
+add_library(realms_render_core STATIC
     render/art.cpp
     render/atlas.cpp
     render/scene.cpp)
-target_link_libraries(rts_render_core PUBLIC rts_sim)
-rts_set_warnings(rts_render_core)
+target_link_libraries(realms_render_core PUBLIC realms_sim)
+realms_set_warnings(realms_render_core)
 
-# --- Núcleo de juego sin plataforma (paso fijo, configuración, cámara, selección)
-add_library(rts_game_core STATIC
+# --- Game core without a platform (fixed step, configuration, camera, selection)
+add_library(realms_game_core STATIC
     game/camera_control.cpp
     game/config.cpp
     game/fixed_step.cpp
@@ -81,49 +80,56 @@ add_library(rts_game_core STATIC
     game/alerts.cpp
     game/minimap.cpp
     game/selection.cpp)
-target_link_libraries(rts_game_core
-    PUBLIC rts_sim rts_render_core rts_net rts_audio
+target_link_libraries(realms_game_core
+    PUBLIC realms_sim realms_render_core realms_net realms_audio
     PRIVATE tomlplusplus::tomlplusplus)
-rts_set_warnings(rts_game_core)
+realms_set_warnings(realms_game_core)
 
-# --- Perfilado -----------------------------------------------------------------
-add_library(rts_profile INTERFACE)
-if(RTS_TRACY)
-    target_compile_definitions(rts_profile INTERFACE RTS_TRACY)
-    target_link_libraries(rts_profile INTERFACE Tracy::TracyClient)
+# --- Profiling -----------------------------------------------------------------
+add_library(realms_profile INTERFACE)
+if(REALMS_TRACY)
+    target_compile_definitions(realms_profile INTERFACE REALMS_TRACY)
+    target_link_libraries(realms_profile INTERFACE Tracy::TracyClient)
 endif()
 
-# --- Plataforma ----------------------------------------------------------------
-add_library(rts_platform STATIC
+# Without REALMS_BUILD_GAME it ends here: what follows needs SDL3, imgui, spdlog and dxc.
+if(NOT REALMS_BUILD_GAME)
+    return()
+endif()
+
+include(Shaders)
+
+# --- Platform ------------------------------------------------------------------
+add_library(realms_platform STATIC
     platform/window.cpp
     platform/audio.cpp)
-target_include_directories(rts_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts_platform PUBLIC SDL3::SDL3 rts_profile rts_audio)
-rts_set_warnings(rts_platform)
+target_include_directories(realms_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(realms_platform PUBLIC SDL3::SDL3 realms_profile realms_audio)
+realms_set_warnings(realms_platform)
 
-# --- Presentación con GPU ------------------------------------------------------
-add_library(rts_render STATIC
+# --- Presentation with a GPU ---------------------------------------------------
+add_library(realms_render STATIC
     render/renderer.cpp)
-rts_add_shaders(rts_render
-    NAMESPACE rts::render::shaders
+realms_add_shaders(realms_render
+    NAMESPACE realms::render::shaders
     SHADERS
         sprite_vert:render/shaders/sprite.vert.hlsl:vs
         sprite_frag:render/shaders/sprite.frag.hlsl:ps)
-target_link_libraries(rts_render
-    PUBLIC rts_render_core rts_platform
+target_link_libraries(realms_render
+    PUBLIC realms_render_core realms_platform
     PRIVATE imgui::imgui spdlog::spdlog)
-rts_set_warnings(rts_render)
+realms_set_warnings(realms_render)
 
-# --- Ejecutable ----------------------------------------------------------------
-add_executable(rts
+# --- Executable ----------------------------------------------------------------
+add_executable(realms
     game/main.cpp
     game/app.cpp)
-target_link_libraries(rts PRIVATE rts_game_core rts_render rts_platform imgui::imgui spdlog::spdlog)
-rts_set_warnings(rts)
+target_link_libraries(realms PRIVATE realms_game_core realms_render realms_platform imgui::imgui spdlog::spdlog)
+realms_set_warnings(realms)
 
-# data/ se copia junto al ejecutable: el binario encuentra sus datos sin depender
-# del directorio de trabajo.
-add_custom_command(TARGET rts POST_BUILD
+# data/ is copied next to the executable: the binary finds its data without depending
+# on the working directory.
+add_custom_command(TARGET realms POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:rts>/data
+            ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:realms>/data
     COMMENT "Copiando data/ junto al ejecutable")

@@ -1,0 +1,162 @@
+# Training, chapter 1 (H1): the tutorial. A small hand-written map (format in
+# src/game/scenario.hpp). The settlement to the west, with forest and berries at hand; to the east, the
+# camp of an enemy raiding party: its barracks (which supply it from their own store) and a
+# wooden tower. The rival uses the "garrison" profile: it only defends.
+name = "A settlement on the frontier"
+players = 2
+width = 64
+height = 48
+base = "grassland"
+base_level = 2
+objectives_in_order = true
+briefing = """
+The lord of these lands has granted you a "carta puebla": land and rights in exchange for settling and defending it. You arrive as four villagers with nothing but what you carry. To the east, an enemy raiding party has made camp.
+
+How to play:
+- Select: click a unit or drag a box with the left button. Shift adds to the selection; Esc clears it.
+- Give orders: right-click. On a tree or berries, gather; on the ground, move; on an enemy, attack; on a building of yours under construction, build.
+- Build: with villagers selected, the building's button in the "Selection" panel, then click on the ground.
+- Train: click a building of yours and the buttons in its panel.
+- Camera: arrows or WASD, or the mouse at the edge of the window. F2 opens the help.
+
+The objectives appear one at a time, at the top right.
+"""
+
+# Forest to the north and south of the settlement.
+[[forest]]
+at = [8, 10]
+radius = 6
+density = 450
+
+[[forest]]
+at = [10, 40]
+radius = 5
+density = 450
+
+# Forest next to the raiders' camp.
+[[forest]]
+at = [58, 8]
+radius = 5
+density = 400
+
+# Berries next to the town centre.
+[[node]]
+type = "berry_bush"
+at = [19, 19]
+
+[[node]]
+type = "berry_bush"
+at = [20, 21]
+
+[[node]]
+type = "berry_bush"
+at = [19, 23]
+
+[[node]]
+type = "berry_bush"
+at = [21, 25]
+
+[[building]]
+player = 0
+type = "town_centre"
+at = [12, 23]
+
+[[unit]]
+player = 0
+type = "villager"
+at = [15, 27]
+count = 4
+cols = 4
+
+[[building]]
+player = 1
+type = "barracks"
+at = [52, 22]
+
+[[building]]
+player = 1
+type = "wooden_tower"
+at = [47, 27]
+
+[[unit]]
+player = 1
+type = "levy"
+at = [48, 20]
+count = 3
+cols = 3
+
+[[unit]]
+player = 1
+type = "archer"
+at = [50, 30]
+count = 1
+cols = 1
+
+# Little wood and food: the first thing is to gather them. The raiders eat from their store.
+[[player]]
+stock = { food = 50, wood = 20, stone = 0, gold = 0, iron = 0 }
+
+[[player]]
+stock = { food = 400, wood = 0, stone = 0, gold = 0, iron = 0 }
+
+# The steps, in order. Each one counts as soon as it is met; the interface shows the first
+# one missing. "gather" counts what has been gathered since the start, even if it is spent: whoever
+# is learning does not have to save up to complete the step.
+[[objective]]
+player = 0
+kind = "gather"
+text = "Chop wood: select the villagers and right-click a tree. Gather 60 wood"
+resource = "wood"
+count = 60
+
+[[objective]]
+player = 0
+kind = "have"
+text = "Build a house (30 wood): it gives 5 population places"
+building = "house"
+
+[[objective]]
+player = 0
+kind = "gather"
+text = "Gather berries: right-click a berry bush. Gather 100 food"
+resource = "food"
+count = 100
+
+[[objective]]
+player = 0
+kind = "have"
+text = "Train villagers at the town centre until you have 6"
+unit = "villager"
+count = 6
+
+[[objective]]
+player = 0
+kind = "have"
+text = "Build a farm (60 wood): it yields 250 food without leaving the settlement"
+building = "farm"
+
+[[objective]]
+player = 0
+kind = "have"
+text = "Build barracks (175 wood)"
+building = "barracks"
+
+[[objective]]
+player = 0
+kind = "have"
+text = "Train 5 soldiers at the barracks (the levy is the cheapest)"
+unit = "*"
+count = 5
+
+[[objective]]
+player = 0
+kind = "destroy"
+text = "Destroy the raiders' barracks, to the east: select the troops and right-click it"
+target = 1
+building = "barracks"
+
+[[objective]]
+player = 0
+kind = "keep"
+text = "The town centre must not fall"
+building = "town_centre"

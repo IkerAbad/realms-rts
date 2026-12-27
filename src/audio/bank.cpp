@@ -1,13 +1,13 @@
 #include "audio/bank.hpp"
 
-namespace rts::audio {
+namespace realms::audio {
 
 Bank::Bank(const SoundSpec& spec, Mixer& mixer, bool with_music) {
     for (std::size_t r = 0; r < spec.recipes.size(); ++r) {
         const SoundRecipe& rec = spec.recipes[r];
         std::vector<std::int32_t> ids;
         for (std::int32_t v = 0; v < rec.variants; ++v) {
-            // Versiones repartidas alrededor del tono original: -k, ..., 0, ..., +k.
+            // Versions spread around the original pitch: -k, ..., 0, ..., +k.
             const std::int32_t cents = (v - (rec.variants - 1) / 2) * rec.variant_cents;
             const auto seed = static_cast<std::uint32_t>(r * 7919 + static_cast<std::size_t>(v) * 104729 + 1);
             ids.push_back(mixer.add(render(rec, spec.config.sample_rate, cents, seed)));
@@ -61,4 +61,4 @@ std::int32_t Bank::sound(std::int32_t recipe) const noexcept {
     return variants_[static_cast<std::size_t>(recipe)].front();
 }
 
-}  // namespace rts::audio
+}  // namespace realms::audio

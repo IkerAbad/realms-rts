@@ -4,12 +4,12 @@
 #include <cassert>
 #include <cstdlib>
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
-// Orden total del montículo: f, luego h, luego índice de casilla. Sin empates posibles
-// entre casillas distintas, así que el orden de expansión es idéntico en todo compilador.
+// Total order of the heap: f, then h, then tile index. No ties are possible
+// between different tiles, so the expansion order is identical on every compiler.
 struct HeapGreater {
     template <typename N>
     bool operator()(const N& a, const N& b) const noexcept {
@@ -53,7 +53,7 @@ void PassGrid::set_speed_override(TileCoord c, std::int32_t speed_percent) noexc
 }
 
 void PassGrid::refresh_heuristic() noexcept {
-    // Solo cuentan las casillas por las que se puede andar: el peso del agua no importa.
+    // Only walkable tiles count: the weight of water does not matter.
     min_weight_ = kWeightUnit;
     bool first = true;
     for (std::size_t i = 0; i < weight_.size(); ++i) {
@@ -63,8 +63,8 @@ void PassGrid::refresh_heuristic() noexcept {
         min_weight_ = first ? weight_[i] : std::min(min_weight_, weight_[i]);
         first = false;
     }
-    // Ningún paso cuesta menos que entre dos casillas del peso mínimo, y con 10/14 la
-    // diagonal mínima queda entre una y dos rectas: la octil con ellas es consistente.
+    // No step costs less than between two tiles of the minimum weight, and with 10/14 the
+    // minimum diagonal lies between one and two straight steps: the octile with them is consistent.
     min_straight_ = weighted_step(kStraightCost, min_weight_, min_weight_);
     min_diagonal_ = weighted_step(kDiagonalCost, min_weight_, min_weight_);
     assert(min_straight_ >= 1 && min_diagonal_ >= min_straight_ && min_diagonal_ <= 2 * min_straight_);
@@ -128,8 +128,8 @@ std::optional<TileCoord> PassGrid::nearest_in_component(TileCoord target, std::u
     if (this->component(target) == component) {
         return target;
     }
-    // Anillos de Chebyshev crecientes; dentro de cada anillo, la de menor distancia
-    // octil y, a igualdad, la de menor índice (determinista).
+    // Growing Chebyshev rings; within each ring, the one with the smallest octile
+    // distance and, on a tie, the one with the lowest index (deterministic).
     for (std::int32_t r = 1; r <= max_radius; ++r) {
         std::optional<TileCoord> best;
         std::int32_t best_d = kUnreached;
@@ -168,7 +168,7 @@ void GridSearch::begin(std::size_t tile_count) {
     assert(tile_count == stamp_.size());
     (void)tile_count;
     ++generation_;
-    if (generation_ == 0) {  // desbordamiento tras 2^32 búsquedas: se reinicia de verdad
+    if (generation_ == 0) {  // overflow after 2^32 searches: a real reset
         std::ranges::fill(stamp_, 0);
         generation_ = 1;
     }
@@ -205,7 +205,7 @@ std::optional<std::int32_t> GridSearch::astar(const PassGrid& grid, TileCoord st
         const HeapNode cur = pop();
         const std::size_t ci = cur.index;
         if (closed_[ci] != 0) {
-            continue;  // entrada obsoleta del montículo (se reinsertó con menor g)
+            continue;  // stale heap entry (it was reinserted with a lower g)
         }
         closed_[ci] = 1;
         ++expanded_total_;
@@ -290,4 +290,4 @@ std::int32_t GridSearch::cost_at(const PassGrid& grid, TileCoord c) const noexce
     return visited(i) ? g_[i] : kUnreached;
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

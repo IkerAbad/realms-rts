@@ -1,7 +1,7 @@
-// Pruebas de las fortificaciones (B4): el muro cierra el paso; la puerta deja pasar al
-// dueño y a nadie más; el enemigo que se queda ante la puerta acaba atacándola; las
-// torres admiten guarnición hasta llenarse, la protegen y le dan alcance; vaciarlas o
-// cualquier otra orden la saca.
+// Fortification tests (B4): the wall blocks the way; the gate lets the
+// owner through and nobody else; the enemy that stays in front of the gate ends up attacking it; the
+// towers admit a garrison until full, protect it and give it reach; emptying them or
+// any other order takes it out.
 
 #include <algorithm>
 #include <cstdint>
@@ -13,15 +13,15 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::BuildingTypeId;
-using rts::sim::TileCoord;
-using rts::sim::World;
-using rts::sim::WorldParams;
-using namespace rts::test;
+using realms::sim::BuildingTypeId;
+using realms::sim::TileCoord;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using namespace realms::test;
 
 namespace {
 
-constexpr std::int32_t kLo = 40;  // recinto: muro en el borde del cuadrado [kLo, kHi]
+constexpr std::int32_t kLo = 40;  // enclosure: wall on the edge of the square [kLo, kHi]
 constexpr std::int32_t kHi = 46;
 constexpr TileCoord kGateTile{43, kLo};
 
@@ -31,24 +31,24 @@ struct Walled {
     BuildingTypeId gate = 0;
 
     Walled() {
-        params.map.bands = {{rts::sim::kElevationRange, 1}};
+        params.map.bands = {{realms::sim::kElevationRange, 1}};
         params.demo.player = 1;
-        rts::sim::BuildingType w = params.building_types[kHouse];
+        realms::sim::BuildingType w = params.building_types[kHouse];
         w.size = 1;
         w.population = 0;
-        w.material = rts::sim::Material::Stone;
+        w.material = realms::sim::Material::Stone;
         w.hp = 2000;
         w.climbable = true;
         wall = static_cast<BuildingTypeId>(params.building_types.size());
         params.building_types.push_back(w);
         w.climbable = false;
         w.gate = true;
-        w.material = rts::sim::Material::Wood;
+        w.material = realms::sim::Material::Wood;
         gate = static_cast<BuildingTypeId>(params.building_types.size());
         params.building_types.push_back(w);
     }
 
-    // Recinto del jugador 0 con una puerta en el lado norte.
+    // Enclosure of player 0 with a gate on the north side.
     std::uint32_t build(World& world) const {
         std::uint32_t gate_id = 0;
         for (std::int32_t i = kLo; i <= kHi; ++i) {
@@ -66,7 +66,7 @@ struct Walled {
 };
 
 TileCoord tile(const World& w, std::uint32_t id) {
-    return rts::sim::tile_of(w.registry().get<rts::sim::Position>(static_cast<entt::entity>(id)));
+    return realms::sim::tile_of(w.registry().get<realms::sim::Position>(static_cast<entt::entity>(id)));
 }
 
 bool inside(TileCoord t) {
@@ -81,7 +81,7 @@ void run(World& w, int ticks) {
 
 }  // namespace
 
-TEST_CASE("Fortificaciones: el dueño sale y entra por su puerta") {
+TEST_CASE("Fortifications: the owner goes out and in through their gate") {
     Walled f;
     World w(f.params);
     f.build(w);
@@ -94,11 +94,11 @@ TEST_CASE("Fortificaciones: el dueño sale y entra por su puerta") {
     CHECK(tile(w, s) == TileCoord{44, 44});
 }
 
-TEST_CASE("Fortificaciones: el enemigo no cruza ni el muro ni la puerta") {
+TEST_CASE("Fortifications: the enemy crosses neither the wall nor the gate") {
     Walled f;
     World w(f.params);
     f.build(w);
-    const auto out = w.spawn_unit(1, kVillager, {43, 34});  // no ataca: solo prueba el paso
+    const auto out = w.spawn_unit(1, kVillager, {43, 34});  // it does not attack: it only tests the way through
     w.issue([&] {
         auto c = move_order(w.tick(), {out}, {44, 44});
         c.player = 1;
@@ -109,7 +109,7 @@ TEST_CASE("Fortificaciones: el enemigo no cruza ni el muro ni la puerta") {
     CHECK(tile(w, out).y < kLo + 1);
 }
 
-TEST_CASE("Fortificaciones: quien se queda ante la puerta enemiga acaba atacándola") {
+TEST_CASE("Fortifications: whoever stays in front of the enemy gate ends up attacking it") {
     Walled f;
     World w(f.params);
     const auto gate = f.build(w);
@@ -122,7 +122,7 @@ TEST_CASE("Fortificaciones: quien se queda ante la puerta enemiga acaba atacánd
     bool attacked = false;
     for (int t = 0; t < 3000 && !attacked; ++t) {
         w.step();
-        const auto& c = w.registry().get<rts::sim::Combatant>(static_cast<entt::entity>(soldier));
+        const auto& c = w.registry().get<realms::sim::Combatant>(static_cast<entt::entity>(soldier));
         attacked = c.target == static_cast<entt::entity>(gate);
     }
     CHECK(attacked);
@@ -131,22 +131,22 @@ TEST_CASE("Fortificaciones: quien se queda ante la puerta enemiga acaba atacánd
 
 namespace {
 
-// Torre de 1 casilla en (60, 60) para el jugador 0, con plazas y 2 niveles de altura.
+// 1-tile tower at (60, 60) for player 0, with places and 2 height levels.
 struct Towered {
     WorldParams params = test_world_params(0, 16);
     BuildingTypeId tower = 0;
 
     explicit Towered(std::int32_t places = 2) {
-        params.map.bands = {{rts::sim::kElevationRange, 1}};
+        params.map.bands = {{realms::sim::kElevationRange, 1}};
         params.demo.player = 1;
-        params.garrison.enter_reach = rts::sim::Fixed::from_ratio(4, 5);
+        params.garrison.enter_reach = realms::sim::Fixed::from_ratio(4, 5);
         auto& t = params.combat.terrain;
         t.enabled = true;
-        t.range_per_level = rts::sim::Fixed::from_ratio(1, 2);
-        t.max_levels = 0;  // el terreno no cuenta: solo la torre
+        t.range_per_level = realms::sim::Fixed::from_ratio(1, 2);
+        t.max_levels = 0;  // the terrain does not count: only the tower
         t.ranged_percent_per_level = 10;
         t.charge_run_ticks = 20;
-        rts::sim::BuildingType b = params.building_types[kHouse];
+        realms::sim::BuildingType b = params.building_types[kHouse];
         b.size = 1;
         b.population = 0;
         b.garrison = places;
@@ -158,19 +158,20 @@ struct Towered {
 };
 
 void hold_ground_both(World& w, std::uint32_t mine, std::uint32_t theirs) {
-    for (const auto& [player, id] : {std::pair{rts::sim::PlayerId{0}, mine}, std::pair{rts::sim::PlayerId{1}, theirs}}) {
-        rts::sim::Command c;
-        c.type = rts::sim::CommandType::SetStance;
+    for (const auto& [player, id] :
+         {std::pair{realms::sim::PlayerId{0}, mine}, std::pair{realms::sim::PlayerId{1}, theirs}}) {
+        realms::sim::Command c;
+        c.type = realms::sim::CommandType::SetStance;
         c.player = player;
         c.units = {id};
-        c.kind = static_cast<std::uint8_t>(rts::sim::Stance::HoldGround);
+        c.kind = static_cast<std::uint8_t>(realms::sim::Stance::HoldGround);
         w.issue(c);
     }
 }
 
-rts::sim::Command garrison_order(std::vector<std::uint32_t> units, std::uint32_t tower, std::uint8_t kind = 0) {
-    rts::sim::Command c;
-    c.type = rts::sim::CommandType::Garrison;
+realms::sim::Command garrison_order(std::vector<std::uint32_t> units, std::uint32_t tower, std::uint8_t kind = 0) {
+    realms::sim::Command c;
+    c.type = realms::sim::CommandType::Garrison;
     c.player = 0;
     c.units = std::move(units);
     c.object = tower;
@@ -178,8 +179,8 @@ rts::sim::Command garrison_order(std::vector<std::uint32_t> units, std::uint32_t
     return c;
 }
 
-const rts::sim::Garrisoned* garrisoned(const World& w, std::uint32_t id) {
-    return w.registry().try_get<rts::sim::Garrisoned>(static_cast<entt::entity>(id));
+const realms::sim::Garrisoned* garrisoned(const World& w, std::uint32_t id) {
+    return w.registry().try_get<realms::sim::Garrisoned>(static_cast<entt::entity>(id));
 }
 
 bool inside_tower(const World& w, std::uint32_t id) {
@@ -189,7 +190,7 @@ bool inside_tower(const World& w, std::uint32_t id) {
 
 }  // namespace
 
-TEST_CASE("Torres: los tiradores entran hasta llenar las plazas y dentro no se les puede atacar") {
+TEST_CASE("Towers: the ranged units enter until the places are full and inside they cannot be attacked") {
     Towered f(1);
     World w(f.params);
     const auto tower = *w.spawn_building(0, f.tower, {60, 60}, true);
@@ -197,48 +198,48 @@ TEST_CASE("Torres: los tiradores entran hasta llenar las plazas y dentro no se l
     const auto b = w.spawn_unit(0, kArcher, {56, 62});
     w.issue(garrison_order({a, b}, tower));
     run(w, 300);
-    CHECK(inside_tower(w, a) != inside_tower(w, b));  // una plaza: entra uno
+    CHECK(inside_tower(w, a) != inside_tower(w, b));  // one place: one enters
     const auto in = inside_tower(w, a) ? a : b;
-    CHECK_FALSE(w.registry().all_of<rts::sim::Velocity>(static_cast<entt::entity>(in)));
-    rts::sim::Snapshot snap;
+    CHECK_FALSE(w.registry().all_of<realms::sim::Velocity>(static_cast<entt::entity>(in)));
+    realms::sim::Snapshot snap;
     w.write_snapshot(snap);
-    const auto it = std::ranges::find(snap.objects, tower, &rts::sim::SnapshotObject::id);
+    const auto it = std::ranges::find(snap.objects, tower, &realms::sim::SnapshotObject::id);
     REQUIRE(it != snap.objects.end());
     CHECK(it->garrison == 1);
 
-    // Un enemigo no puede tomarlo por blanco.
+    // An enemy cannot take it as a target.
     const auto foe = w.spawn_unit(1, kSoldier, {62, 60});
-    rts::sim::Command atk;
-    atk.type = rts::sim::CommandType::Attack;
+    realms::sim::Command atk;
+    atk.type = realms::sim::CommandType::Attack;
     atk.player = 1;
     atk.units = {foe};
     atk.object = in;
     w.issue(atk);
     w.step();
-    CHECK(w.registry().get<rts::sim::Combatant>(static_cast<entt::entity>(foe)).target !=
+    CHECK(w.registry().get<realms::sim::Combatant>(static_cast<entt::entity>(foe)).target !=
           static_cast<entt::entity>(in));
 }
 
-TEST_CASE("Torres: desde lo alto se alcanza más lejos que a pie") {
+TEST_CASE("Towers: from the top one reaches further than on foot") {
     const auto damage = [](bool in_tower) {
         Towered f;
         World w(f.params);
         const auto tower = *w.spawn_building(0, f.tower, {60, 60}, true);
         const auto archer = w.spawn_unit(0, kArcher, in_tower ? TileCoord{58, 60} : TileCoord{60, 61});
-        const auto target = w.spawn_unit(1, kSoldier, {65, 60});  // a 5 casillas del centro de la torre
+        const auto target = w.spawn_unit(1, kSoldier, {65, 60});  // 5 tiles from the centre of the tower
         hold_ground_both(w, archer, target);
         if (in_tower) {
             w.issue(garrison_order({archer}, tower));
         }
         run(w, 400);
-        const auto& h = w.registry().get<rts::sim::Health>(static_cast<entt::entity>(target));
+        const auto& h = w.registry().get<realms::sim::Health>(static_cast<entt::entity>(target));
         return h.max_hp - h.hp;
     };
-    CHECK(damage(false) == 0);  // a pie, 4 de alcance: no llega
-    CHECK(damage(true) > 0);    // en la torre, 2 niveles: 5
+    CHECK(damage(false) == 0);  // on foot, 4 of reach: it does not get there
+    CHECK(damage(true) > 0);    // in the tower, 2 levels: 5
 }
 
-TEST_CASE("Torres: vaciar la torre o cualquier otra orden saca a la guarnición") {
+TEST_CASE("Towers: emptying the tower or any other order takes out the garrison") {
     Towered f;
     World w(f.params);
     const auto tower = *w.spawn_building(0, f.tower, {60, 60}, true);
@@ -248,10 +249,10 @@ TEST_CASE("Torres: vaciar la torre o cualquier otra orden saca a la guarnición"
     run(w, 300);
     REQUIRE(inside_tower(w, a));
     REQUIRE(inside_tower(w, b));
-    w.issue(garrison_order({}, tower, rts::sim::kUngarrison));
+    w.issue(garrison_order({}, tower, realms::sim::kUngarrison));
     w.step();
     CHECK(garrisoned(w, a) == nullptr);
-    CHECK(w.registry().all_of<rts::sim::Velocity>(static_cast<entt::entity>(a)));
+    CHECK(w.registry().all_of<realms::sim::Velocity>(static_cast<entt::entity>(a)));
     w.issue(garrison_order({a}, tower));
     run(w, 200);
     REQUIRE(inside_tower(w, a));
@@ -264,9 +265,9 @@ TEST_CASE("Torres: vaciar la torre o cualquier otra orden saca a la guarnición"
 
 namespace {
 
-rts::sim::Command climb_order(std::vector<std::uint32_t> units, std::uint32_t wall) {
-    rts::sim::Command c;
-    c.type = rts::sim::CommandType::Climb;
+realms::sim::Command climb_order(std::vector<std::uint32_t> units, std::uint32_t wall) {
+    realms::sim::Command c;
+    c.type = realms::sim::CommandType::Climb;
     c.player = 1;
     c.units = std::move(units);
     c.object = wall;
@@ -278,14 +279,14 @@ Walled climbing_params() {
     f.params.unit_types[kSoldier].climbs = true;
     f.params.climb.ladder_cost = stock(0, 15, 0, 0);
     f.params.climb.climb_ticks = 60;
-    f.params.climb.reach = rts::sim::Fixed::from_ratio(4, 5);
+    f.params.climb.reach = realms::sim::Fixed::from_ratio(4, 5);
     f.params.climb.exposed_percent = 150;
     return f;
 }
 
 }  // namespace
 
-TEST_CASE("Escalas: la infantería toma el muro y baja al otro lado, pagando la escala") {
+TEST_CASE("Ladders: the infantry takes the wall and comes down on the other side, paying for the ladder") {
     Walled f = climbing_params();
     World w(f.params);
     f.build(w);
@@ -294,18 +295,18 @@ TEST_CASE("Escalas: la infantería toma el muro y baja al otro lado, pagando la 
     const auto wall = *w.object_at({42, kLo});
     w.issue(climb_order({s}, wall));
     w.step();
-    CHECK(w.player_state(1).stock[rts::sim::resource_index(rts::sim::Resource::Wood)] == 5);
+    CHECK(w.player_state(1).stock[realms::sim::resource_index(realms::sim::Resource::Wood)] == 5);
     bool was_climbing = false;
     for (int t = 0; t < 600 && !inside(tile(w, s)); ++t) {
         w.step();
-        was_climbing = was_climbing || w.registry().all_of<rts::sim::Climbing>(static_cast<entt::entity>(s));
+        was_climbing = was_climbing || w.registry().all_of<realms::sim::Climbing>(static_cast<entt::entity>(s));
     }
     CHECK(was_climbing);
     CHECK(inside(tile(w, s)));
     CHECK(tile(w, s) == TileCoord{42, kLo + 1});
 }
 
-TEST_CASE("Escalas: sin madera para la escala no hay escalada, y quien no sabe no escala") {
+TEST_CASE("Ladders: without wood for the ladder there is no climb, and whoever cannot does not climb") {
     Walled f = climbing_params();
     World w(f.params);
     f.build(w);
@@ -315,21 +316,21 @@ TEST_CASE("Escalas: sin madera para la escala no hay escalada, y quien no sabe n
     const auto wall = *w.object_at({42, kLo});
     w.issue(climb_order({s, archer}, wall));
     w.step();
-    CHECK_FALSE(w.registry().all_of<rts::sim::Climbing>(static_cast<entt::entity>(s)));
-    CHECK_FALSE(w.registry().all_of<rts::sim::Climbing>(static_cast<entt::entity>(archer)));
-    CHECK(w.player_state(1).stock[rts::sim::resource_index(rts::sim::Resource::Wood)] == 10);
+    CHECK_FALSE(w.registry().all_of<realms::sim::Climbing>(static_cast<entt::entity>(s)));
+    CHECK_FALSE(w.registry().all_of<realms::sim::Climbing>(static_cast<entt::entity>(archer)));
+    CHECK(w.player_state(1).stock[realms::sim::resource_index(realms::sim::Resource::Wood)] == 10);
 }
 
-TEST_CASE("Escalas: si al otro lado no hay sitio, la escalada fracasa") {
+TEST_CASE("Ladders: if there is no room on the other side, the climb fails") {
     Walled f = climbing_params();
     World w(f.params);
     f.build(w);
-    REQUIRE(w.spawn_building(0, f.wall, {42, kLo + 1}, true).has_value());  // segunda fila de muro
+    REQUIRE(w.spawn_building(0, f.wall, {42, kLo + 1}, true).has_value());  // second row of wall
     w.set_stock(1, stock(0, 20, 0, 0));
     const auto s = w.spawn_unit(1, kSoldier, {42, 36});
     w.issue(climb_order({s}, *w.object_at({42, kLo})));
     run(w, 600);
     CHECK_FALSE(inside(tile(w, s)));
-    CHECK(w.climb().last_stats().failed == 0);  // ya pasó el tick del fracaso
-    CHECK_FALSE(w.registry().all_of<rts::sim::Climbing>(static_cast<entt::entity>(s)));
+    CHECK(w.climb().last_stats().failed == 0);  // the tick of the failure has already passed
+    CHECK_FALSE(w.registry().all_of<realms::sim::Climbing>(static_cast<entt::entity>(s)));
 }

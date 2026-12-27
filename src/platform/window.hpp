@@ -1,7 +1,7 @@
 #pragma once
 
-// Inicialización de SDL, ventana principal y lectura del estado de entrada. Es la
-// única pieza que llama a SDL_Init.
+// SDL initialisation, main window and reading of the input state. It is the
+// only piece that calls SDL_Init.
 
 #include <array>
 #include <cstdint>
@@ -12,7 +12,7 @@
 struct SDL_Window;
 union SDL_Event;
 
-namespace rts::platform {
+namespace realms::platform {
 
 struct WindowDesc {
     std::string title;
@@ -21,7 +21,7 @@ struct WindowDesc {
     bool fullscreen = false;  // F5
 };
 
-// Teclas de desplazamiento: las configuradas (por omisión, flechas o WASD).
+// Scroll keys: the configured ones (by default, arrows or WASD).
 struct ScrollKeys {
     bool left = false;
     bool right = false;
@@ -30,7 +30,7 @@ struct ScrollKeys {
 };
 
 struct MouseState {
-    float x = 0.0f;  // píxeles lógicos de ventana
+    float x = 0.0f;  // logical window pixels
     float y = 0.0f;
     bool in_window = false;
 };
@@ -48,15 +48,15 @@ public:
     [[nodiscard]] SDL_Window* handle() const noexcept { return window_; }
     [[nodiscard]] bool minimized() const noexcept;
 
-    // Extrae un evento de la cola; false si no quedan.
+    // Pulls an event from the queue; false if none are left.
     bool poll_event(SDL_Event& event) const noexcept;
     [[nodiscard]] bool is_close_request(const SDL_Event& event) const noexcept;
 
     [[nodiscard]] ScrollKeys scroll_keys() const noexcept;
-    // Teclas de cámara (F5): izquierda, derecha, arriba y abajo, y otras cuatro
-    // alternativas, como códigos de tecla (scancode_from_name).
+    // Camera keys (F5): left, right, up and down, and four other
+    // alternatives, as key codes (scancode_from_name).
     void set_scroll_keys(const std::array<std::int32_t, 8>& codes) noexcept { scroll_codes_ = codes; }
-    // Pantalla (F5).
+    // Screen (F5).
     void set_size(std::int32_t width, std::int32_t height) noexcept;
     void set_fullscreen(bool fullscreen) noexcept;
     [[nodiscard]] bool shift_held() const noexcept;
@@ -70,14 +70,14 @@ private:
     std::array<std::int32_t, 8> scroll_codes_{-1, -1, -1, -1, -1, -1, -1, -1};
 };
 
-// Código de tecla de un nombre de SDL ("A", "Left", "F5"); -1 si no existe. Y al revés.
+// Key code of an SDL name ("A", "Left", "F5"); -1 if it does not exist. And the other way round.
 [[nodiscard]] std::int32_t scancode_from_name(const std::string& name) noexcept;
 [[nodiscard]] std::string scancode_name(std::int32_t code);
 
-// Reloj monotónico en nanosegundos desde el arranque de SDL.
+// Monotonic clock in nanoseconds since SDL started.
 [[nodiscard]] std::uint64_t now_ns() noexcept;
 
-// Carpeta del ejecutable, con separador final. Vacía si la plataforma no la sabe.
+// Folder of the executable, with a trailing separator. Empty if the platform does not know it.
 [[nodiscard]] std::string executable_dir();
 
-}  // namespace rts::platform
+}  // namespace realms::platform

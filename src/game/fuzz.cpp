@@ -4,13 +4,13 @@
 
 #include "game/replay.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
 namespace {
 
 constexpr std::uint32_t kPercent = 100;
 constexpr std::uint32_t kByteValues = 256;
-constexpr std::int32_t kOutside = 1000;  // cuánto puede salirse del mapa una casilla basura
+constexpr std::int32_t kOutside = 1000;  // how far a garbage tile can stray off the map
 
 bool chance(sim::Xoshiro256pp& rng, std::int32_t percent) {
     return rng.next_below(kPercent) < static_cast<std::uint32_t>(percent);
@@ -31,7 +31,7 @@ std::vector<sim::Command> random_orders(const sim::World& world, sim::Xoshiro256
         c.player = chance(rng, params.garbage_percent / 4) ? static_cast<sim::PlayerId>(rng.next_below(kByteValues))
                                                             : static_cast<sim::PlayerId>(rng.next_below(players));
         c.type = static_cast<sim::CommandType>(rng.next_below(static_cast<std::uint32_t>(sim::CommandType::Count)));
-        // Unidades: casi siempre propias; a veces de cualquiera o inexistentes.
+        // Units: almost always own ones; sometimes anyone's or non-existent.
         std::vector<std::uint32_t> mine;
         for (const sim::SnapshotEntity& e : s.entities) {
             if (e.owner == c.player) {
@@ -48,7 +48,7 @@ std::vector<sim::Command> random_orders(const sim::World& world, sim::Xoshiro256
                 c.units.push_back(static_cast<std::uint32_t>(rng.next()));
             }
         }
-        // Objeto: uno que existe (edificio, recurso o unidad), ninguno o basura.
+        // Object: one that exists (building, resource or unit), none or garbage.
         const std::uint32_t pick = rng.next_below(kPercent);
         if (pick < kPercent / 2 && !s.objects.empty()) {
             c.object = s.objects[rng.next_below(static_cast<std::uint32_t>(s.objects.size()))].id;
@@ -63,7 +63,7 @@ std::vector<sim::Command> random_orders(const sim::World& world, sim::Xoshiro256
                        ? sim::TileCoord{rng.next_in_range(-kOutside, w + kOutside), rng.next_in_range(-kOutside, h + kOutside)}
                        : sim::TileCoord{rng.next_in_range(0, w - 1), rng.next_in_range(0, h - 1)};
         c.kind = static_cast<std::uint8_t>(rng.next_below(kByteValues));
-        // A menudo un tipo que existe, para llegar más hondo (colocar, entrenar, formar...).
+        // Often a type that exists, to get deeper (place, train, form up...).
         if (!chance(rng, params.garbage_percent)) {
             constexpr std::uint8_t kSmallKinds = 16;
             c.kind = static_cast<std::uint8_t>(rng.next_below(kSmallKinds));
@@ -81,42 +81,42 @@ std::optional<std::string> check_invariants(const sim::World& world) {
     for (const sim::SnapshotEntity& e : s.entities) {
         const sim::TileCoord t = sim::tile_of(e.pos);
         if (t.x < 0 || t.y < 0 || t.x >= w || t.y >= h) {
-            return std::format("unidad {} fuera del mapa en ({}, {})", e.id, t.x, t.y);
+            return std::format("unit {} off the map at ({}, {})", e.id, t.x, t.y);
         }
         if (e.hp < 0 || e.hp > e.max_hp) {
-            return std::format("unidad {} con vida {} de {}", e.id, e.hp, e.max_hp);
+            return std::format("unit {} with health {} of {}", e.id, e.hp, e.max_hp);
         }
         if (e.owner >= s.players.size()) {
-            return std::format("unidad {} de un jugador que no existe ({})", e.id, e.owner);
+            return std::format("unit {} of a player who does not exist ({})", e.id, e.owner);
         }
         if (e.carried < 0 || e.rations < 0 || e.ammo < 0) {
-            return std::format("unidad {} con carga, víveres o munición en negativo", e.id);
+            return std::format("unit {} with negative load, rations or ammunition", e.id);
         }
     }
     for (const sim::SnapshotObject& o : s.objects) {
         if (o.origin.x < 0 || o.origin.y < 0 || o.origin.x + o.size > w || o.origin.y + o.size > h) {
-            return std::format("objeto {} fuera del mapa", o.id);
+            return std::format("object {} off the map", o.id);
         }
         if (o.kind == sim::ObjectKind::Building && o.hp < 0) {
-            return std::format("edificio {} con vida {}", o.id, o.hp);
+            return std::format("building {} with health {}", o.id, o.hp);
         }
         if (o.kind == sim::ObjectKind::Resource && o.amount < 0) {
-            return std::format("recurso {} con cantidad {}", o.id, o.amount);
+            return std::format("resource {} with amount {}", o.id, o.amount);
         }
         for (const std::int32_t v : o.store) {
             if (v < 0) {
-                return std::format("almacén del campamento {} en negativo", o.id);
+                return std::format("store of camp {} negative", o.id);
             }
         }
     }
     for (std::size_t p = 0; p < s.players.size(); ++p) {
         for (const std::int32_t v : s.players[p].stock) {
             if (v < 0) {
-                return std::format("almacén del jugador {} en negativo ({})", p, v);
+                return std::format("store of player {} negative ({})", p, v);
             }
         }
         if (s.players[p].population < 0) {
-            return std::format("población del jugador {} en negativo", p);
+            return std::format("population of player {} negative", p);
         }
     }
     return std::nullopt;
@@ -144,7 +144,7 @@ FuzzResult run_fuzz(const GameData& data, std::uint64_t seed, std::int32_t ticks
                 return r;
             }
             if (a.state_hash() != b.state_hash()) {
-                r.failure = std::format("tick {}: dos mundos con las mismas órdenes divergen", a.tick());
+                r.failure = std::format("tick {}: two worlds with the same orders diverge", a.tick());
                 return r;
             }
         }
@@ -153,14 +153,14 @@ FuzzResult run_fuzz(const GameData& data, std::uint64_t seed, std::int32_t ticks
     const Replay replay = rec.finish(a);
     const auto replayed = parse_game_data(replay.data);
     if (!replayed) {
-        r.failure = std::format("los datos de la repetición no se leen: {}", replayed.error());
+        r.failure = std::format("the replay's data cannot be read: {}", replayed.error());
         return r;
     }
     if (const VerifyResult v = verify_replay(replay, replayed->engine.world); !v.ok) {
-        r.failure = std::format("la repetición no se reproduce igual (tick {}, {} comprobaciones)",
+        r.failure = std::format("the replay does not play the same (tick {}, {} checks)",
                                 v.diverged_at.value_or(v.ticks), v.checkpoints);
     }
     return r;
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

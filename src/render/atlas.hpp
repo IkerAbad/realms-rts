@@ -1,9 +1,9 @@
 #pragma once
 
-// Atlas de texturas RGBA8 generado por código. Lleva las formas básicas (rombo, disco,
-// anillo, bloque sólido, en blanco para teñirlas) y, con un ArtSpec, todo el arte propio
-// (F1): figuras en cada pose con su capa del jugador, edificios, recursos, texturas de
-// terreno, llamas y humo.
+// RGBA8 texture atlas generated in code. It holds the basic shapes (diamond, disc,
+// ring, solid block, in white to tint them) and, with an ArtSpec, all the own art
+// (F1): figures in each pose with their player layer, buildings, resources, terrain
+// textures, flames and smoke.
 
 #include <array>
 #include <cstdint>
@@ -12,23 +12,23 @@
 #include "render/art.hpp"
 #include "render/view_params.hpp"
 
-namespace rts::render {
+namespace realms::render {
 
-// Rectángulo de un sprite en el atlas, en coordenadas UV normalizadas a 16 bits
-// (0 = borde izquierdo/superior, 65535 = derecho/inferior), como las lee el shader.
+// Rectangle of a sprite in the atlas, in UV coordinates normalised to 16 bits
+// (0 = left/top edge, 65535 = right/bottom), as the shader reads them.
 struct AtlasRegion {
     std::uint16_t u0 = 0;
     std::uint16_t v0 = 0;
     std::uint16_t u1 = 0;
     std::uint16_t v1 = 0;
-    std::int32_t x_px = 0;  // origen en el atlas, en píxeles
+    std::int32_t x_px = 0;  // origin in the atlas, in pixels
     std::int32_t y_px = 0;
     std::int32_t width_px = 0;
     std::int32_t height_px = 0;
 };
 
-// Sprite con su ancla: el píxel (desde la esquina superior izquierda de la región) que
-// se pone sobre el punto del mapa.
+// Sprite with its anchor: the pixel (from the top-left corner of the region) that
+// is placed on the map point.
 struct Sprite {
     AtlasRegion region;
     Vec2 anchor;
@@ -36,7 +36,7 @@ struct Sprite {
     [[nodiscard]] bool valid() const noexcept { return region.width_px > 0; }
 };
 
-// Cuerpo y capa del jugador (team no válido si no tiene).
+// Body and player layer (team not valid if it has none).
 struct SpritePair {
     Sprite body;
     Sprite team;
@@ -45,29 +45,29 @@ struct SpritePair {
 struct Atlas {
     std::int32_t width = 0;
     std::int32_t height = 0;
-    std::vector<std::uint8_t> rgba;  // width * height * 4, fila a fila
+    std::vector<std::uint8_t> rgba;  // width * height * 4, row by row
 
-    AtlasRegion tile_diamond;   // rombo de una casilla, con borde ligeramente oscuro
-    AtlasRegion marker_disc;    // disco relleno
-    AtlasRegion marker_ring;    // anillo de selección
-    AtlasRegion solid;          // bloque blanco para rectángulos de color
+    AtlasRegion tile_diamond;   // diamond of a tile, with a slightly dark edge
+    AtlasRegion marker_disc;    // filled disc
+    AtlasRegion marker_ring;    // selection ring
+    AtlasRegion solid;          // white block for coloured rectangles
 
-    // Arte propio (vacío sin ArtSpec).
-    std::vector<std::vector<AtlasRegion>> terrain;           // por TerrainId: variantes en grises
-    std::vector<std::array<SpritePair, kPoseCount>> units;  // por UnitTypeId y pose
-    std::vector<SpritePair> buildings;                       // por BuildingTypeId
-    std::vector<std::vector<Sprite>> nodes;                  // por NodeTypeId: variantes
-    std::vector<Sprite> flames;                              // fotogramas
+    // Own art (empty without an ArtSpec).
+    std::vector<std::vector<AtlasRegion>> terrain;           // by TerrainId: variants in greys
+    std::vector<std::array<SpritePair, kPoseCount>> units;  // by UnitTypeId and pose
+    std::vector<SpritePair> buildings;                       // by BuildingTypeId
+    std::vector<std::vector<Sprite>> nodes;                  // by NodeTypeId: variants
+    std::vector<Sprite> flames;                              // frames
     Sprite smoke;
     Sprite ground_ring;
     Rgba smoke_color{};
-    std::vector<std::uint8_t> flat_buildings;  // por BuildingTypeId: campos y caminos (a ras de suelo)
+    std::vector<std::uint8_t> flat_buildings;  // by BuildingTypeId: fields and roads (at ground level)
 
     [[nodiscard]] std::array<std::uint8_t, 4> texel(std::int32_t x, std::int32_t y) const noexcept;
     [[nodiscard]] bool has_art() const noexcept { return !units.empty() || !buildings.empty(); }
 };
 
-// Tamaño cuadrado del atlas: la potencia de dos más pequeña en la que cabe todo.
+// Square size of the atlas: the smallest power of two that fits everything.
 [[nodiscard]] Atlas build_atlas(const ViewParams& view, const ArtSpec& art = {});
 
-}  // namespace rts::render
+}  // namespace realms::render

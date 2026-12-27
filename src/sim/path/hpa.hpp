@@ -1,16 +1,16 @@
 #pragma once
 
-// HPA* (Botea, Müller y Schaeffer, 2004): el mapa se divide en sectores cuadrados;
-// en cada borde compartido por dos sectores, cada tramo transitable contiguo se
-// convierte en uno o más portales (dos nodos, uno a cada lado, unidos por un paso recto).
-// Dentro de cada sector se precalculan las distancias entre sus nodos. Una consulta
-// larga es un A* sobre ese grafo pequeño; el camino fino se refina por tramos, cada
-// uno acotado a uno o dos sectores.
+// HPA* (Botea, Müller and Schaeffer, 2004): the map is divided into square sectors;
+// on each border shared by two sectors, each contiguous passable stretch
+// becomes one or more portals (two nodes, one on each side, joined by a straight step).
+// Within each sector the distances between its nodes are precomputed. A long
+// query is an A* over that small graph; the fine path is refined by stretches, each
+// one bounded to one or two sectors.
 //
-// Cuando la ocupación o el peso de las casillas cambia (M3: edificios, árboles
-// talados; C4: caminos), rebuild() rehace el grafo reutilizando las aristas internas
-// de los sectores intactos. El resultado es idéntico, nodo a nodo y arista a arista,
-// al de construirlo desde cero.
+// When the occupancy or the weight of tiles changes (M3: buildings, felled
+// trees; C4: roads), rebuild() redoes the graph reusing the internal edges
+// of the untouched sectors. The result is identical, node by node and edge by edge,
+// to building it from scratch.
 
 #include <cstdint>
 #include <optional>
@@ -19,31 +19,31 @@
 
 #include "sim/path/grid.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 struct HpaParams {
-    std::int32_t sector_size = 0;        // casillas por lado del sector
-    std::int32_t max_portal_width = 0;   // un tramo más ancho se parte en varios portales
+    std::int32_t sector_size = 0;        // tiles per side of the sector
+    std::int32_t max_portal_width = 0;   // a wider stretch is split into several portals
 };
 
 class HpaGraph {
 public:
     HpaGraph(const PassGrid& grid, const HpaParams& params, GridSearch& search);
 
-    // Rehace el grafo tras cambios de transitabilidad. dirty_sectors (un byte por
-    // sector) marca los sectores con alguna casilla cambiada. Los portales se vuelven a
-    // detectar en todos los bordes (barato: solo recorre bordes); los Dijkstra internos
-    // se repiten solo en los sectores sucios y en aquellos cuyo conjunto de nodos
-    // cambió. Devuelve cuántos sectores recalcularon sus aristas internas.
+    // Rebuilds the graph after passability changes. dirty_sectors (one byte per
+    // sector) marks the sectors with some changed tile. Portals are detected again
+    // on all borders (cheap: it only walks the borders); the internal Dijkstras
+    // are repeated only in the dirty sectors and in those whose set of nodes
+    // changed. Returns how many sectors recomputed their internal edges.
     std::int32_t rebuild(const PassGrid& grid, std::span<const std::uint8_t> dirty_sectors, GridSearch& search);
 
-    // Puntos de paso desde start (excluido) hasta goal (incluido): casillas de portal
-    // intermedias y el destino. nullopt si goal no es alcanzable desde start.
+    // Waypoints from start (excluded) to goal (included): intermediate portal
+    // tiles and the destination. nullopt if goal is not reachable from start.
     [[nodiscard]] std::optional<std::vector<TileCoord>> find_waypoints(const PassGrid& grid, TileCoord start,
                                                                        TileCoord goal, GridSearch& search);
 
-    // Camino fino entre dos puntos de paso consecutivos (mismo sector o sectores
-    // vecinos): A* acotado a la caja de ambos sectores.
+    // Fine path between two consecutive waypoints (same sector or neighbouring
+    // sectors): A* bounded to the box of both sectors.
     [[nodiscard]] std::optional<std::int32_t> refine(const PassGrid& grid, TileCoord from, TileCoord to,
                                                      GridSearch& search, std::vector<TileCoord>& out) const;
 
@@ -59,7 +59,7 @@ public:
     [[nodiscard]] TileCoord node_tile(std::size_t n) const noexcept { return nodes_[n].tile; }
     [[nodiscard]] std::size_t sector_count() const noexcept { return sector_nodes_.size(); }
 
-    // Comparación estructural exacta (pruebas: incremental frente a desde cero).
+    // Exact structural comparison (tests: incremental against from scratch).
     [[nodiscard]] bool same_graph(const HpaGraph& other) const noexcept;
 
 private:
@@ -71,8 +71,8 @@ private:
         std::uint32_t node;
         std::int32_t cost;
     };
-    // Arista interna de un sector en índices locales (posición en sector_nodes_[s]):
-    // no depende de la numeración global, así que sobrevive a un rebuild.
+    // Internal edge of a sector in local indices (position in sector_nodes_[s]):
+    // it does not depend on the global numbering, so it survives a rebuild.
     struct IntraEdge {
         std::uint32_t from;
         std::uint32_t to;
@@ -88,15 +88,15 @@ private:
     std::int32_t sectors_w_ = 0;
     std::int32_t sectors_h_ = 0;
     std::vector<Node> nodes_;
-    std::vector<std::int32_t> tile_to_node_;               // -1 si la casilla no es nodo
+    std::vector<std::int32_t> tile_to_node_;               // -1 if the tile is not a node
     std::vector<std::vector<std::uint32_t>> sector_nodes_;
     std::vector<std::vector<IntraEdge>> sector_intra_;
-    // Aristas en formato CSR: las de n están en [edge_begin_[n], edge_begin_[n + 1]).
+    // Edges in CSR format: those of n are in [edge_begin_[n], edge_begin_[n + 1]).
     std::vector<std::uint32_t> edge_begin_;
     std::vector<std::uint32_t> edge_to_;
     std::vector<std::int32_t> edge_cost_;
 
-    // Búferes de la búsqueda abstracta (sellados por generación, como GridSearch).
+    // Buffers of the abstract search (stamped by generation, like GridSearch).
     std::vector<std::uint32_t> stamp_;
     std::vector<std::int32_t> g_;
     std::vector<std::uint32_t> parent_;
@@ -104,4 +104,4 @@ private:
     std::uint32_t generation_ = 0;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

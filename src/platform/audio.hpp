@@ -1,7 +1,7 @@
 #pragma once
 
-// Salida de audio (F2) con SDL3. Sin hilos propios: el bucle principal llama a pump()
-// cada fotograma y se mezcla lo justo para mantener latency de sonido en cola.
+// Audio output (F2) with SDL3. No threads of its own: the main loop calls pump()
+// every frame and just enough is mixed to keep latency of sound queued.
 
 #include <cstdint>
 #include <optional>
@@ -11,12 +11,12 @@
 
 struct SDL_AudioStream;
 
-namespace rts::platform {
+namespace realms::platform {
 
 class AudioOut {
 public:
-    // Abre el dispositivo por defecto (estéreo, coma flotante). nullopt si no hay audio
-    // (máquinas sin tarjeta, CI): el juego sigue en silencio.
+    // Opens the default device (stereo, floating point). nullopt if there is no audio
+    // (machines without a sound card, CI): the game carries on in silence.
     static std::optional<AudioOut> open(std::int32_t sample_rate, std::int32_t latency_ms);
 
     AudioOut(AudioOut&& o) noexcept;
@@ -35,4 +35,4 @@ private:
     std::vector<float> buffer_;
 };
 
-}  // namespace rts::platform
+}  // namespace realms::platform

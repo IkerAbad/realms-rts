@@ -6,13 +6,13 @@
 
 #include "sim/rng.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
 constexpr std::int32_t kWeightBits = 16;
 
-// smoothstep 3t² - 2t³ con t = num/den, en punto fijo de 16 bits. Resultado en [0, 65536].
+// smoothstep 3t² - 2t³ with t = num/den, in 16-bit fixed point. Result in [0, 65536].
 std::int64_t smooth_weight(std::int32_t num, std::int32_t den) noexcept {
     const std::int64_t t = (std::int64_t{num} << kWeightBits) / den;
     const std::int64_t t2 = (t * t) >> kWeightBits;
@@ -24,14 +24,14 @@ std::int64_t lerp(std::int64_t a, std::int64_t b, std::int64_t w) noexcept {
     return a + (((b - a) * w) >> kWeightBits);
 }
 
-// Retícula de valores aleatorios en [0, kElevationRange), interpolada entre nodos.
+// Lattice of random values in [0, kElevationRange), interpolated between nodes.
 class ValueNoise {
 public:
     ValueNoise(Xoshiro256pp& rng, std::int32_t width, std::int32_t height, std::int32_t cell)
         : cell_(cell), lattice_w_(width / cell + 2), lattice_h_(height / cell + 2) {
         assert(cell > 0);
         values_.resize(static_cast<std::size_t>(lattice_w_) * static_cast<std::size_t>(lattice_h_));
-        // Relleno en orden de filas: el orden de extracción del RNG forma parte del formato.
+        // Filled in row order: the order of the RNG draws is part of the format.
         for (auto& v : values_) {
             v = static_cast<std::int32_t>(rng.next_below(static_cast<std::uint32_t>(kElevationRange)));
         }
@@ -59,20 +59,20 @@ private:
     std::vector<std::int32_t> values_;
 };
 
-// Ríos: cada uno, de un borde al opuesto (los pares de arriba abajo, los impares de
-// izquierda a derecha). Se prueban varios trazados y se queda el primero que pasa lejos
-// de todos los inicios (o el que más se aleja).
+// Rivers: each one, from one edge to the opposite (the even ones from top to bottom, the odd ones from
+// left to right). Several courses are tried and the first one that passes far
+// from all the starts is kept (or the one that keeps furthest away).
 void carve_rivers(const MapGenParams& params, Xoshiro256pp& rng, TileMap& map) {
     const RiverParams& rp = params.rivers;
     struct Course {
         bool vertical = false;
-        std::vector<std::int32_t> path;  // posición del eje en cada paso
+        std::vector<std::int32_t> path;  // position of the axis at each step
     };
     std::vector<Course> courses;
     constexpr std::int32_t kTries = 16;
     constexpr std::int32_t kPercent = 100;
-    constexpr std::int32_t kSpreadDivisor = 6;  // el eje cae en el tercio central del mapa
-    constexpr std::int32_t kDriftDivisor = 8;   // sin alejarse del eje más de 1/8 del lado
+    constexpr std::int32_t kSpreadDivisor = 6;  // the axis falls in the central third of the map
+    constexpr std::int32_t kDriftDivisor = 8;   // without straying from the axis more than 1/8 of the side
     for (std::int32_t r = 0; r < rp.count; ++r) {
         const bool vertical = r % 2 == 0;
         const std::int32_t along = vertical ? params.height : params.width;
@@ -94,7 +94,7 @@ void carve_rivers(const MapGenParams& params, Xoshiro256pp& rng, TileMap& map) {
                 c = std::clamp(c, axis - drift, axis + drift);
                 path.push_back(c);
             }
-            // Distancia (al cuadrado) del cauce al inicio más cercano.
+            // Distance (squared) from the riverbed to the nearest start.
             std::int64_t clearance = std::numeric_limits<std::int64_t>::max();
             for (const TileCoord& p : params.keep_dry) {
                 for (std::int32_t a = 0; a < along; ++a) {
@@ -125,9 +125,9 @@ void carve_rivers(const MapGenParams& params, Xoshiro256pp& rng, TileMap& map) {
         courses.push_back({vertical, std::move(best)});
     }
 
-    // Vados, con todos los cauces ya abiertos. Un río solo separa tierra donde hay tierra
-    // en las dos orillas: en cada uno de esos tramos va al menos un vado (más si es largo,
-    // según la densidad pedida), así el río nunca aísla lo que el terreno dejaba unido.
+    // Fords, with all the riverbeds already open. A river only separates land where there is land
+    // on both banks: in each of those stretches there is at least one ford (more if it is long,
+    // according to the requested density), so the river never cuts off what the terrain left joined.
     const auto land = [&](TileCoord q) {
         return map.contains(q) && map.terrain(q) < params.passable.size() && params.passable[map.terrain(q)] != 0;
     };
@@ -165,7 +165,7 @@ void carve_rivers(const MapGenParams& params, Xoshiro256pp& rng, TileMap& map) {
                             map.set_terrain(at(k, c), rp.ford);
                         }
                     }
-                    // Embarcaderos: orilla despejada a los dos lados.
+                    // Landings: a clear bank on both sides.
                     for (std::int32_t d = 1; d <= rp.landing_tiles; ++d) {
                         for (const TileCoord q : {at(k, c0 - d), at(k, c0 + rp.width_tiles - 1 + d)}) {
                             if (land(q) && map.terrain(q) != rp.ford) {
@@ -195,7 +195,7 @@ TileMap generate_map(const MapGenParams& params) {
     TileMap map(params.width, params.height);
     for (std::int32_t y = 0; y < params.height; ++y) {
         for (std::int32_t x = 0; x < params.width; ++x) {
-            // Octavas con peso 2:1; el resultado sigue en [0, kElevationRange).
+            // Octaves weighted 2:1; the result stays in [0, kElevationRange).
             const std::int64_t elevation = (2 * coarse.sample(x, y) + fine.sample(x, y)) / 3;
 
             TerrainId terrain = params.bands.back().terrain;
@@ -216,4 +216,4 @@ TileMap generate_map(const MapGenParams& params) {
     return map;
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

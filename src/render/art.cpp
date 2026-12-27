@@ -7,13 +7,13 @@
 #include <tuple>
 #include <utility>
 
-namespace rts::render {
+namespace realms::render {
 
 namespace {
 
 constexpr float kByteMaxF = 255.0f;
 constexpr float kPercentF = 100.0f;
-constexpr int kPolySamples = 4;  // submuestreo por eje de los polígonos (4x4)
+constexpr int kPolySamples = 4;  // supersampling per axis of the polygons (4x4)
 
 struct Color {
     float r = 0.0f;
@@ -35,7 +35,7 @@ Color gray(float v, float alpha = 1.0f) { return {v, v, v, alpha}; }
 
 float percent(std::int32_t p) { return static_cast<float>(p) / kPercentF; }
 
-// Ruido de valor determinista en [0, 1): mismo dibujo en todas las máquinas.
+// Deterministic value noise in [0, 1): the same drawing on every machine.
 float hash01(std::int32_t x, std::int32_t y, std::uint32_t seed) {
     auto h = static_cast<std::uint32_t>(x) * 0x8da6b343U ^ static_cast<std::uint32_t>(y) * 0xd8163841U ^
              seed * 0xcb1ab31fU;
@@ -82,7 +82,7 @@ bool inside_polygon(std::span<const Vec2> pts, float x, float y) {
     return in;
 }
 
-// Lienzo de flotantes con alfa recto.
+// Float canvas with straight alpha.
 class Canvas {
 public:
     Canvas(std::int32_t w, std::int32_t h)
@@ -97,7 +97,7 @@ public:
         return px_[static_cast<std::size_t>(y) * static_cast<std::size_t>(w_) + static_cast<std::size_t>(x)];
     }
 
-    // "Sobre": el color con alfa c.a * cov encima de lo que hay.
+    // "Over": the colour with alpha c.a * cov on top of what is there.
     void blend(std::int32_t x, std::int32_t y, Color c, float cov) {
         const float a = c.a * cov;
         if (a <= 0.0f) {
@@ -115,7 +115,7 @@ public:
     }
     void erase(std::int32_t x, std::int32_t y, float cov) { at(x, y).a *= 1.0f - std::clamp(cov, 0.0f, 1.0f); }
 
-    // Esta capa debajo de top (que queda encima).
+    // This layer under top (which stays on top).
     void put_under(const Canvas& top) {
         for (std::int32_t y = 0; y < h_; ++y) {
             for (std::int32_t x = 0; x < w_; ++x) {
@@ -125,7 +125,7 @@ public:
         }
     }
 
-    // Contorno de un píxel alrededor de lo opaco: lee mejor sobre cualquier terreno.
+    // One-pixel outline around what is opaque: it reads better on any terrain.
     void outline(Color c) {
         constexpr float kSolid = 0.5f;
         std::vector<std::uint8_t> edge(px_.size(), 0);
@@ -177,15 +177,15 @@ private:
     std::vector<Color> px_;
 };
 
-// Qué hace una forma con cada capa.
+// What a shape does with each layer.
 enum class Layer : std::uint8_t {
-    Body,    // pinta el cuerpo y borra la capa del jugador
-    Team,    // pinta el cuerpo (con el color sin dueño) y la capa del jugador (en grises)
-    Shadow,  // solo la sombra, debajo de todo
+    Body,    // paints the body and erases the player layer
+    Team,    // paints the body (with the ownerless colour) and the player layer (in greys)
+    Shadow,  // only the shadow, under everything
 };
 
-// Pinta en las dos capas (y la de sombra) con coordenadas locales: origen en el ancla,
-// escaladas por scale; +x a la derecha, +y hacia abajo.
+// Paints on both layers (and the shadow one) with local coordinates: origin at the anchor,
+// scaled by scale; +x to the right, +y downwards.
 class Painter {
 public:
     Painter(std::int32_t w, std::int32_t h, Vec2 anchor, float scale)
@@ -194,7 +194,7 @@ public:
     [[nodiscard]] Vec2 to_px(Vec2 p) const { return anchor_ + p * scale_; }
     [[nodiscard]] float scale() const noexcept { return scale_; }
 
-    // Una cápsula (segmento con radio): miembros, armas, astiles, postes.
+    // A capsule (segment with a radius): limbs, weapons, shafts, posts.
     void capsule(Vec2 a, Vec2 b, float r, Color c, Layer layer = Layer::Body, float team_shade = 1.0f) {
         const Vec2 pa = to_px(a);
         const Vec2 pb = to_px(b);
@@ -218,7 +218,7 @@ public:
               },
               c, layer, team_shade);
     }
-    // Polígono cualquiera, suavizado por submuestreo.
+    // Any polygon, smoothed by supersampling.
     void polygon(std::span<const Vec2> local, Color c, Layer layer = Layer::Body, float team_shade = 1.0f) {
         std::vector<Vec2> pts;
         pts.reserve(local.size());
@@ -231,7 +231,7 @@ public:
         polygon(std::span<const Vec2>(local.begin(), local.size()), c, layer, team_shade);
     }
 
-    // Polígono en píxeles con color por píxel (texturas de muros y tejados).
+    // Polygon in pixels with per-pixel colour (wall and roof textures).
     template <typename Shader>
     void polygon_px(const std::vector<Vec2>& pts, Shader&& color_at, Layer layer = Layer::Body, float team_shade = 1.0f) {
         float x0 = pts[0].x;
@@ -264,14 +264,14 @@ public:
         });
     }
 
-    // Sombra elíptica en el suelo, bajo todo lo demás.
+    // Elliptical shadow on the ground, under everything else.
     void ground_shadow(Vec2 c0, Vec2 r, float alpha) { ellipse(c0, r, {0.0f, 0.0f, 0.0f, alpha}, Layer::Shadow); }
 
-    // Resultado: contorno al cuerpo, sombra debajo y recorte a lo que tiene algo.
+    // Result: outline on the body, shadow underneath and cropped to whatever has something.
     [[nodiscard]] SpriteImages finish(const ArtStyle& style) {
         body_.outline(rgb(style.outline, percent(style.outline_alpha_percent)));
         shadow_.put_under(body_);
-        // Recorte común a las dos capas (el ancla se desplaza igual).
+        // Crop common to both layers (the anchor moves the same).
         std::int32_t x0 = shadow_.width();
         std::int32_t y0 = shadow_.height();
         std::int32_t x1 = -1;
@@ -360,34 +360,34 @@ private:
 };
 
 // ---------------------------------------------------------------------------------
-// Figuras. Unidades locales: una persona de pie mide kPersonUnits de los pies (y = 0)
-// a la coronilla; scale = height_px / kPersonUnits.
+// Figures. Local units: a standing person measures kPersonUnits from the feet (y = 0)
+// to the crown; scale = height_px / kPersonUnits.
 
 constexpr float kPersonUnits = 28.0f;
-// Proporciones de la figura (en unidades locales).
+// Proportions of the figure (in local units).
 constexpr float kHipY = -11.0f;
 constexpr float kShoulderY = -19.5f;
 constexpr float kHeadY = -23.5f;
 constexpr float kHeadR = 3.3f;
 constexpr float kLimbR = 1.25f;
 constexpr float kArmR = 1.1f;
-constexpr float kStride = 3.2f;   // paso de las piernas al andar
+constexpr float kStride = 3.2f;   // stride of the legs when walking
 constexpr float kTorsoHalfTop = 3.6f;
 constexpr float kTorsoHalfHip = 3.0f;
 constexpr float kRobeHalfHem = 4.6f;
-// Sombreado de la tela del jugador: luz en el pecho, sombra en la espalda.
+// Shading of the player's cloth: light on the chest, shadow on the back.
 constexpr float kClothLit = 1.0f;
 constexpr float kClothShade = 0.72f;
 constexpr float kShadowRx = 6.0f;
 constexpr float kShadowRy = 2.2f;
 
 struct PersonPose {
-    float front_leg = 0.0f;  // avance del pie de delante (x)
+    float front_leg = 0.0f;  // advance of the front foot (x)
     float back_leg = 0.0f;
     Vec2 front_hand{3.5f, -12.5f};
     Vec2 back_hand{-3.0f, -12.0f};
-    float weapon_angle = 0.0f;  // radianes, sobre la vertical, hacia delante
-    float lift = 0.0f;          // rebote al andar
+    float weapon_angle = 0.0f;  // radians, from the vertical, forwards
+    float lift = 0.0f;          // bounce when walking
 };
 
 PersonPose person_pose(Pose pose, Weapon weapon) {
@@ -411,7 +411,7 @@ PersonPose person_pose(Pose pose, Weapon weapon) {
             p.front_hand = {4.5f, -13.0f};
             p.back_hand = {-4.0f, -12.0f};
             break;
-        case Pose::Act:  // preparar: arco tenso, arma alzada
+        case Pose::Act:  // wind-up: bow drawn, weapon raised
             if (ranged) {
                 p.front_hand = {7.0f, -17.0f};
                 p.back_hand = {1.0f, -17.5f};
@@ -423,7 +423,7 @@ PersonPose person_pose(Pose pose, Weapon weapon) {
             p.back_leg = -1.5f;
             p.front_leg = 1.5f;
             break;
-        case Pose::Strike:  // golpe o suelta
+        case Pose::Strike:  // blow or release
             if (ranged) {
                 p.front_hand = {7.5f, -17.0f};
                 p.back_hand = {-1.5f, -17.5f};
@@ -447,7 +447,7 @@ Vec2 rotated(Vec2 v, float angle) {
     return {v.x * c - v.y * s, v.x * s + v.y * c};
 }
 
-// Arma en la mano h, con el ángulo dado (0 = vertical hacia arriba).
+// Weapon in hand h, at the given angle (0 = vertical upwards).
 void paint_weapon(Painter& p, const UnitArt& art, Weapon weapon, Vec2 h, float angle, Pose pose) {
     const Color wood = rgb(art.wood);
     const Color metal = rgb(art.metal);
@@ -491,7 +491,7 @@ void paint_weapon(Painter& p, const UnitArt& art, Weapon weapon, Vec2 h, float a
             break;
         }
         case Weapon::Bow: {
-            // Arco vertical delante de la mano adelantada; cuerda hasta la mano de atrás al tensar.
+            // Vertical bow in front of the forward hand; string to the back hand when drawn.
             const float bend = pose == Pose::Act ? 3.0f : 1.8f;
             const Vec2 top = h + Vec2{-bend * 0.4f, -8.0f};
             const Vec2 mid = h + Vec2{bend * 0.5f, 0.0f};
@@ -534,7 +534,7 @@ void paint_head(Painter& p, const UnitArt& art, Vec2 head) {
     }
 }
 
-// Persona mirando a la derecha. offset: dónde están sus pies; sin piernas si va montada.
+// Person facing right. offset: where their feet are; no legs if mounted.
 void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool mounted) {
     const PersonPose pp = person_pose(pose, art.weapon);
     const Vec2 base = offset + Vec2{0.0f, pp.lift};
@@ -544,13 +544,13 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
     const Color skin = rgb(art.skin);
     const bool armored = art.armor != Armor::None;
 
-    // Brazo de atrás (detrás del cuerpo).
+    // Back arm (behind the body).
     const Vec2 back_shoulder = base + Vec2{-1.6f, kShoulderY + 0.8f};
     p.capsule(back_shoulder, base + pp.back_hand, kArmR, armored ? shade(metal, 0.7f) : shade(garment, 0.7f));
     p.circle(base + pp.back_hand, kArmR * 0.9f, shade(skin, 0.85f));
 
     if (mounted) {
-        // La pierna de este lado, por el costado del caballo hasta el estribo.
+        // The leg on this side, along the horse's flank down to the stirrup.
         const Color leg = art.armor == Armor::Plate ? metal : garment;
         p.capsule(base + Vec2{0.8f, kHipY}, base + Vec2{2.2f, kHipY + 7.5f}, kLimbR, leg);
     } else {
@@ -563,7 +563,7 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
                   shade(garment, 0.45f));
     }
 
-    // Tronco: cota bajo la túnica del jugador (que deja ver mangas y faldón).
+    // Torso: mail under the player's tunic (which shows sleeves and skirt).
     const float hem_y = art.robe && !mounted ? -2.0f : kHipY + 2.5f;
     const float hem = art.robe && !mounted ? kRobeHalfHem : kTorsoHalfHip + 0.6f;
     if (armored) {
@@ -571,14 +571,14 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
                    base + Vec2{hem + 0.5f, hem_y + 1.0f}, base + Vec2{-hem - 0.5f, hem_y + 1.0f}},
                   art.armor == Armor::Plate ? metal : shade(metal, 0.8f));
     }
-    // Túnica: luz delante, sombra detrás (en la capa del jugador).
+    // Tunic: light in front, shadow behind (on the player layer).
     p.polygon({base + Vec2{-kTorsoHalfTop, kShoulderY}, base + Vec2{0.4f, kShoulderY}, base + Vec2{0.4f, hem_y},
                base + Vec2{-hem, hem_y}},
               shade(cloth, kClothShade), Layer::Team, kClothShade);
     p.polygon({base + Vec2{0.3f, kShoulderY}, base + Vec2{kTorsoHalfTop, kShoulderY}, base + Vec2{hem, hem_y},
                base + Vec2{0.3f, hem_y}},
               shade(cloth, kClothLit), Layer::Team, kClothLit);
-    // Cinturón.
+    // Belt.
     p.capsule(base + Vec2{-kTorsoHalfHip, kHipY + 0.5f}, base + Vec2{kTorsoHalfHip, kHipY + 0.5f}, 0.5f,
               shade(garment, 0.35f));
     if (art.weapon == Weapon::Satchel) {
@@ -587,7 +587,7 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
 
     paint_head(p, art, base + Vec2{0.6f, kHeadY});
 
-    // Escudo en el brazo de atrás, delante del cuerpo.
+    // Shield on the back arm, in front of the body.
     if (art.shield) {
         const Vec2 c = base + Vec2{-0.5f, -14.0f};
         p.polygon({c + Vec2{-3.6f, -4.2f}, c + Vec2{3.6f, -4.2f}, c + Vec2{3.2f, 1.5f}, c + Vec2{0.0f, 5.5f},
@@ -596,7 +596,7 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
         p.capsule(c + Vec2{0.0f, -3.6f}, c + Vec2{0.0f, 4.5f}, 0.45f, shade(metal, 0.8f));
     }
 
-    // Arma y brazo de delante, lo último.
+    // Weapon and front arm, last.
     const Vec2 hand = base + pp.front_hand;
     paint_weapon(p, art, art.weapon, hand, pp.weapon_angle, pose);
     const Vec2 front_shoulder = base + Vec2{1.8f, kShoulderY + 0.8f};
@@ -604,23 +604,23 @@ void paint_person(Painter& p, const UnitArt& art, Pose pose, Vec2 offset, bool m
     p.circle(hand, kArmR * 0.95f, skin);
 }
 
-// Cuadrúpedo mirando a la derecha: caballo (alto) o mula (baja, con fardos).
+// Quadruped facing right: horse (tall) or mule (short, with packs).
 void paint_beast(Painter& p, const UnitArt& art, Pose pose, bool pack, bool caparison, Vec2 at = {}) {
     const Color hide = rgb(art.beast);
     const Color dark = shade(hide, 0.65f);
-    const float h = pack ? 0.8f : 1.0f;  // la mula, más baja
+    const float h = pack ? 0.8f : 1.0f;  // the mule, shorter
     const float body_y = -11.0f * h;
     const float gait = pose == Pose::StepA ? 1.0f : (pose == Pose::StepB ? -1.0f : 0.0f);
     constexpr float kLegSwing = 2.6f;
-    // Patas de atrás (lejos), cuerpo, patas de delante (cerca).
+    // Back legs (far), body, front legs (near).
     const auto leg = [&](float hip_x, float swing, Color c) {
         p.capsule(at + Vec2{hip_x, body_y + 2.0f}, at + Vec2{hip_x + swing, -0.8f}, 1.0f, c);
     };
     leg(-5.5f, -gait * kLegSwing, dark);
     leg(5.0f, gait * kLegSwing, dark);
-    p.capsule(at + Vec2{-8.5f, body_y - 1.0f}, at + Vec2{-10.5f, body_y + 5.0f}, 0.9f, shade(hide, 0.4f));  // cola
+    p.capsule(at + Vec2{-8.5f, body_y - 1.0f}, at + Vec2{-10.5f, body_y + 5.0f}, 0.9f, shade(hide, 0.4f));  // tail
     p.ellipse(at + Vec2{0.0f, body_y}, {8.5f, 4.2f * h}, hide);
-    // Cuello y cabeza.
+    // Neck and head.
     p.capsule(at + Vec2{5.5f, body_y - 1.0f}, at + Vec2{8.5f, body_y - 7.0f * h}, 2.0f, hide);
     p.capsule(at + Vec2{8.5f, body_y - 7.0f * h}, at + Vec2{11.5f, body_y - 4.5f * h}, 1.5f, hide);
     p.circle(at + Vec2{8.0f, body_y - 8.5f * h}, 0.8f, dark);  // oreja
@@ -632,7 +632,7 @@ void paint_beast(Painter& p, const UnitArt& art, Pose pose, bool pack, bool capa
                   shade(rgb(art.cloth), 0.9f), Layer::Team, 0.9f);
     }
     if (pack) {
-        // Manta del jugador bajo los fardos.
+        // Player's blanket under the packs.
         p.polygon({at + Vec2{-5.5f, body_y - 3.5f}, at + Vec2{5.0f, body_y - 3.5f}, at + Vec2{5.5f, body_y + 2.5f},
                    at + Vec2{-6.0f, body_y + 2.5f}},
                   shade(rgb(art.cloth), 0.9f), Layer::Team, 0.9f);
@@ -649,18 +649,18 @@ void paint_wheel(Painter& p, const UnitArt& art, Vec2 c, float r) {
     p.circle(c, r * 0.3f, shade(rgb(art.metal), 0.6f));
 }
 
-// Carreta con su animal de tiro delante.
+// Cart with its draught animal in front.
 void paint_cart(Painter& p, const UnitArt& art, Pose pose) {
     const Color wood = rgb(art.wood);
     paint_beast(p, art, pose, false, false, {14.0f, 0.0f});
-    p.capsule({-2.0f, -8.0f}, {8.0f, -9.0f}, 0.6f, shade(wood, 0.6f));  // lanza
+    p.capsule({-2.0f, -8.0f}, {8.0f, -9.0f}, 0.6f, shade(wood, 0.6f));  // shaft
     p.polygon({{-16.0f, -16.0f}, {2.0f, -16.0f}, {2.0f, -7.0f}, {-16.0f, -7.0f}}, wood);
     p.polygon({{-16.0f, -16.0f}, {2.0f, -16.0f}, {0.0f, -19.0f}, {-14.0f, -19.0f}}, shade(wood, 1.15f));
     for (int i = 0; i < 4; ++i) {
         const float x = -14.0f + 4.0f * static_cast<float>(i);
         p.capsule({x, -15.5f}, {x, -7.5f}, 0.3f, shade(wood, 0.7f));
     }
-    // Carga bajo una lona del jugador.
+    // Load under a player's canvas.
     p.ellipse({-7.0f, -19.5f}, {7.5f, 3.5f}, shade(rgb(art.cloth), 0.85f), Layer::Team, 0.85f);
     const float turn = pose == Pose::StepA ? 0.4f : (pose == Pose::StepB ? -0.4f : 0.0f);
     paint_wheel(p, art, {-7.0f + turn, -5.0f}, 5.0f);
@@ -669,10 +669,10 @@ void paint_cart(Painter& p, const UnitArt& art, Pose pose) {
 void paint_ram(Painter& p, const UnitArt& art, Pose pose) {
     const Color wood = rgb(art.wood);
     const float push = pose == Pose::Strike ? 4.0f : (pose == Pose::Act ? -2.0f : 0.0f);
-    // Tronco con cabeza de hierro bajo el cobertizo.
+    // Log with an iron head under the shed.
     p.capsule({-12.0f + push, -10.0f}, {12.0f + push, -10.0f}, 2.2f, shade(wood, 0.8f));
     p.circle({13.0f + push, -10.0f}, 2.6f, rgb(art.metal));
-    // Cobertizo: postes y tejado a dos aguas cubierto de pieles (capa del jugador en el borde).
+    // Shed: posts and gable roof covered with hides (player layer on the edge).
     p.capsule({-11.0f, -4.0f}, {-11.0f, -18.0f}, 0.9f, wood);
     p.capsule({10.0f, -4.0f}, {10.0f, -18.0f}, 0.9f, wood);
     p.polygon({{-14.0f, -17.0f}, {13.0f, -17.0f}, {9.0f, -25.0f}, {-10.0f, -25.0f}}, shade(rgb(art.beast), 0.9f));
@@ -685,12 +685,12 @@ void paint_ram(Painter& p, const UnitArt& art, Pose pose) {
 void paint_trebuchet(Painter& p, const UnitArt& art, Pose pose) {
     const Color wood = rgb(art.wood);
     const Color dark = shade(wood, 0.7f);
-    // Bancada, caballetes, eje y brazo (alzado al disparar).
+    // Bed, trestles, axle and arm (raised when shooting).
     p.capsule({-14.0f, -2.5f}, {14.0f, -2.5f}, 1.4f, dark);
     p.capsule({-8.0f, -2.5f}, {0.0f, -24.0f}, 1.1f, wood);
     p.capsule({8.0f, -2.5f}, {0.0f, -24.0f}, 1.1f, wood);
     const Vec2 pivot{0.0f, -24.0f};
-    // En marcha, el brazo cabecea un poco con los tumbos de la bancada.
+    // On the move, the arm bobs a little with the jolts of the bed.
     const float wobble = pose == Pose::StepA ? 0.06f : (pose == Pose::StepB ? -0.06f : 0.0f);
     const float angle = pose == Pose::Strike ? -1.1f : (pose == Pose::Act ? 0.9f : 0.55f + wobble);
     const Vec2 arm = rotated({0.0f, -1.0f}, angle);
@@ -701,7 +701,7 @@ void paint_trebuchet(Painter& p, const UnitArt& art, Pose pose) {
                short_end + Vec2{-3.0f, 6.0f}},
               shade(rgb(art.metal), 0.6f));
     p.circle(pivot, 1.3f, rgb(art.metal));
-    // Banderola del jugador en lo alto del caballete.
+    // Player's pennant at the top of the trestle.
     p.capsule(pivot, pivot + Vec2{0.0f, -6.0f}, 0.4f, dark);
     p.polygon({pivot + Vec2{0.0f, -6.0f}, pivot + Vec2{5.0f, -5.0f}, pivot + Vec2{0.0f, -3.5f}}, rgb(art.cloth),
               Layer::Team);
@@ -724,7 +724,7 @@ std::int32_t Image::opaque_pixels() const noexcept {
 
 SpriteImages paint_unit(const UnitArt& art, const ArtStyle& style, Pose pose) {
     const float scale = static_cast<float>(art.height_px) / kPersonUnits;
-    // Lienzo holgado: se recorta al final.
+    // Roomy canvas: it is cropped at the end.
     constexpr float kCanvasUnits = 64.0f;
     const auto size = static_cast<std::int32_t>(std::ceil(kCanvasUnits * scale));
     Painter p(size, size, {static_cast<float>(size) * 0.5f, static_cast<float>(size) * 0.8f}, scale);
@@ -760,11 +760,11 @@ SpriteImages paint_unit(const UnitArt& art, const ArtStyle& style, Pose pose) {
 }
 
 // ---------------------------------------------------------------------------------
-// Edificios: bloques isométricos sobre la huella, con caras sombreadas y texturas.
+// Buildings: isometric blocks on the footprint, with shaded faces and textures.
 
 namespace {
 
-// Esquinas de un rombo de la huella (en píxeles del lienzo): arriba, derecha, abajo, izquierda.
+// Corners of a footprint diamond (in canvas pixels): top, right, bottom, left.
 struct Diamond {
     Vec2 t;
     Vec2 r;
@@ -782,7 +782,7 @@ Diamond raised(const Diamond& d, float h) {
     return {d.t + up, d.r + up, d.b + up, d.l + up};
 }
 
-// Color de un muro según el material: u a lo largo de la cara, v hacia arriba (píxeles).
+// Colour of a wall by material: u along the face, v upwards (pixels).
 Color surface_color(Surface s, Color base, float u, float v, float grain, std::uint32_t seed) {
     const float n = (smooth_noise(u * 0.5f, v * 0.5f, seed) - 0.5f) * 2.0f * grain;
     float k = 1.0f + n;
@@ -834,7 +834,7 @@ Color surface_color(Surface s, Color base, float u, float v, float grain, std::u
     return shade(base, k);
 }
 
-// Cara vertical entre a y b (borde de abajo), de alto h: color por material.
+// Vertical face between a and b (bottom edge), of height h: colour by material.
 void wall_face(Painter& p, Vec2 a, Vec2 b, float h, Surface s, Color base, float grain, std::uint32_t seed) {
     const Vec2 up{0.0f, -h};
     const float len = length(b - a);
@@ -845,7 +845,7 @@ void wall_face(Painter& p, Vec2 a, Vec2 b, float h, Surface s, Color base, float
     });
 }
 
-// Paralelogramo sobre una cara: de t0 a t1 a lo largo de a→b, de v0 a v1 de alto.
+// Parallelogram on a face: from t0 to t1 along a→b, from v0 to v1 in height.
 void face_patch(Painter& p, Vec2 a, Vec2 b, float t0, float t1, float v0, float v1, Color c, Layer layer = Layer::Body) {
     const Vec2 e = b - a;
     const Vec2 p0 = a + e * t0;
@@ -873,7 +873,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
     const float n = static_cast<float>(std::max(art.size_tiles, 1));
     const float tw = static_cast<float>(view.tile_width_px) * n;
     const float th = static_cast<float>(view.tile_height_px) * n;
-    const float extra = static_cast<float>(art.wall_px + art.roof_px) + th;  // estandartes y chimeneas
+    const float extra = static_cast<float>(art.wall_px + art.roof_px) + th;  // banners and chimneys
     const auto w = static_cast<std::int32_t>(std::ceil(tw)) + 4;
     const auto h = static_cast<std::int32_t>(std::ceil(th + extra)) + 4;
     const Vec2 center{static_cast<float>(w) * 0.5f, static_cast<float>(h) - 2.0f - th * 0.5f};
@@ -891,7 +891,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
     const float wall_h = static_cast<float>(art.wall_px);
     const float roof_h = static_cast<float>(art.roof_px);
 
-    // Sombra: el rombo del bloque corrido hacia abajo a la derecha (luz de arriba a la izquierda).
+    // Shadow: the block's diamond shifted down and to the right (light from the top left).
     if (art.shape != BuildingShape::Field && art.shape != BuildingShape::Road) {
         const Diamond g = inset(foot, std::min(1.0f, percent(art.inset_percent) + 0.06f));
         const Vec2 off{tw * 0.04f, th * 0.04f};
@@ -906,10 +906,10 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
             const bool road = art.shape == BuildingShape::Road;
             const Diamond d = inset(foot, percent(art.inset_percent));
             p.polygon_px({d.t, d.r, d.b, d.l}, [&](float x, float y) {
-                // Surcos paralelos a un eje (campo) o rodadas (camino).
+                // Furrows parallel to an axis (field) or ruts (road).
                 const Vec2 rel = Vec2{x, y} - d.l;
-                const float along = rel.x / tw * 2.0f + rel.y / th * 2.0f;  // de l a b
-                const float across = rel.x / tw * 2.0f - rel.y / th * 2.0f;  // de l a t
+                const float along = rel.x / tw * 2.0f + rel.y / th * 2.0f;  // from l to b
+                const float across = rel.x / tw * 2.0f - rel.y / th * 2.0f;  // from l to t
                 const float k = road ? 0.9f + 0.2f * smooth_noise(x * 0.3f, y * 0.3f, seed) : 1.0f;
                 if (road) {
                     const float f = across * n - std::floor(across * n);
@@ -921,14 +921,14 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                 return shade(c, 0.9f + 0.2f * smooth_noise(x * 0.4f, y * 0.4f, seed));
             });
             if (!road) {
-                // Lindes de seto: los dos bordes de delante.
+                // Hedgerow borders: the two front edges.
                 face_patch(p, d.l, d.b, 0.0f, 1.0f, 0.0f, 2.0f, shade(trim, lit_l));
                 face_patch(p, d.b, d.r, 0.0f, 1.0f, 0.0f, 2.0f, shade(trim, lit_r));
             }
             break;
         }
         case BuildingShape::Tents: {
-            // Tres tiendas de lona en la huella y un estandarte.
+            // Three canvas tents on the footprint and a banner.
             const std::array<Vec2, 3> spots{Vec2{-0.22f, -0.1f}, Vec2{0.22f, -0.05f}, Vec2{0.0f, 0.18f}};
             for (const Vec2& s : spots) {
                 const Vec2 c = center + Vec2{s.x * tw, s.y * th};
@@ -949,7 +949,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
             break;
         }
         case BuildingShape::Stalls: {
-            // Puestos: mostrador de madera, mercancía y toldo a dos aguas con rayas del jugador.
+            // Stalls: wooden counter, goods and gable awning with the player's stripes.
             const std::array<Vec2, 4> spots{Vec2{0.0f, -0.2f}, Vec2{-0.22f, 0.0f}, Vec2{0.22f, 0.0f}, Vec2{0.0f, 0.2f}};
             for (std::size_t si = 0; si < spots.size(); ++si) {
                 const Vec2 sc = center + Vec2{spots[si].x * tw, spots[si].y * th};
@@ -962,7 +962,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                 wall_face(p, d.b, d.r, counter, Surface::Wood, shade(wall, lit_r), grain, seed + 1);
                 const Diamond ct = raised(d, counter);
                 p.polygon_px({ct.t, ct.r, ct.b, ct.l}, [&](float, float) { return shade(wall, 1.05f); });
-                // Mercancía: sacos y cestos.
+                // Goods: sacks and baskets.
                 for (int k = 0; k < 3; ++k) {
                     const Vec2 g = ct.l + (ct.r - ct.l) * (0.3f + 0.2f * static_cast<float>(k));
                     p.circle(g - center + Vec2{0.0f, -1.5f}, 1.8f,
@@ -1025,7 +1025,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                     face_patch(p, d.l, d.b, t - half, t + half, v0, v1, dark);
                 }
             }
-            // Tejado.
+            // Roof.
             switch (art.roof) {
                 case Roof::None:
                     break;
@@ -1034,7 +1034,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                 case Roof::Stakes: {
                     roof_polygon(p, {top.t, top.r, top.b, top.l}, art.roof_surface, roof, grain, seed + 2);
                     if (art.roof == Roof::Battlements) {
-                        // Almenas en los dos bordes de delante.
+                        // Battlements on the two front edges.
                         constexpr int kMerlons = 4;
                         for (const auto& [a, b, k] : {std::tuple{top.l, top.b, lit_l}, std::tuple{top.b, top.r, lit_r}}) {
                             for (int i = 0; i < kMerlons; ++i) {
@@ -1044,7 +1044,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                             }
                         }
                     } else if (art.roof == Roof::Stakes) {
-                        // Puntas de las estacas por encima del borde.
+                        // Tips of the stakes above the edge.
                         constexpr int kStakes = 7;
                         for (const auto& [a, b, k] : {std::tuple{top.l, top.b, lit_l}, std::tuple{top.b, top.r, lit_r}}) {
                             for (int i = 0; i < kStakes; ++i) {
@@ -1059,7 +1059,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                     break;
                 }
                 case Roof::Gable: {
-                    // Cumbrera de l-t a b-r: faldón de detrás, faldón de delante y hastial.
+                    // Ridge from l-t to b-r: back slope, front slope and gable end.
                     const Vec2 up{0.0f, -roof_h};
                     const Vec2 m1 = (top.t + top.l) * 0.5f + up;
                     const Vec2 m2 = (top.r + top.b) * 0.5f + up;
@@ -1082,7 +1082,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                 }
             }
             if (art.chimney) {
-                // Sobre el faldón, entre la cumbrera y el alero de la derecha.
+                // On the slope, between the ridge and the right eave.
                 const Vec2 mid = (top.t + top.b) * 0.5f;
                 const Vec2 c = mid + (top.r - mid) * 0.45f + Vec2{0.0f, -roof_h * 0.5f};
                 const Diamond cd{c + Vec2{0.0f, -2.0f}, c + Vec2{4.0f, 0.0f}, c + Vec2{0.0f, 2.0f}, c + Vec2{-4.0f, 0.0f}};
@@ -1090,7 +1090,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
                 wall_face(p, cd.b, cd.r, roof_h * 0.6f + 4.0f, Surface::Stone, shade(trim, lit_r), grain, seed);
             }
             if (art.shape == BuildingShape::Mill) {
-                // Aspas del molino sobre la cara derecha.
+                // Mill sails on the right face.
                 const Vec2 hub = (d.b + d.r) * 0.5f + Vec2{2.0f, -wall_h * 0.9f};
                 const float blade = (wall_h + roof_h) * 0.95f;
                 constexpr int kBlades = 4;
@@ -1119,7 +1119,7 @@ SpriteImages paint_building(const BuildingArt& art, const ArtStyle& style, const
 }
 
 // ---------------------------------------------------------------------------------
-// Recursos.
+// Resources.
 
 Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& view, std::int32_t variant) {
     const float n = static_cast<float>(std::max(art.size_tiles, 1));
@@ -1135,7 +1135,7 @@ Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& vi
     const auto seed = static_cast<std::uint32_t>(variant * 31 + art.main[1]);
     const float shadow = percent(style.shadow_alpha_percent);
     const auto rnd = [&](std::int32_t i) { return hash01(i, variant, seed); };
-    // Uno de cada tres árboles frondosos es un pino: el bosque no parece clonado.
+    // One in every three leafy trees is a pine: the forest does not look cloned.
     constexpr std::int32_t kPineEvery = 3;
     const NodeShape shape =
         art.shape == NodeShape::Tree && variant % kPineEvery == kPineEvery - 1 ? NodeShape::Pine : art.shape;
@@ -1144,7 +1144,7 @@ Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& vi
             p.ground_shadow({tw * 0.06f, 0.0f}, {tw * 0.3f, th * 0.26f}, shadow);
             const float trunk_h = ht * 0.4f;
             p.capsule({0.0f, 0.0f}, {0.0f, -trunk_h}, std::max(1.6f, tw * 0.045f), shade(accent, 0.9f));
-            // Copa: bolas con luz arriba a la izquierda.
+            // Crown: balls with light at the top left.
             const int blobs = 5 + variant % 3;
             for (int i = 0; i < blobs; ++i) {
                 const float a = static_cast<float>(i) / static_cast<float>(blobs) * 2.0f * std::numbers::pi_v<float>;
@@ -1190,7 +1190,7 @@ Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& vi
             for (int i = 0; i < stones; ++i) {
                 const Vec2 c{(rnd(i) - 0.5f) * tw * 0.5f, (rnd(i + 7) - 0.5f) * th * 0.45f};
                 const float r = (rubble ? ht * 0.35f : ht * 0.45f) * (0.6f + 0.5f * rnd(i + 14));
-                // Bloque irregular: cara de arriba clara, caras de los lados.
+                // Irregular block: light top face, side faces.
                 const Vec2 top_c = c + Vec2{0.0f, -r * 0.9f};
                 const std::array<Vec2, 6> ring{Vec2{-r, 0.0f},        Vec2{-r * 0.5f, r * 0.45f}, Vec2{r * 0.6f, r * 0.4f},
                                                Vec2{r, -r * 0.1f},    Vec2{r * 0.4f, -r * 0.5f}, Vec2{-r * 0.6f, -r * 0.45f}};
@@ -1217,7 +1217,7 @@ Image paint_node(const NodeArt& art, const ArtStyle& style, const ViewParams& vi
 }
 
 // ---------------------------------------------------------------------------------
-// Terreno, efectos y anillo.
+// Terrain, effects and ring.
 
 Image paint_terrain(const TerrainArt& art, const ViewParams& view, std::int32_t variant) {
     const std::int32_t w = view.tile_width_px;
@@ -1230,7 +1230,7 @@ Image paint_terrain(const TerrainArt& art, const ViewParams& view, std::int32_t 
     constexpr int kSub = 4;
     for (std::int32_t y = 0; y < h; ++y) {
         for (std::int32_t x = 0; x < w; ++x) {
-            // Cobertura del rombo por submuestreo.
+            // Coverage of the diamond by supersampling.
             int hits = 0;
             for (int sy = 0; sy < kSub; ++sy) {
                 for (int sx = 0; sx < kSub; ++sx) {
@@ -1280,8 +1280,8 @@ Image paint_terrain(const TerrainArt& art, const ViewParams& view, std::int32_t 
                     break;
                 }
             }
-            // Borde duro: las casillas vecinas se solapan medio píxel en vez de dejar ver
-            // el fondo por las juntas (con alfa parcial, cada junta se oscurecería dos veces).
+            // Hard edge: neighbouring tiles overlap by half a pixel instead of letting the
+            // background show through the joins (with partial alpha, each join would darken twice).
             const float v = std::clamp(k * 0.88f, 0.0f, 1.0f);
             c.at(x, y) = {v, v, v, 1.0f};
         }
@@ -1316,7 +1316,7 @@ Image paint_smoke(const EffectArt& art) {
         for (std::int32_t x = 0; x < d; ++x) {
             const float dist = std::hypot(static_cast<float>(x) + 0.5f - r, static_cast<float>(y) + 0.5f - r) / r;
             if (dist < 1.0f) {
-                // Denso en el centro y deshilachado en el borde.
+                // Dense in the centre and frayed at the edge.
                 const float a = (1.0f - dist * dist) * (0.75f + 0.25f * smooth_noise(static_cast<float>(x) * 0.4f,
                                                                                      static_cast<float>(y) * 0.4f, 11));
                 c.at(x, y) = {1.0f, 1.0f, 1.0f, a};
@@ -1347,4 +1347,4 @@ Image paint_ground_ring(std::int32_t width_px) {
     return c.to_image({static_cast<float>(w) * 0.5f, static_cast<float>(h) * 0.5f});
 }
 
-}  // namespace rts::render
+}  // namespace realms::render

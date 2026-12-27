@@ -1,16 +1,16 @@
 #pragma once
 
-// Mercado y comercio (C3). En un mercado propio se compran o venden lotes de un recurso
-// por oro. Los precios son los mismos para todos: comprar encarece y vender abarata, y
-// con el tiempo vuelven a su precio base. Vender deja una comisión al mercader.
+// Market and trade (C3). In an own market, lots of a resource are bought or sold
+// for gold. Prices are the same for everyone: buying makes things dearer and selling cheaper, and
+// over time they return to their base price. Selling leaves a commission to the merchant.
 //
-// Caravanas: el bagaje (acémila, carreta) con la orden TradeRoute va y viene entre el
-// mercado propio más cercano y el mercado propio que se le indica, y en cada llegada da
-// oro en proporción a la distancia entre ambos: el comercio de larga distancia de las
-// ferias de Champaña, que «linked the cloth-producing cities of the Low Countries with
-// the Italian dyeing and exporting centers» (Wikipedia, «Champagne fairs»).
+// Caravans: baggage (pack mule, cart) with the TradeRoute order goes back and forth between the
+// nearest own market and the own market it is given, and on each arrival it gives
+// gold in proportion to the distance between both: the long-distance trade of the
+// Champagne fairs, which "linked the cloth-producing cities of the Low Countries with
+// the Italian dyeing and exporting centers" (Wikipedia, "Champagne fairs").
 //
-// Determinismo: precios enteros; caravanas recorridas en orden de entidad.
+// Determinism: integer prices; caravans iterated in entity order.
 
 #include <array>
 #include <cstdint>
@@ -24,33 +24,33 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class StateHasher;
 
-// Trade: kind = índice del recurso, más kSellBit para vender.
+// Trade: kind = resource index, plus kSellBit to sell.
 inline constexpr std::uint8_t kSellBit = 0x80;
 
-// Caravana entre dos mercados propios.
+// Caravan between two own markets.
 struct Caravan {
     entt::entity from = entt::null;
     entt::entity to = entt::null;
-    bool outbound = true;          // hacia to (si no, de vuelta a from)
+    bool outbound = true;          // towards to (otherwise, back to from)
     std::uint32_t move_order = 0;
-    std::int32_t approaches = 0;   // llegadas sin alcanzar el mercado (a la segunda, desiste)
+    std::int32_t approaches = 0;   // arrivals without reaching the market (on the second, it gives up)
 };
 
-// data/config/engine.toml, sección [market].
+// data/config/engine.toml, section [market].
 struct MarketParams {
     bool enabled = false;
-    std::int32_t lot = 1;                                // unidades por compra o venta
-    std::array<std::int32_t, kResourceCount> base_price{};  // oro por lote (0: no se comercia)
-    std::int32_t price_step = 0;                         // lo que sube o baja cada operación
+    std::int32_t lot = 1;                                // units per purchase or sale
+    std::array<std::int32_t, kResourceCount> base_price{};  // gold per lot (0: no trade)
+    std::int32_t price_step = 0;                         // how much each trade raises or lowers it
     std::int32_t min_price = 1;
     std::int32_t max_price = 1;
     std::int32_t sell_fee_percent = 0;
-    std::int32_t recover_interval_ticks = 1;             // cada tantos ticks, 1 hacia la base
-    std::int32_t caravan_gold_milli_per_tile = 0;        // milésimas de oro por casilla de ruta
+    std::int32_t recover_interval_ticks = 1;             // every so many ticks, 1 towards the base
+    std::int32_t caravan_gold_milli_per_tile = 0;        // thousandths of gold per route tile
     Fixed caravan_reach;
 };
 
@@ -66,10 +66,10 @@ public:
     [[nodiscard]] bool enabled() const noexcept { return params_.enabled; }
     [[nodiscard]] const MarketParams& params() const noexcept { return params_; }
     [[nodiscard]] const std::array<std::int32_t, kResourceCount>& prices() const noexcept { return price_; }
-    // Oro que da vender un lote de r ahora (con la comisión).
+    // Gold that selling a lot of r gives now (after the commission).
     [[nodiscard]] std::int32_t sell_price(std::size_t r) const noexcept;
     [[nodiscard]] bool is_market(const entt::registry& registry, entt::entity b, PlayerId player) const;
-    // Oro ganado por las caravanas de p (estadística; no forma parte del estado).
+    // Gold earned by p's caravans (statistic; not part of the state).
     [[nodiscard]] std::int32_t caravan_gold(PlayerId p) const noexcept {
         return p < caravan_gold_.size() ? caravan_gold_[p] : 0;
     }
@@ -86,8 +86,8 @@ private:
     std::vector<BuildingType> buildings_;
     std::array<std::int32_t, kResourceCount> price_{};
     std::vector<std::int32_t> caravan_gold_;
-    std::vector<std::int32_t> gold_milli_;  // por jugador: milésimas de oro aún sin sumar
-    bool used_ = false;  // alguien ha comerciado: desde entonces, los precios entran en el hash
+    std::vector<std::int32_t> gold_milli_;  // per player: thousandths of gold not added yet
+    bool used_ = false;  // someone has traded: from then on, prices are part of the hash
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

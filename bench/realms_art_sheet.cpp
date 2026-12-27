@@ -1,8 +1,8 @@
-// Hoja de arte (F1): pinta todo el arte de data/art.toml en una sola imagen para verlo
-// de un vistazo, sin abrir el juego. Escribe un PAM (Netpbm, RGBA sin comprimir) que
-// cualquier visor o `convert hoja.pam hoja.png` abre.
+// Art sheet (F1): paints all the art in data/art.toml into a single image to see it
+// at a glance, without opening the game. It writes a PAM (Netpbm, uncompressed RGBA) that
+// any viewer or `convert sheet.pam sheet.png` opens.
 //
-//   rts_art_sheet --data data --out hoja.pam
+//   realms_art_sheet --data data --out sheet.pam
 
 #include <algorithm>
 #include <cstdint>
@@ -17,11 +17,11 @@
 
 namespace {
 
-using rts::render::Image;
+using realms::render::Image;
 
 constexpr std::int32_t kGap = 6;
 constexpr std::int32_t kSheetWidth = 1400;
-// Fondo verde hierba (como la pradera) y color de jugador de muestra (el azul del 0).
+// Grass-green background (like the grassland) and a sample player colour (player 0's blue).
 constexpr std::array<std::uint8_t, 3> kBackground{86, 128, 66};
 constexpr std::array<std::uint8_t, 3> kTeam{70, 130, 235};
 
@@ -29,7 +29,7 @@ class Sheet {
 public:
     Sheet() : rgba_(static_cast<std::size_t>(kSheetWidth) * 4, 0) {}
 
-    // Pinta img (y su capa del jugador teñida) en la posición actual; avanza.
+    // Paints img (and its tinted player layer) at the current position; moves on.
     void put(const Image& img, const Image* team = nullptr, std::array<std::uint8_t, 3> tint = {255, 255, 255}) {
         if (img.empty()) {
             return;
@@ -107,48 +107,48 @@ int main(int argc, char** argv) {
             out = argv[i + 1];
         }
     }
-    const auto data = rts::game::load_game_data(data_dir);
+    const auto data = realms::game::load_game_data(data_dir);
     if (!data) {
         std::fprintf(stderr, "%s\n", data.error().c_str());
         return 1;
     }
-    const rts::render::ArtSpec& art = data->art;
-    const rts::render::ViewParams& view = data->engine.view;
+    const realms::render::ArtSpec& art = data->art;
+    const realms::render::ViewParams& view = data->engine.view;
     Sheet sheet;
     for (const auto& u : art.units) {
-        for (std::size_t p = 0; p < rts::render::kPoseCount; ++p) {
-            const auto s = rts::render::paint_unit(u, art.style, static_cast<rts::render::Pose>(p));
+        for (std::size_t p = 0; p < realms::render::kPoseCount; ++p) {
+            const auto s = realms::render::paint_unit(u, art.style, static_cast<realms::render::Pose>(p));
             sheet.put(s.body, &s.team);
         }
         sheet.put({});
     }
     sheet.new_row();
     for (const auto& b : art.buildings) {
-        const auto s = rts::render::paint_building(b, art.style, view);
+        const auto s = realms::render::paint_building(b, art.style, view);
         sheet.put(s.body, &s.team);
     }
     sheet.new_row();
     for (const auto& n : art.nodes) {
         for (std::int32_t v = 0; v < n.variants; ++v) {
-            sheet.put(rts::render::paint_node(n, art.style, view, v));
+            sheet.put(realms::render::paint_node(n, art.style, view, v));
         }
     }
     sheet.new_row();
     for (std::size_t t = 0; t < art.terrain.size(); ++t) {
         for (std::int32_t v = 0; v < art.terrain_variants; ++v) {
-            sheet.put(rts::render::paint_terrain(art.terrain[t], view, v), nullptr, data->terrain.types[t].color);
+            sheet.put(realms::render::paint_terrain(art.terrain[t], view, v), nullptr, data->terrain.types[t].color);
         }
     }
     sheet.new_row();
     for (std::int32_t f = 0; f < art.flame_frames; ++f) {
-        sheet.put(rts::render::paint_flame(art.effects, f, art.flame_frames));
+        sheet.put(realms::render::paint_flame(art.effects, f, art.flame_frames));
     }
-    sheet.put(rts::render::paint_smoke(art.effects), nullptr, art.effects.smoke);
-    sheet.put(rts::render::paint_ground_ring(view.tile_width_px / 2));
+    sheet.put(realms::render::paint_smoke(art.effects), nullptr, art.effects.smoke);
+    sheet.put(realms::render::paint_ground_ring(view.tile_width_px / 2));
     if (!sheet.write(out)) {
-        std::fprintf(stderr, "no se pudo escribir %s\n", out.c_str());
+        std::fprintf(stderr, "could not write %s\n", out.c_str());
         return 1;
     }
-    std::printf("hoja de arte en %s\n", out.c_str());
+    std::printf("art sheet in %s\n", out.c_str());
     return 0;
 }

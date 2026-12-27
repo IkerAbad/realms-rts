@@ -1,12 +1,12 @@
 #pragma once
 
-// Estado de una casilla en la niebla de guerra, tal como lo ve un jugador. Va aparte
-// para que la presentación lo use sin depender del resto de la simulación.
+// State of a tile in the fog of war, as a player sees it. It is kept apart
+// so the presentation can use it without depending on the rest of the simulation.
 
 #include <cstdint>
 
-namespace rts::sim {
+namespace realms::sim {
 
 enum class Fog : std::uint8_t { Unexplored = 0, Explored = 1, Visible = 2 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

@@ -1,11 +1,11 @@
 #pragma once
 
-// Campo de flujo: coste acumulado desde cada casilla hasta el destino, calculado con un
-// único Dijkstra que parte del destino. Sirve a todo un grupo con una sola búsqueda:
-// cada unidad baja por el gradiente desde su casilla.
+// Flow field: accumulated cost from each tile to the destination, computed with a
+// single Dijkstra starting from the destination. It serves a whole group with one search:
+// each unit goes down the gradient from its tile.
 //
-// El Dijkstra se limita a un pasillo de sectores (los del camino abstracto y los que
-// ocupan las unidades), no al mapa entero: O(casillas del pasillo).
+// The Dijkstra is limited to a corridor of sectors (those of the abstract path and those
+// the units occupy), not the whole map: O(corridor tiles).
 
 #include <cstdint>
 #include <optional>
@@ -14,7 +14,7 @@
 
 #include "sim/path/grid.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class FlowField {
 public:
@@ -22,11 +22,11 @@ public:
 
     [[nodiscard]] TileCoord goal() const noexcept { return goal_; }
 
-    // Coste hasta el destino; kUnreached si la casilla quedó fuera del pasillo.
+    // Cost to the destination; kUnreached if the tile was left outside the corridor.
     [[nodiscard]] std::int32_t cost(const PassGrid& grid, TileCoord c) const noexcept;
 
-    // Vecina por la que sigue el camino más barato (paso + coste desde ella). nullopt
-    // en el destino o fuera del campo.
+    // Neighbour through which the cheapest path continues (step + cost from it). nullopt
+    // at the destination or outside the field.
     [[nodiscard]] std::optional<TileCoord> next_step(const PassGrid& grid, TileCoord from) const noexcept;
 
     [[nodiscard]] std::size_t tiles_reached() const noexcept { return reached_; }
@@ -37,4 +37,4 @@ private:
     std::size_t reached_ = 0;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

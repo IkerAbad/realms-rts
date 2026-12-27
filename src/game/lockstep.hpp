@@ -1,38 +1,38 @@
 #pragma once
 
-// Partida en red por lockstep (E1). Ninguna máquina manda el estado: todas simulan lo
-// mismo con las mismas órdenes, y la simulación es determinista.
+// Networked match by lockstep (E1). No machine sends the state: they all simulate the
+// same with the same orders, and the simulation is deterministic.
 //
-// - El tiempo se parte en turnos de turn_ticks ticks. Las órdenes que da un jugador
-//   mientras su mundo está en el turno t se ejecutan al empezar el turno
-//   t + input_delay_turns, el mismo tick en todas las máquinas.
-// - Al empezar el turno t, cada jugador envía su mensaje del turno t + retraso (sus
-//   órdenes, quizá ninguna). Un turno solo empieza cuando han llegado los de todos; los
-//   primeros input_delay_turns turnos no llevan órdenes de nadie.
-// - Estrella: los invitados hablan solo con el anfitrión, que reenvía a todos lo que
-//   recibe. TCP conserva el orden de cada conexión.
-// - Cada hash_every_turns turnos el mensaje lleva el hash de estado del tick en que se
-//   envía; al compararlo con el propio se detecta la desincronización y su tick.
-// - Al acabar, cada uno envía su tick y hash finales; se comparan igual.
+// - Time is split into turns of turn_ticks ticks. The orders a player gives
+//   while their world is in turn t run at the start of turn
+//   t + input_delay_turns, the same tick on every machine.
+// - At the start of turn t, each player sends their message for turn t + delay (their
+//   orders, perhaps none). A turn only starts when everyone's have arrived; the
+//   first input_delay_turns turns carry nobody's orders.
+// - Star: the guests only talk to the host, which forwards to everyone what it
+//   receives. TCP keeps the order of each connection.
+// - Every hash_every_turns turns the message carries the state hash of the tick in which it is
+//   sent; comparing it with one's own detects the desynchronisation and its tick.
+// - At the end, each one sends their final tick and hash; they are compared the same way.
 //
-// Mensajes (tramas de net::Connection, primer byte = tipo):
-//   Hola       invitado -> anfitrión  u32 versión del protocolo, u64 hash de los datos
-//   Bienvenida anfitrión -> invitado  u8 puesto en la sala, u32 turn_ticks,
-//                                     u32 input_delay_turns, u32 hash_every_turns, u32 tick final
-//   Rechazo    anfitrión -> invitado  str motivo
-//   Sala       anfitrión -> todos     u8 jugadores conectados (anfitrión incluido)
-//   Empezar    anfitrión -> cada uno  u8 su jugador, u8 jugadores, u8 perfil de relevo,
-//                                     str ajustes de la partida (TOML de config/partida.toml)
-//   Turno      todos                  u32 turno, u8 jugador, u32 tick del hash (o ~0), u64 hash,
-//                                     u32 n + n órdenes (game/wire)
-//   Fin        todos                  u8 jugador, u32 tick, u64 hash
-//   Charla     todos                  u8 jugador, str texto
-//   Abandono   anfitrión -> todos     u8 jugador, u32 primer turno sin él
+// Messages (net::Connection frames, first byte = type):
+//   Hello      guest -> host          u32 protocol version, u64 hash of the data
+//   Welcome    host -> guest          u8 seat in the lobby, u32 turn_ticks,
+//                                     u32 input_delay_turns, u32 hash_every_turns, u32 end tick
+//   Reject     host -> guest          str reason
+//   Lobby      host -> everyone       u8 players connected (host included)
+//   Start      host -> each one       u8 their player, u8 players, u8 takeover profile,
+//                                     str match settings (TOML of config/match.toml)
+//   Turn       everyone               u32 turn, u8 player, u32 tick of the hash (or ~0), u64 hash,
+//                                     u32 n + n orders (game/wire)
+//   End        everyone               u8 player, u32 tick, u64 hash
+//   Chat       everyone               u8 player, str text
+//   Leave      host -> everyone       u8 player, u32 first turn without them
 //
-// Abandono (E2): si un invitado se desconecta en partida, el anfitrión fija el primer
-// turno del que no recibió nada suyo (nadie puede haberlo ejecutado aún, porque le
-// faltaba). Desde ese turno sus órdenes son vacías y, al empezarlo, todos emiten la
-// misma orden AiTakeover: la IA toma su bando. Si cae el anfitrión, la partida acaba.
+// Leaving (E2): if a guest disconnects during a match, the host sets the first
+// turn from which it received nothing of theirs (nobody can have run it yet, because it
+// was missing). From that turn their orders are empty and, on starting it, everyone issues the
+// same AiTakeover order: the AI takes over their side. If the host drops, the match ends.
 
 #include <chrono>
 #include <cstdint>
@@ -50,23 +50,23 @@
 #include "sim/units.hpp"
 #include "sim/world.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
 inline constexpr std::uint32_t kLockstepProtocolVersion = 2;
 
-// data/config/engine.toml, sección [net].
+// data/config/engine.toml, section [net].
 struct LockstepConfig {
     std::int32_t turn_ticks = 0;
     std::int32_t input_delay_turns = 0;
     std::int32_t hash_every_turns = 0;
-    std::int32_t stall_timeout_ms = 0;    // sin noticias de otro jugador durante esto: error
-    std::int32_t lobby_timeout_ms = 0;    // espera a que se unan todos
-    std::int32_t connect_timeout_ms = 0;  // espera a que el anfitrión acepte
+    std::int32_t stall_timeout_ms = 0;    // no news from another player for this long: error
+    std::int32_t lobby_timeout_ms = 0;    // wait for everyone to join
+    std::int32_t connect_timeout_ms = 0;  // wait for the host to accept
     std::int32_t connect_retry_ms = 0;
     std::int32_t max_frame_bytes = 0;
     std::int32_t max_players = 0;
-    std::int32_t chat_max_chars = 0;  // un mensaje más largo se corta
-    std::int32_t chat_history = 0;    // líneas que se guardan
+    std::int32_t chat_max_chars = 0;  // a longer message is cut
+    std::int32_t chat_history = 0;    // lines that are kept
 };
 
 struct ChatLine {
@@ -74,10 +74,10 @@ struct ChatLine {
     std::string text;
 };
 
-// Órdenes de prueba para las partidas en red sin ventana (CI): cada every_ticks, hasta
-// units unidades propias al azar se mueven a una casilla a como mucho radius_tiles. Solo
-// su jugador las conoce; los demás las reciben por la red, así que si los hashes
-// coinciden es que el intercambio funciona. data/config/engine.toml, [net.probe].
+// Test orders for networked matches without a window (CI): every every_ticks, up to
+// units random own units move to a tile at most radius_tiles away. Only
+// their player knows them; the others receive them over the network, so if the hashes
+// match, the exchange works. data/config/engine.toml, [net.probe].
 struct ProbeConfig {
     std::int32_t every_ticks = 0;
     std::int32_t units = 0;
@@ -89,15 +89,15 @@ struct ProbeConfig {
                                                      sim::Xoshiro256pp& rng);
 
 enum class LockstepState : std::uint8_t {
-    Lobby,     // esperando a los demás
-    Running,   // en partida
-    Finished,  // todos han terminado y sus hashes finales coinciden
-    Failed,    // conexión perdida, rechazo, plazo agotado o desincronización
+    Lobby,     // waiting for the others
+    Running,   // in a match
+    Finished,  // everyone has finished and their final hashes match
+    Failed,    // connection lost, rejection, timeout or desynchronisation
 };
 
 struct Desync {
     sim::Tick tick = 0;
-    sim::PlayerId player = 0;  // el jugador cuyo hash no coincide con el propio
+    sim::PlayerId player = 0;  // the player whose hash does not match ours
     std::uint64_t local = 0;
     std::uint64_t remote = 0;
 };
@@ -106,35 +106,35 @@ class LockstepSession {
 public:
     using Issue = std::function<void(sim::Command)>;
 
-    // El anfitrión es el jugador 0; los invitados reciben 1, 2... por orden de llegada.
-    // Con auto_start_players > 0, la partida empieza sola al reunirse esos jugadores
-    // (sin ajustes); con 0, es una sala y empieza cuando el anfitrión llama a start().
-    // end_tick 0: sin final fijado.
+    // The host is player 0; the guests get 1, 2... in order of arrival.
+    // With auto_start_players > 0, the match starts by itself when those players gather
+    // (without settings); with 0, it is a lobby and starts when the host calls start().
+    // end_tick 0: no end set.
     static std::expected<LockstepSession, std::string> host(std::uint16_t port, std::uint8_t auto_start_players,
                                                             const LockstepConfig& config, std::uint64_t data_hash,
                                                             sim::Tick end_tick);
-    // No espera: conecta (y reintenta, si el anfitrión aún no escucha) dentro de poll().
+    // It does not wait: it connects (and retries, if the host is not listening yet) within poll().
     static std::expected<LockstepSession, std::string> join(std::string_view address, std::uint16_t port,
                                                             const LockstepConfig& config, std::uint64_t data_hash);
 
-    // Red: acepta, envía, recibe y procesa. Espera como mucho wait_ms a que llegue algo.
+    // Network: accepts, sends, receives and processes. Waits at most wait_ms for something to arrive.
     void poll(std::int32_t wait_ms);
 
-    // Anfitrión en la sala: empieza con los que haya. settings viaja a todos tal cual;
-    // takeover_profile es el perfil de IA que releva a quien abandone.
+    // Host in the lobby: starts with whoever is there. settings travels to everyone as it is;
+    // takeover_profile is the AI profile that takes over from whoever leaves.
     void start(std::string settings, std::uint8_t takeover_profile);
 
-    // Una orden del jugador local: sale en su próximo mensaje de turno.
+    // An order of the local player: it goes out in their next turn message.
     void submit(sim::Command command);
     void send_chat(std::string_view text);
 
-    // Antes de cada world.step(). Al empezar un turno envía el mensaje propio y, si ya
-    // están las órdenes de todos para él, las emite por issue (por jugador, en orden) y
-    // devuelve true. Falso: hay que esperar (poll) y volver a intentarlo.
+    // Before each world.step(). On starting a turn it sends its own message and, if
+    // everyone's orders for it are already there, it issues them via issue (by player, in order) and
+    // returns true. False: one has to wait (poll) and try again.
     bool begin_tick(const sim::World& world, const Issue& issue);
 
-    // Fin de la partida: envía el tick y el hash finales. Después, poll() hasta que
-    // state() sea Finished o Failed.
+    // End of the match: sends the final tick and hash. Afterwards, poll() until
+    // state() is Finished or Failed.
     void finish(const sim::World& world);
 
     [[nodiscard]] LockstepState state() const noexcept { return state_; }
@@ -147,16 +147,16 @@ public:
     [[nodiscard]] std::int32_t turn_ticks() const noexcept { return turn_ticks_; }
     [[nodiscard]] std::size_t hashes_compared() const noexcept { return hashes_compared_; }
     [[nodiscard]] bool is_host() const noexcept { return is_host_; }
-    // Invitado: aún sin respuesta del anfitrión (conectando o reintentando).
+    // Guest: still no answer from the host (connecting or retrying).
     [[nodiscard]] bool joining() const noexcept { return !is_host_ && turn_ticks_ == 0; }
-    // En la sala: jugadores conectados, anfitrión incluido.
+    // In the lobby: players connected, host included.
     [[nodiscard]] std::uint8_t connected() const noexcept { return connected_; }
     [[nodiscard]] const std::string& settings() const noexcept { return settings_; }
     [[nodiscard]] std::uint8_t takeover_profile() const noexcept { return takeover_profile_; }
     [[nodiscard]] const std::vector<ChatLine>& chat() const noexcept { return chat_; }
-    // Jugadores que abandonaron (y relevó la IA), por orden.
+    // Players who left (and the AI took over), in order.
     [[nodiscard]] std::vector<sim::PlayerId> dropped_players() const;
-    // Ya no queda nada por enviar (para salir sin cortar los últimos mensajes).
+    // There is nothing left to send (to exit without cutting the last messages).
     [[nodiscard]] bool flushed() const;
 
 private:
@@ -164,7 +164,7 @@ private:
         net::Connection conn;
         sim::PlayerId player = 0;
         bool welcomed = false;
-        std::optional<std::uint32_t> last_turn;  // último turno recibido de él
+        std::optional<std::uint32_t> last_turn;  // last turn received from them
     };
     struct TurnInputs {
         std::vector<std::optional<std::vector<sim::Command>>> by_player;
@@ -213,8 +213,8 @@ private:
     std::optional<Desync> desync_;
 
     std::optional<net::Listener> listener_;
-    std::vector<Peer> peers_;               // anfitrión: un invitado por conexión
-    std::optional<net::Connection> host_;  // invitado: la conexión con el anfitrión
+    std::vector<Peer> peers_;               // host: one guest per connection
+    std::optional<net::Connection> host_;  // guest: the connection to the host
     std::string join_address_;
     std::uint16_t join_port_ = 0;
     std::optional<std::chrono::steady_clock::time_point> retry_at_;
@@ -226,7 +226,7 @@ private:
     std::string settings_;
     std::uint8_t takeover_profile_ = 0;
     std::vector<ChatLine> chat_;
-    std::vector<std::optional<std::uint32_t>> dropped_;  // por jugador: primer turno sin él
+    std::vector<std::optional<std::uint32_t>> dropped_;  // per player: first turn without them
     std::int32_t turn_ticks_ = 0;
     std::int32_t delay_turns_ = 0;
     std::int32_t hash_every_ = 0;
@@ -234,8 +234,8 @@ private:
 
     std::vector<sim::Command> local_commands_;
     std::map<std::uint32_t, TurnInputs> turns_;
-    std::uint32_t next_send_turn_ = 0;  // próximo turno para el que se envía mensaje
-    std::uint32_t next_run_turn_ = 0;   // próximo turno cuyas órdenes se emiten
+    std::uint32_t next_send_turn_ = 0;  // next turn for which a message is sent
+    std::uint32_t next_run_turn_ = 0;   // next turn whose orders are issued
     std::map<sim::Tick, OwnHash> own_hashes_;
     std::vector<RemoteHash> remote_hashes_;
     std::size_t hashes_compared_ = 0;
@@ -247,4 +247,4 @@ private:
     std::optional<std::chrono::steady_clock::time_point> waiting_since_;
 };
 
-}  // namespace rts::game
+}  // namespace realms::game

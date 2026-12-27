@@ -5,7 +5,7 @@
 
 #include <SDL3/SDL.h>
 
-namespace rts::platform {
+namespace realms::platform {
 
 std::expected<std::unique_ptr<Window>, std::string> Window::create(const WindowDesc& desc) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -20,7 +20,7 @@ std::expected<std::unique_ptr<Window>, std::string> Window::create(const WindowD
         return std::unexpected(std::move(error));
     }
     auto w = std::unique_ptr<Window>(new Window(window));
-    // Flechas y WASD hasta que las opciones digan otra cosa.
+    // Arrows and WASD until the options say otherwise.
     w->set_scroll_keys({SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_A,
                         SDL_SCANCODE_D, SDL_SCANCODE_W, SDL_SCANCODE_S});
     return w;
@@ -51,7 +51,7 @@ ScrollKeys Window::scroll_keys() const noexcept {
         const std::int32_t c = scroll_codes_[i];
         return c >= 0 && c < count && keys[c];
     };
-    constexpr std::size_t kAlt = 4;  // las cuatro alternativas van después
+    constexpr std::size_t kAlt = 4;  // the four alternatives go after
     return {held(0) || held(kAlt), held(1) || held(kAlt + 1), held(2) || held(kAlt + 2), held(3) || held(kAlt + 3)};
 }
 
@@ -96,4 +96,4 @@ std::string executable_dir() {
     return base != nullptr ? std::string(base) : std::string();
 }
 
-}  // namespace rts::platform
+}  // namespace realms::platform

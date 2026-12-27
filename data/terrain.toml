@@ -1,28 +1,28 @@
-# Tipos de terreno. El identificador de cada tipo es su posición en esta lista
-# (0, 1, 2...), de modo que reordenar la lista cambia los mapas generados y el
-# hash de regresión. Máximo 256 tipos (1 byte por casilla).
+# Terrain types. The identifier of each type is its position in this list
+# (0, 1, 2...), so reordering the list changes the generated maps and the
+# regression hash. At most 256 types (1 byte per tile).
 #
-# color: RGB provisional (0-255) para los marcadores planos, hasta que haya arte.
-# passable: si las unidades terrestres pueden entrar (lo usará la búsqueda de caminos en M2).
+# color: provisional RGB (0-255) for the flat markers, until there is art.
+# passable: whether land units can enter (pathfinding will use it in M2).
 #
-# Terreno en combate (B2; engine.toml [terrain] lo activa):
-# speed_percent: % de la velocidad de marcha. En el bosque y en las colinas se anda
-#   despacio, y en la arena algo menos. Fuera de llano (menos de 100), cada unidad
-#   pierde además lo que diga su rough_speed_percent (units.toml): la carreta se atasca.
-#   En Azincourt, en el barro: «Men in full plate sank to their shins with every
-#   step. They were exhausted before they reached the English line»
-#   (frontlinestories.com, «The Mud and the Arrows — Agincourt, 1415»).
-# arrow_cover_percent: % del daño de proyectiles que llega a quien está en esa casilla.
-#   Entre los árboles, las ramas y los troncos paran la mitad.
-# buildable (opcional, por omisión true): se puede construir encima. En el vado, no:
-#   un muro o una casa taparían el único paso del río.
-# charge: la caballería puede cargar (llano firme). En el bosque o en las colinas, no:
-#   en Courtrai (1302), «There was a stream to cross, and many horses refused» y
-#   «Men and horses fell into the ditches» (military-history.org, «The Battle of
-#   Courtrai, 1302»).
+# Terrain in combat (B2; engine.toml [terrain] turns it on):
+# speed_percent: % of marching speed. In the forest and on the hills units walk
+#   slowly, and on sand somewhat less so. Off flat ground (less than 100), each unit
+#   also loses what its rough_speed_percent says (units.toml): the cart gets stuck.
+#   At Agincourt, in the mud: "Men in full plate sank to their shins with every
+#   step. They were exhausted before they reached the English line"
+#   (frontlinestories.com, "The Mud and the Arrows — Agincourt, 1415").
+# arrow_cover_percent: % of projectile damage that reaches whoever is on that tile.
+#   Among the trees, branches and trunks stop half.
+# buildable (optional, true by default): one can build on it. On the ford, no:
+#   a wall or a house would block the only crossing of the river.
+# charge: cavalry can charge (firm flat ground). In the forest or on the hills, no:
+#   at Courtrai (1302), "There was a stream to cross, and many horses refused" and
+#   "Men and horses fell into the ditches" (military-history.org, "The Battle of
+#   Courtrai, 1302").
 
 [[terrain]]
-name = "agua_profunda"
+name = "deep_water"
 passable = false
 color = [28, 62, 128]
 speed_percent = 100
@@ -30,7 +30,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "agua"
+name = "water"
 passable = false
 color = [44, 96, 168]
 speed_percent = 100
@@ -38,7 +38,7 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "arena"
+name = "sand"
 passable = true
 color = [206, 186, 128]
 speed_percent = 85
@@ -46,7 +46,7 @@ arrow_cover_percent = 100
 charge = true
 
 [[terrain]]
-name = "pradera"
+name = "grassland"
 passable = true
 color = [96, 150, 72]
 speed_percent = 100
@@ -54,7 +54,7 @@ arrow_cover_percent = 100
 charge = true
 
 [[terrain]]
-name = "bosque"
+name = "forest"
 passable = true
 color = [48, 102, 52]
 speed_percent = 60
@@ -62,7 +62,7 @@ arrow_cover_percent = 50
 charge = false
 
 [[terrain]]
-name = "colinas"
+name = "hills"
 passable = true
 color = [132, 118, 86]
 speed_percent = 75
@@ -70,17 +70,17 @@ arrow_cover_percent = 100
 charge = false
 
 [[terrain]]
-name = "roca"
+name = "rock"
 passable = false
 color = [120, 120, 124]
 speed_percent = 100
 arrow_cover_percent = 100
 charge = false
 
-# Vado (F3): agua somera de un río por donde se puede cruzar, despacio y sin cargar.
-# Va al final: añadirlo no cambia los identificadores de los demás.
+# Ford (F3): shallow water of a river where it can be crossed, slowly and without charging.
+# It goes at the end: adding it does not change the identifiers of the others.
 [[terrain]]
-name = "vado"
+name = "ford"
 passable = true
 color = [92, 142, 176]
 speed_percent = 45

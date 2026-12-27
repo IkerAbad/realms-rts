@@ -12,12 +12,12 @@
 #include "sim/garrison.hpp"
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
-// Tope de daño de un golpe: con él, ni la vida ni la experiencia acumulada de un tick
-// desbordan 32 bits.
+// Cap on the damage of one blow: with it, neither health nor the experience gained in a tick
+// overflows 32 bits.
 constexpr std::int64_t kMaxHitDamage = 1'000'000;
 
 std::int32_t chebyshev(TileCoord a, TileCoord b) noexcept {
@@ -50,10 +50,13 @@ std::int32_t CombatSystem::attack_percent(const entt::registry& registry, entt::
                                           bool aura) const noexcept {
     std::int32_t percent = attack_percent(c, aura);
     if (const Fatigue* f = registry.try_get<Fatigue>(e)) {
-        percent = static_cast<std::int32_t>(std::int64_t{percent} * f->attack_percent / kPercent);  // cansancio
+        percent = static_cast<std::int32_t>(std::int64_t{percent} * f->attack_percent / kPercent);  // tiredness
     }
     if (const Formation* fm = registry.try_get<Formation>(e); fm != nullptr && fm->active) {
-        percent = static_cast<std::int32_t>(std::int64_t{percent} * fm->attack_percent / kPercent);  // formación
+        percent = static_cast<std::int32_t>(std::int64_t{percent} * fm->attack_percent / kPercent);  // formation
+    }
+    if (const Sickness* sk = registry.try_get<Sickness>(e); sk != nullptr && sk->sick()) {
+        percent = static_cast<std::int32_t>(std::int64_t{percent} * params_.sick_attack_percent / kPercent);  // sick
     }
     const Supply* s = registry.try_get<Supply>(e);
     if (s == nullptr || units_[registry.get<Unit>(e).type].supply.rations <= 0 || !s->hungry()) {
@@ -69,9 +72,9 @@ bool CombatSystem::out_of_ammo(const entt::registry& registry, entt::entity e) c
 
 std::int32_t hit_damage(const CombatStats& a, std::int32_t percent, std::int32_t armor_melee,
                         std::int32_t armor_pierce, ArmorClassId armor_class) noexcept {
-    // En 64 bits y con tope: con los límites de los datos, ataque por porcentaje de
-    // nivel no cabe en 32 bits en el peor caso, y un desbordamiento rompería el
-    // determinismo.
+    // In 64 bits and capped: with the limits of the data, attack times the level
+    // percentage does not fit in 32 bits in the worst case, and an overflow would break
+    // determinism.
     const std::int64_t melee = std::int64_t{a.attack_melee} * percent / kPercent;
     const std::int64_t pierce = std::int64_t{a.attack_pierce} * percent / kPercent;
     const std::int64_t sum = std::max<std::int64_t>(0, melee - armor_melee) +
@@ -83,7 +86,7 @@ std::int32_t CombatSystem::damage(UnitTypeId attacker_type, PlayerId attacker_ow
                                   const entt::registry& registry, entt::entity target) const {
     CombatStats a = units_[attacker_type].combat;
     if (economy_ != nullptr) {
-        // Mejoras del atacante: el ataque, solo si ya lo tenía.
+        // Attacker upgrades: the attack, only if it already had it.
         const UpgradeBonus up = economy_->upgrade_bonus(attacker_owner, a.armor_class);
         a.attack_melee += a.attack_melee > 0 ? up.attack_melee : 0;
         a.attack_pierce += a.attack_pierce > 0 ? up.attack_pierce : 0;
@@ -124,7 +127,7 @@ void CombatSystem::apply(entt::registry& registry, MovementSystem& movement, con
             const bool is_unit = registry.all_of<Unit>(target);
             for (const entt::entity e : units) {
                 if (is_unit && units_[registry.get<Unit>(e).type].combat.buildings_only) {
-                    continue;  // un ariete no ataca a unidades
+                    continue;  // a ram does not attack units
                 }
                 if (Combatant* c = registry.try_get<Combatant>(e)) {
                     c->target = target;
@@ -136,8 +139,8 @@ void CombatSystem::apply(entt::registry& registry, MovementSystem& movement, con
             return;
         }
         case CommandType::AttackMove: {
-            // Un solo movimiento de grupo (campo de flujo si son muchos); cada unidad
-            // se desvía a pelear y, sin blanco, vuelve a su destino por su cuenta.
+            // A single group movement (flow field if there are many); each unit
+            // turns aside to fight and, with no target, goes back to its destination on its own.
             const std::uint32_t order = next_order_id++;
             movement.order_move(registry, units, command.target, order, tick);
             for (const entt::entity e : units) {
@@ -183,7 +186,7 @@ void CombatSystem::apply(entt::registry& registry, MovementSystem& movement, con
         case CommandType::Place:
         case CommandType::Train:
         case CommandType::CancelTrain:
-            // Cualquier otra orden a una unidad cancela su combate.
+            // Any other order to a unit cancels its combat.
             for (const entt::entity e : units) {
                 if (Combatant* c = registry.try_get<Combatant>(e)) {
                     c->target = entt::null;
@@ -198,7 +201,7 @@ void CombatSystem::apply(entt::registry& registry, MovementSystem& movement, con
 
 bool CombatSystem::stops_charge(const entt::registry& registry, entt::entity target) const {
     const Formation* f = registry.try_get<Formation>(target);
-    return f != nullptr && f->active && f->stops_charge;  // el erizo de picas
+    return f != nullptr && f->active && f->stops_charge;  // the pike hedgehog
 }
 
 bool CombatSystem::charge_ground(TerrainId t) const noexcept {
@@ -226,13 +229,13 @@ std::int32_t CombatSystem::slope_levels(const entt::registry& registry, FVec2 a,
 
 Fixed CombatSystem::effective_range(const CombatStats& st, std::int32_t levels) const noexcept {
     if (levels == 0 || st.projectile_speed.raw() == 0) {
-        return st.range;  // cuerpo a cuerpo: la altura no alarga el brazo
+        return st.range;  // melee: height does not lengthen the arm
     }
     return slope_range(st.range, params_.terrain.range_per_level, levels);
 }
 
 Fixed slope_range(Fixed range, Fixed per_level, std::int32_t levels) noexcept {
-    // Un proyectil lento llega más lejos cuesta abajo y menos cuesta arriba.
+    // A slow projectile goes further downhill and less far uphill.
     const Fixed r = range + per_level * levels;
     const Fixed floor = Fixed::from_raw(range.raw() / 2);
     return r < floor ? floor : r;
@@ -300,8 +303,8 @@ std::size_t CombatSystem::cell_of(FVec2 p) const noexcept {
     return static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(x);
 }
 
-// Candidatas en el cuadrado de casillas que cubre el círculo; fn filtra por distancia.
-// Orden fijo: filas, columnas y, dentro de la casilla, el de la ordenación por conteo.
+// Candidates in the square of tiles covering the circle; fn filters by distance.
+// Fixed order: rows, columns and, within the tile, that of the counting sort.
 template <typename Fn>
 void CombatSystem::for_each_near(FVec2 center, Fixed radius, Fn&& fn) const {
     const TileCoord t = tile_of(center);
@@ -327,7 +330,7 @@ void CombatSystem::mark_auras(const entt::registry& registry) {
         if (c == nullptr || c->hero_name < 0) {
             continue;
         }
-        // Las auras no se acumulan: basta con marcar.
+        // Auras do not stack: marking is enough.
         for_each_near(s_.pos[i], radius, [&](std::size_t j) {
             if (s_.owner[j] == s_.owner[i] && length_sq_wide(s_.pos[j] - s_.pos[i]) <= r_sq) {
                 s_.aura[j] = 1;
@@ -339,7 +342,7 @@ void CombatSystem::mark_auras(const entt::registry& registry) {
 bool CombatSystem::is_enemy_target(const entt::registry& registry, entt::entity target, PlayerId me) const {
     if (registry.valid(target)) {
         if (const Garrisoned* g = registry.try_get<Garrisoned>(target); g != nullptr && g->inside) {
-            return false;  // a cubierto en su torre: hay que tomar la torre
+            return false;  // under cover in its tower: the tower has to be taken
         }
     }
     return registry.valid(target) && registry.all_of<Health, Owner>(target) && registry.get<Owner>(target).player != me &&
@@ -363,9 +366,9 @@ entt::entity CombatSystem::acquire(const entt::registry& registry, std::size_t i
         }
         const std::int64_t d = length_sq_wide(s_.pos[j] - s_.pos[i]);
         if (d > sight_sq || (vision_ != nullptr && !vision_->sees_unit(registry, s_.owner[i], s_.entity[j]))) {
-            return;  // fuera de su vista, o escondido (entre árboles, de noche...)
+            return;  // out of its sight, or hidden (among trees, at night...)
         }
-        // Autopreservación: el armado que me tiene por blanco, antes que nada.
+        // Self-preservation: the armed unit targeting me, before anything else.
         const bool at_me = s_.aiming[j] == s_.entity[i] && s_.klass[j] == TargetClass::Armed;
         const std::size_t tier = priority_of(at_me ? TargetClass::AttackingMe : s_.klass[j]);
         if (tier < best_tier || (tier == best_tier && (d < best_d || (d == best_d && j < best)))) {
@@ -384,13 +387,13 @@ entt::entity CombatSystem::acquire_building(const entt::registry& registry, cons
     const std::int64_t sight_sq = mul_wide(sight, sight);
     entt::entity best = entt::null;
     std::int64_t best_d = std::numeric_limits<std::int64_t>::max();
-    // Recorrido fijo por filas: a igual distancia gana el primero encontrado.
+    // Fixed scan by rows: at equal distance the first one found wins.
     for (std::int32_t y = t.y - sight_tiles; y <= t.y + sight_tiles; ++y) {
         for (std::int32_t x = t.x - sight_tiles; x <= t.x + sight_tiles; ++x) {
             const entt::entity o = economy.occupant({x, y});
             if (o == entt::null || o == best || !registry.all_of<Building, Owner, Health>(o) ||
                 registry.get<Owner>(o).player == s_.owner[i] ||
-                buildings_[registry.get<Building>(o).type].road_speed_percent > 0 ||  // un camino no se ataca
+                buildings_[registry.get<Building>(o).type].road_speed_percent > 0 ||  // a road is not attacked
 
                 !can_harm_building(registry, registry.get<Unit>(s_.entity[i]).type, o) ||
                 (vision_ != nullptr && !vision_->sees_footprint(s_.owner[i], registry.get<Footprint>(o)))) {
@@ -429,7 +432,7 @@ void CombatSystem::clear_target(entt::registry& registry, MovementSystem& moveme
     c.target = entt::null;
     c.explicit_target = false;
     if (c.attack_move) {
-        // Sin blanco, el ataque-movimiento sigue hacia su destino.
+        // With no target, the attack-move carries on towards its destination.
         c.chase_order = next_order_id++;
         const std::array<entt::entity, 1> one{e};
         movement.order_move(registry, one, c.move_dest, c.chase_order, tick);
@@ -451,7 +454,7 @@ void CombatSystem::strike(const entt::registry& registry, FireSystem& fire, entt
     if (const Building* b = registry.try_get<Building>(target)) {
         const bool stone = buildings_[b->type].material == Material::Stone;
         if (st.undermine && stone) {
-            // Mina bajo los cimientos: la armadura de los muros no cuenta.
+            // A mine under the foundations: the armour of the walls does not count.
             const std::int64_t dig = std::int64_t{st.attack_melee} * percent / kPercent;
             hits_.push_back(
                 {target, attacker, static_cast<std::int32_t>(std::clamp<std::int64_t>(dig, 1, kMaxHitDamage)), attacker_type});
@@ -475,7 +478,7 @@ bool CombatSystem::can_harm_building(const entt::registry& registry, UnitTypeId 
     if (st.undermine && buildings_[b.type].material == Material::Stone) {
         return true;
     }
-    // Piedra ya quemada: no le queda qué arder; solo el asedio la derriba.
+    // Stone already burnt: there is nothing left to burn; only siege brings it down.
     return st.ignite > 0 && !(buildings_[b.type].material == Material::Stone && b.burned);
 }
 
@@ -504,8 +507,8 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
             --c.cooldown;
         }
         if (registry.any_of<Patient, Reorganizing, Routing, Climbing>(e)) {
-            // Herido camino del puesto o ingresado, reorganizándose tras el alta, en
-            // desbandada o escalando un muro: no pelea (se le puede atacar).
+            // Wounded on the way to the post or admitted, regrouping after discharge,
+            // routing or climbing a wall: it does not fight (it can be attacked).
             c.target = entt::null;
             c.explicit_target = false;
             c.attack_move = false;
@@ -519,17 +522,17 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
             --c.cooldown;
         }
         const bool no_ammo = out_of_ammo(registry, e);
-        // Sin munición un tirador no puede hacer nada: deja el blanco y espera a reponer.
+        // With no ammunition a ranged unit can do nothing: it drops the target and waits to restock.
         if (no_ammo && c.target != entt::null) {
             clear_target(registry, movement, e, c, next_order_id, tick);
         }
 
-        // 1. Blanco que ya no vale (muerto, cambió de dueño) o, si no fue ordenado,
-        //    que se alejó más allá de la vista: se abandona.
+        // 1. A target that is no longer valid (dead, changed owner) or, if it was not ordered,
+        //    that moved away beyond sight: it is abandoned.
         if (c.target != entt::null && !is_enemy_target(registry, c.target, s_.owner[i])) {
             clear_target(registry, movement, e, c, next_order_id, tick);
         }
-        // Un edificio al que ya no puede hacer nada (piedra quemada, sin asedio) se deja.
+        // A building it can no longer do anything to (burnt stone, no siege) is left.
         if (c.target != entt::null && registry.all_of<Building>(c.target) &&
             !can_harm_building(registry, unit.type, c.target)) {
             clear_target(registry, movement, e, c, next_order_id, tick);
@@ -540,15 +543,15 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         const MoveGoal* goal = registry.try_get<MoveGoal>(e);
         if (c.attack_move && c.target == entt::null && goal != nullptr && goal->order_id == c.chase_order &&
             goal->arrived) {
-            c.attack_move = false;  // llegó al destino del ataque-movimiento
+            c.attack_move = false;  // reached the destination of the attack-move
         }
         if (c.attack_move && c.target == entt::null && goal == nullptr) {
-            // Sin camino a su destino (otra isla, fuera del radio de búsqueda): el
-            // ataque-movimiento termina aquí en vez de quedar pendiente para siempre.
+            // No path to its destination (another island, outside the search radius): the
+            // attack-move ends here instead of staying pending forever.
             c.attack_move = false;
         }
 
-        // 2. Adquisición automática, repartida entre ticks por id.
+        // 2. Automatic acquisition, spread across ticks by id.
         if (c.target == entt::null && !no_ammo && st.auto_attack && st.sight_tiles > 0 &&
             (entt::to_integral(e) + tick) % interval == 0) {
             bool idle = goal == nullptr || goal->arrived || c.attack_move;
@@ -556,7 +559,7 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
                 idle = false;
             }
             if (registry.all_of<Extinguisher>(e)) {
-                idle = false;  // apagando un fuego: no sale a buscar pelea
+                idle = false;  // putting out a fire: it does not go looking for a fight
             }
             if (idle) {
                 entt::entity t = st.buildings_only ? entt::entity{entt::null} : acquire(registry, i, sight);
@@ -575,17 +578,17 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
             continue;
         }
 
-        // 3. Al alcance: golpe o disparo cuando la recarga lo permite. Si no, perseguir.
+        // 3. Within reach: a blow or shot when the reload allows it. Otherwise, chase.
         const TerrainCombatParams& tc = params_.terrain;
         std::int32_t levels = slope_levels(registry, pos, c.target);
         const Garrisoned* garrison = registry.try_get<Garrisoned>(e);
         const bool in_tower = garrison != nullptr && garrison->inside;
         if (in_tower && tc.enabled && registry.valid(garrison->tower) && registry.all_of<Building>(garrison->tower)) {
-            // Desde lo alto de la torre (B4): su altura se suma a la del terreno.
+            // From the top of the tower (B4): its height is added to that of the terrain.
             levels += buildings_[registry.get<Building>(garrison->tower).type].garrison_levels;
         }
         if (tc.enabled) {
-            // Carrera para la carga: ticks seguidos en marcha.
+            // Run-up for the charge: consecutive ticks on the move.
             if (goal != nullptr && !goal->arrived) {
                 c.run_ticks = std::min(c.run_ticks + 1, tc.charge_run_ticks);
             } else if (c.cooldown == 0) {
@@ -594,9 +597,9 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         }
         if (in_range(registry, pos, unit.radius, effective_range(st, levels), c.target)) {
             c.chase_failures = 0;
-            // Al alcance se detiene, venga de donde venga su movimiento: persecución,
-            // ataque-movimiento u orden previa. Si era ataque-movimiento, al quedarse sin
-            // blanco vuelve a su destino (clear_target).
+            // Within reach it stops, wherever its movement comes from: a chase,
+            // attack-move or an earlier order. If it was an attack-move, when it runs out of
+            // targets it goes back to its destination (clear_target).
             if (goal != nullptr) {
                 registry.remove<MoveGoal, PathFollow>(e);
             }
@@ -618,13 +621,13 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
                     c.run_ticks = 0;
                 }
                 if (Supply* sp = registry.try_get<Supply>(e); sp != nullptr && units_[unit.type].supply.ammo > 0) {
-                    --sp->ammo;  // no_ammo ya descartó el caso sin munición
+                    --sp->ammo;  // no_ammo has already ruled out the case with no ammunition
                 }
                 if (st.projectile_speed.raw() == 0) {
                     strike(registry, fire, c.target, e, unit.type, s_.owner[i], percent);
                     ++stats_.melee_hits;
                 } else {
-                    // Apunta a donde está el blanco ahora: si se mueve, puede esquivarlo.
+                    // It aims at where the target is now: if it moves, it can dodge it.
                     new_projectiles_.push_back({pos, aim_point(registry, c.target), st.projectile_speed, e, c.target,
                                                 s_.owner[i], unit.type, percent});
                     ++stats_.projectiles_fired;
@@ -633,16 +636,16 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
             continue;
         }
         if (in_tower) {
-            c.target = entt::null;  // en la torre: no sale a perseguir
+            c.target = entt::null;  // in the tower: it does not go out to chase
             c.explicit_target = false;
             continue;
         }
         if (c.stance == Stance::HoldGround && !c.explicit_target) {
-            c.target = entt::null;  // mantener posición: no persigue
+            c.target = entt::null;  // hold position: does not chase
             continue;
         }
         if (unit.speed.raw() <= 0) {
-            clear_target(registry, movement, e, c, next_order_id, tick);  // inmóvil: no puede perseguir
+            clear_target(registry, movement, e, c, next_order_id, tick);  // immobile: cannot chase
             continue;
         }
         const TileCoord target_tile = tile_of(aim_point(registry, c.target));
@@ -653,7 +656,7 @@ void CombatSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         }
         if (!chasing && !target_moved && c.chase_order != 0 && goal != nullptr && goal->order_id == c.chase_order &&
             ++c.chase_failures > params_.chase_attempts) {
-            // Varias llegadas sin alcanzar un blanco que no se mueve: inalcanzable.
+            // Several arrivals without reaching a target that does not move: unreachable.
             c.chase_failures = 0;
             clear_target(registry, movement, e, c, next_order_id, tick);
             continue;
@@ -684,8 +687,8 @@ void CombatSystem::update_projectiles(entt::registry& registry, const EconomySys
             p.pos = p.pos + with_length(d, p.speed);
             continue;
         }
-        // Cae en el punto de destino: el blanco previsto si sigue ahí; si no, la unidad
-        // enemiga más cercana que esté en ese punto; si no, un edificio enemigo; si no, falla.
+        // It lands at the destination point: the intended target if it is still there; otherwise, the nearest
+        // enemy unit at that point; otherwise, an enemy building; otherwise, it misses.
         p.pos = p.dest;
         entt::entity target = entt::null;
         bool intended_here = false;
@@ -722,7 +725,7 @@ void CombatSystem::update_projectiles(entt::registry& registry, const EconomySys
         if (target != entt::null) {
             std::int32_t percent = p.attack_percent;
             if (params_.terrain.enabled && registry.all_of<Unit>(target)) {
-                // Entre árboles las flechas se quedan en las ramas.
+                // Among trees the arrows stay in the branches.
                 const auto& cover = params_.terrain.arrow_cover_percent_by_terrain;
                 const TerrainId t = terrain_at(aim_point(registry, target));
                 if (t < cover.size()) {
@@ -763,8 +766,8 @@ void CombatSystem::apply_hits(entt::registry& registry, MovementSystem& movement
     if (hits_.empty()) {
         return;
     }
-    // Orden total (blanco, atacante, daño): la suma no depende del orden, pero el
-    // reparto de la bonificación por baja se recorre agrupado por blanco.
+    // Total order (target, attacker, damage): the sum does not depend on the order, but the
+    // sharing of the kill bonus is iterated grouped by target.
     std::ranges::sort(hits_, [](const Hit& a, const Hit& b) {
         const auto ta = entt::to_integral(a.target);
         const auto tb = entt::to_integral(b.target);
@@ -785,11 +788,11 @@ void CombatSystem::apply_hits(entt::registry& registry, MovementSystem& movement
     };
     for (Hit& h : hits_) {
         if (const Climbing* cl = registry.try_get<Climbing>(h.target); cl != nullptr && cl->timer >= 0) {
-            // En lo alto de la escala no hay cómo cubrirse.
+            // At the top of the ladder there is no way to take cover.
             h.amount = static_cast<std::int32_t>(std::int64_t{h.amount} * params_.climb_exposed_percent / kPercent);
         }
         if (const Formation* f = registry.try_get<Formation>(h.target); f != nullptr && f->active) {
-            // Formación (B5): el cuadro aguanta a la caballería pero es blanco fácil.
+            // Formation (B5): the square holds off cavalry but is an easy target.
             const CombatStats& by = units_[h.attacker_type].combat;
             std::int64_t amount = h.amount;
             if (by.projectile_speed.raw() != 0) {
@@ -809,17 +812,17 @@ void CombatSystem::apply_hits(entt::registry& registry, MovementSystem& movement
                 struck_.push_back({{Fixed::from_int(fp->origin.x) + half, Fixed::from_int(fp->origin.y) + half},
                                    h.attacker_type, true});
             }
-            health->hp = std::max(health->hp - h.amount, 0);  // sin desbordar con muchos golpes
+            health->hp = std::max(health->hp - h.amount, 0);  // without overflowing with many blows
             credit(h.attacker, h.amount);
             if (registry.all_of<Unit>(h.target)) {
-                registry.emplace_or_replace<Hurt>(h.target, tick);  // las heridas leves sanan en calma
+                registry.emplace_or_replace<Hurt>(h.target, tick);  // light wounds heal when calm
                 morale_hits_.push_back({h.target, h.attacker});
             }
         }
     }
-    // Bajas: cada atacante que golpeó este tick a un blanco que muere recibe la bonificación.
+    // Kills: each attacker that struck a target that dies this tick gets the bonus.
     std::vector<entt::entity> dead;
-    std::vector<std::optional<PlayerId>> killers;  // paralelo a dead (estadísticas)
+    std::vector<std::optional<PlayerId>> killers;  // parallel to dead (statistics)
     for (std::size_t i = 0; i < hits_.size(); ++i) {
         const Hit& h = hits_[i];
         const Health* health = registry.try_get<Health>(h.target);
@@ -846,7 +849,7 @@ void CombatSystem::apply_hits(entt::registry& registry, MovementSystem& movement
     for (std::size_t i = 0; i < dead.size(); ++i) {
         const entt::entity e = dead[i];
         if (registry.all_of<Building>(e)) {
-            economy.remove_building(registry, movement, e, true);  // derribado: escombros
+            economy.remove_building(registry, movement, e, true);  // brought down: rubble
         } else {
             const Position& p = registry.get<Position>(e);
             const Combatant* c = registry.try_get<Combatant>(e);
@@ -898,4 +901,4 @@ void CombatSystem::hash_into(StateHasher& h, const entt::registry& registry) con
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

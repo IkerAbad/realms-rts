@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rts::game {
+namespace realms::game {
 
 ScreenRect ScreenRect::from_corners(render::Vec2 a, render::Vec2 b) noexcept {
     return {{std::min(a.x, b.x), std::min(a.y, b.y)}, {std::max(a.x, b.x), std::max(a.y, b.y)}};
@@ -47,7 +47,7 @@ void Selection::end_drag(render::Vec2 at, bool additive, std::span<const ScreenE
             const float dx = e.pos.x - at.x;
             const float dy = e.pos.y - at.y;
             const float d2 = dx * dx + dy * dy;
-            // <= para que un empate lo gane la última dibujada, que es la que está encima.
+            // <= so that a tie is won by the last one drawn, which is the one on top.
             if (d2 <= best) {
                 best = d2;
                 best_id = e.id;
@@ -92,4 +92,4 @@ void Selection::retain(std::span<const ScreenEntity> alive) {
     });
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

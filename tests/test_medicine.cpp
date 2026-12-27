@@ -1,8 +1,8 @@
-// Pruebas de la sanidad: el herido ingresa en un puesto médico, queda inoperativo y
-// sin bienes y se cura con el tiempo, antes si hay enfermeros; las camas son
-// limitadas; si el puesto cae, mueren los ingresados; al alta (o si se le saca) tarda
-// en reorganizarse; los pacientes comen como aldeanos; fuera de los puestos solo lo
-// leve sana solo, en calma.
+// Medicine tests: the wounded unit is admitted to a medical post, is out of action and
+// without belongings and heals over time, sooner if there are nurses; beds are
+// limited; if the post falls, the admitted die; on discharge (or if taken out) it takes time
+// to regroup; patients eat like villagers; outside the posts only light
+// wounds heal on their own, when calm.
 
 #include <cstdint>
 #include <vector>
@@ -12,13 +12,13 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::Command;
-using rts::sim::CommandType;
-using rts::sim::Health;
-using rts::sim::Patient;
-using rts::sim::World;
-using rts::sim::WorldParams;
-using namespace rts::test;
+using realms::sim::Command;
+using realms::sim::CommandType;
+using realms::sim::Health;
+using realms::sim::Patient;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using namespace realms::test;
 
 namespace {
 
@@ -26,31 +26,31 @@ constexpr std::int32_t kReorganize = 50;
 
 struct MedWorld {
     WorldParams params = test_world_params(0, 16);
-    rts::sim::BuildingTypeId hospital = 0;
-    rts::sim::BuildingTypeId aid = 0;  // puesto de socorro: estabiliza hasta el 70 %
+    realms::sim::BuildingTypeId hospital = 0;
+    realms::sim::BuildingTypeId aid = 0;  // aid post: stabilises up to 70 %
 
     MedWorld() {
-        params.map.bands = {{rts::sim::kElevationRange, 1}};
+        params.map.bands = {{realms::sim::kElevationRange, 1}};
         params.demo.player = 1;
         for (auto& u : params.unit_types) {
             u.treatable = u.combat.buildings_only == false;
         }
-        params.unit_types[kVillager].care_skill = 100;  // enfermero
+        params.unit_types[kVillager].care_skill = 100;  // nurse
         auto& archer = params.unit_types[kArcher].supply;
         archer.rations = 10;
         archer.ration_ticks = 1000;
         archer.ammo = 10;
         archer.ammo_bundle = 5;
-        rts::sim::BuildingType h = params.building_types[kHouse];
+        realms::sim::BuildingType h = params.building_types[kHouse];
         h.population = 0;
         h.beds = 2;
         h.nurses = 1;
         h.care_percent = 100;
         h.heal_to_percent = 100;
-        hospital = static_cast<rts::sim::BuildingTypeId>(params.building_types.size());
+        hospital = static_cast<realms::sim::BuildingTypeId>(params.building_types.size());
         params.building_types.push_back(h);
         h.heal_to_percent = 70;
-        aid = static_cast<rts::sim::BuildingTypeId>(params.building_types.size());
+        aid = static_cast<realms::sim::BuildingTypeId>(params.building_types.size());
         params.building_types.push_back(h);
         auto& m = params.medicine;
         m.bed_heal_milli_per_tick = 50;
@@ -58,7 +58,7 @@ struct MedWorld {
         m.patients_per_nurse = 1;
         m.patient_ration_ticks = 100;
         m.reorganize_ticks = kReorganize;
-        m.care_reach = rts::sim::Fixed::from_ratio(4, 5);
+        m.care_reach = realms::sim::Fixed::from_ratio(4, 5);
         m.light_wound_percent = 70;
         m.natural_heal_interval_ticks = 10;
         m.calm_ticks = 20;
@@ -70,7 +70,7 @@ entt::entity ent(std::uint32_t id) {
     return static_cast<entt::entity>(id);
 }
 
-Command order(CommandType type, rts::sim::PlayerId player, std::vector<std::uint32_t> units, std::uint32_t object) {
+Command order(CommandType type, realms::sim::PlayerId player, std::vector<std::uint32_t> units, std::uint32_t object) {
     Command c;
     c.type = type;
     c.player = player;
@@ -94,7 +94,7 @@ bool admitted(const World& w, std::uint32_t id) {
     return p != nullptr && p->admitted;
 }
 
-// Ticks hasta el alta de un soldado con 5 de vida (de 40), con o sin enfermero.
+// Ticks until the discharge of a soldier with 5 health (of 40), with or without a nurse.
 std::int32_t ticks_to_heal(bool nurse) {
     MedWorld mw;
     World world(mw.params);
@@ -109,7 +109,7 @@ std::int32_t ticks_to_heal(bool nurse) {
     world.issue(order(CommandType::Treat, 0, {soldier}, post));
     for (std::int32_t t = 0; t < 20'000; ++t) {
         world.step();
-        if (world.registry().all_of<rts::sim::Reorganizing>(ent(soldier))) {
+        if (world.registry().all_of<realms::sim::Reorganizing>(ent(soldier))) {
             CHECK(hp(world, soldier) == world.registry().get<Health>(ent(soldier)).max_hp);
             return t;
         }
@@ -119,21 +119,21 @@ std::int32_t ticks_to_heal(bool nurse) {
 
 }  // namespace
 
-TEST_CASE("Sanidad: el herido ingresa sin bienes, no combate y se cura; con enfermero, antes") {
+TEST_CASE("Medicine: the wounded unit is admitted without belongings, does not fight and heals; with a nurse, sooner") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
     const auto post = *world.spawn_building(0, mw.hospital, {104, 99}, true);
     const auto archer = world.spawn_unit(0, kArcher, {100, 100});
-    const auto enemy = world.spawn_unit(1, kVillager, {101, 103});  // a su vista
+    const auto enemy = world.spawn_unit(1, kVillager, {101, 103});  // in its sight
     world.set_hp(archer, 5);
     world.issue(order(CommandType::Treat, 0, {archer}, post));
     run(world, 120);
     REQUIRE(admitted(world, archer));
-    const auto& s = world.registry().get<rts::sim::Supply>(ent(archer));
+    const auto& s = world.registry().get<realms::sim::Supply>(ent(archer));
     CHECK(s.ammo == 0);
     CHECK(s.rations == 0);
-    CHECK(world.registry().get<rts::sim::Combatant>(ent(archer)).target == entt::entity{entt::null});
+    CHECK(world.registry().get<realms::sim::Combatant>(ent(archer)).target == entt::entity{entt::null});
     CHECK(hp(world, enemy) == world.registry().get<Health>(ent(enemy)).max_hp);
 
     const std::int32_t alone = ticks_to_heal(false);
@@ -143,7 +143,7 @@ TEST_CASE("Sanidad: el herido ingresa sin bienes, no combate y se cura; con enfe
     CHECK(attended * 3 < alone);
 }
 
-TEST_CASE("Sanidad: tras el alta se reorganiza sin atacar y después vuelve a combatir") {
+TEST_CASE("Medicine: after discharge it regroups without attacking and then goes back to fighting") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -151,19 +151,19 @@ TEST_CASE("Sanidad: tras el alta se reorganiza sin atacar y después vuelve a co
     const auto soldier = world.spawn_unit(0, kSoldier, {102, 100});
     world.set_hp(soldier, 39);
     world.issue(order(CommandType::Treat, 0, {soldier}, post));
-    for (std::int32_t t = 0; t < 2000 && !world.registry().all_of<rts::sim::Reorganizing>(ent(soldier)); ++t) {
+    for (std::int32_t t = 0; t < 2000 && !world.registry().all_of<realms::sim::Reorganizing>(ent(soldier)); ++t) {
         world.step();
     }
-    REQUIRE(world.registry().all_of<rts::sim::Reorganizing>(ent(soldier)));
+    REQUIRE(world.registry().all_of<realms::sim::Reorganizing>(ent(soldier)));
     const auto enemy = world.spawn_unit(1, kVillager, {100, 101});
     run(world, kReorganize - 5);
-    CHECK(hp(world, enemy) == world.registry().get<Health>(ent(enemy)).max_hp);  // aún no ataca
+    CHECK(hp(world, enemy) == world.registry().get<Health>(ent(enemy)).max_hp);  // does not attack yet
     run(world, 200);
-    CHECK_FALSE(world.registry().all_of<rts::sim::Reorganizing>(ent(soldier)));
+    CHECK_FALSE(world.registry().all_of<realms::sim::Reorganizing>(ent(soldier)));
     CHECK((!world.registry().valid(ent(enemy)) || hp(world, enemy) < world.registry().get<Health>(ent(enemy)).max_hp));
 }
 
-TEST_CASE("Sanidad: camas limitadas; el que no cabe espera y entra al quedar una libre") {
+TEST_CASE("Medicine: limited beds; whoever does not fit waits and enters when one is free") {
     MedWorld mw;
     mw.params.building_types[mw.hospital].beds = 1;
     World world(mw.params);
@@ -176,7 +176,7 @@ TEST_CASE("Sanidad: camas limitadas; el que no cabe espera y entra al quedar una
     world.issue(order(CommandType::Treat, 0, {a, b}, post));
     run(world, 100);
     CHECK(admitted(world, a) != admitted(world, b));
-    // Hasta que los dos han pasado por la cama y han salido.
+    // Until both have been through the bed and come out.
     for (std::int32_t t = 0;
          t < 5000 && (world.registry().all_of<Patient>(ent(a)) || world.registry().all_of<Patient>(ent(b))); ++t) {
         world.step();
@@ -185,7 +185,7 @@ TEST_CASE("Sanidad: camas limitadas; el que no cabe espera y entra al quedar una
     CHECK(hp(world, b) == world.registry().get<Health>(ent(b)).max_hp);
 }
 
-TEST_CASE("Sanidad: si cae el puesto, mueren los ingresados") {
+TEST_CASE("Medicine: if the post falls, the admitted die") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -195,7 +195,7 @@ TEST_CASE("Sanidad: si cae el puesto, mueren los ingresados") {
     world.issue(order(CommandType::Treat, 0, {soldier}, post));
     run(world, 60);
     REQUIRE(admitted(world, soldier));
-    // Lo derriban (aquí, desmontado por aldeanos propios con el puesto casi en ruinas).
+    // It is brought down (here, dismantled by own villagers with the post almost in ruins).
     world.set_hp(post, 1);
     const auto v = world.spawn_unit(0, kVillager, {106, 98});
     world.issue(order(CommandType::Demolish, 0, {v}, post));
@@ -207,7 +207,7 @@ TEST_CASE("Sanidad: si cae el puesto, mueren los ingresados") {
     CHECK_FALSE(world.registry().valid(ent(soldier)));
 }
 
-TEST_CASE("Sanidad: otra orden lo saca del puesto, sin curar, y tiene que reorganizarse") {
+TEST_CASE("Medicine: another order takes it out of the post, without healing, and it has to regroup") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -217,16 +217,16 @@ TEST_CASE("Sanidad: otra orden lo saca del puesto, sin curar, y tiene que reorga
     world.issue(order(CommandType::Treat, 0, {soldier}, post));
     run(world, 60);
     REQUIRE(admitted(world, soldier));
-    Command go = order(CommandType::Move, 0, {soldier}, rts::sim::kNoObject);
+    Command go = order(CommandType::Move, 0, {soldier}, realms::sim::kNoObject);
     go.target = {90, 100};
     world.issue(go);
     run(world, 2);
     CHECK_FALSE(world.registry().all_of<Patient>(ent(soldier)));
-    CHECK(world.registry().all_of<rts::sim::Reorganizing>(ent(soldier)));
+    CHECK(world.registry().all_of<realms::sim::Reorganizing>(ent(soldier)));
     CHECK(hp(world, soldier) < 20);
 }
 
-TEST_CASE("Sanidad: los pacientes comen del almacén; sin comida no mejoran") {
+TEST_CASE("Medicine: patients eat from the store; without food they do not improve") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(0, 0, 0, 0));
@@ -238,28 +238,28 @@ TEST_CASE("Sanidad: los pacientes comen del almacén; sin comida no mejoran") {
     REQUIRE(admitted(world, soldier));
     run(world, 400);
     const std::int32_t starving = hp(world, soldier);
-    CHECK(starving == 5);  // llegó sin bienes y no hay comida: no mejora nada
+    CHECK(starving == 5);  // arrived without belongings and there is no food: it does not improve at all
     world.set_stock(0, stock(10, 0, 0, 0));
     run(world, 400);
     CHECK(hp(world, soldier) > starving);
     CHECK(world.player_state(0).stock[0] < 10);
 }
 
-TEST_CASE("Sanidad: lo leve sana solo en calma; lo grave no; el socorro estabiliza y lo demás sana solo") {
+TEST_CASE("Medicine: light wounds heal on their own when calm; serious ones do not; aid stabilises and the rest heals on its own") {
     MedWorld mw;
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
     const auto light = world.spawn_unit(0, kSoldier, {100, 100});
     const auto grave = world.spawn_unit(0, kSoldier, {100, 104});
-    world.set_hp(light, 30);  // 75 %: leve
+    world.set_hp(light, 30);  // 75 %: light
     world.set_hp(grave, 20);  // 50 %: grave
     run(world, 400);
     CHECK(hp(world, light) == 40);
     CHECK(hp(world, grave) == 20);
-    // Socorro: lo sube hasta el 70 % (28) y, ya leve, sana solo.
+    // Aid: it raises it to 70 % (28) and, now light, it heals on its own.
     const auto aid = *world.spawn_building(0, mw.aid, {104, 103}, true);
     world.issue(order(CommandType::Treat, 0, {grave}, aid));
-    for (std::int32_t t = 0; t < 3000 && !world.registry().all_of<rts::sim::Reorganizing>(ent(grave)); ++t) {
+    for (std::int32_t t = 0; t < 3000 && !world.registry().all_of<realms::sim::Reorganizing>(ent(grave)); ++t) {
         world.step();
     }
     CHECK(hp(world, grave) == 28);
@@ -269,15 +269,15 @@ TEST_CASE("Sanidad: lo leve sana solo en calma; lo grave no; el socorro estabili
 
 namespace {
 
-// Ticks hasta el alta de un soldado con 5 de vida atendido por el personal indicado
-// (tipos de unidad) en un puesto con una sola plaza de personal.
-std::int32_t ticks_with_staff(const std::vector<rts::sim::UnitTypeId>& staff_types) {
+// Ticks until the discharge of a soldier with 5 health tended by the given staff
+// (unit types) at a post with a single staff place.
+std::int32_t ticks_with_staff(const std::vector<realms::sim::UnitTypeId>& staff_types) {
     MedWorld mw;
-    rts::sim::UnitType surgeon = mw.params.unit_types[kVillager];
+    realms::sim::UnitType surgeon = mw.params.unit_types[kVillager];
     surgeon.worker = false;
     surgeon.carry_capacity = 0;
     surgeon.care_skill = 250;
-    const auto surgeon_type = static_cast<rts::sim::UnitTypeId>(mw.params.unit_types.size());
+    const auto surgeon_type = static_cast<realms::sim::UnitTypeId>(mw.params.unit_types.size());
     mw.params.unit_types.push_back(surgeon);
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
@@ -289,12 +289,12 @@ std::int32_t ticks_with_staff(const std::vector<rts::sim::UnitTypeId>& staff_typ
         staff.push_back(world.spawn_unit(0, t == kVillager ? kVillager : surgeon_type, {107, y++}));
     }
     world.issue(order(CommandType::Tend, 0, staff, post));
-    run(world, 300);  // el personal ya está en su sitio
+    run(world, 300);  // the staff are already in place
     world.set_hp(soldier, 5);
     world.issue(order(CommandType::Treat, 0, {soldier}, post));
     for (std::int32_t t = 0; t < 20'000; ++t) {
         world.step();
-        if (world.registry().all_of<rts::sim::Reorganizing>(ent(soldier))) {
+        if (world.registry().all_of<realms::sim::Reorganizing>(ent(soldier))) {
             return t;
         }
     }
@@ -303,13 +303,13 @@ std::int32_t ticks_with_staff(const std::vector<rts::sim::UnitTypeId>& staff_typ
 
 }  // namespace
 
-TEST_CASE("Sanidad: el cirujano cura antes que un aldeano y, con una sola plaza, la ocupa él") {
-    constexpr rts::sim::UnitTypeId kSurgeon = 255;  // marca: el cirujano de la prueba
+TEST_CASE("Medicine: the surgeon heals sooner than a villager and, with a single place, takes it") {
+    constexpr realms::sim::UnitTypeId kSurgeon = 255;  // mark: the test's surgeon
     const std::int32_t nurse = ticks_with_staff({kVillager});
     const std::int32_t surgeon = ticks_with_staff({kSurgeon});
     const std::int32_t both = ticks_with_staff({kVillager, kSurgeon});
     REQUIRE(nurse > 0);
     REQUIRE(surgeon > 0);
-    CHECK(surgeon * 3 < nurse * 2);  // pericia 250 frente a 100
-    CHECK(both == surgeon);          // la única plaza es del más experto
+    CHECK(surgeon * 3 < nurse * 2);  // skill 250 against 100
+    CHECK(both == surgeon);          // the only place belongs to the most skilled
 }

@@ -1,0 +1,35 @@
+# Training (H1): the tutorial. A short chapter that teaches how to play step by step: the
+# objectives are shown one at a time (objectives_in_order in the scenario). Our own texts;
+# the sources are literal quotes, checked against the text of each article. Quotes from
+# English sources are verbatim; those from Spanish sources are our translation, and their
+# work says so.
+name = "First steps"
+intro = """
+Learn to play in a short game: chop wood, build, gather food, train troops and defend your settlement. The objectives appear one at a time, at the top right.
+"""
+
+[[chapter]]
+id = "village"
+title = "A settlement on the frontier"
+date = "Castile, 12th century"
+scenario = "1_village.toml"
+rival = "garrison"
+fog = false
+history = """
+To settle the lands won in the Reconquista, kings, lords and town councils granted "cartas pueblas": privileges for those who came to live and work there, which also secured the frontier. In the game, the settlement, the enemy raiding party and the map are invented; what you learn are the controls.
+"""
+
+[[chapter.source]]
+quote = "Fueros were charters documenting the privileges and usages given to all the people repopulating a town."
+work = "English Wikipedia, \"Reconquista\""
+url = "https://en.wikipedia.org/wiki/Reconquista"
+
+[[chapter.source]]
+quote = "in order to obtain the repopulation of certain areas of economic or strategic interest during the Reconquista."
+work = "Spanish Wikipedia, \"Carta puebla\" (our translation)"
+url = "https://es.wikipedia.org/wiki/Carta_puebla"
+
+[[chapter.source]]
+quote = "With them the aim was to secure the new frontiers"
+work = "Spanish Wikipedia, \"Carta puebla\" (our translation)"
+url = "https://es.wikipedia.org/wiki/Carta_puebla#Finalidad"

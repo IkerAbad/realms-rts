@@ -1,15 +1,15 @@
-# Barrera de la regla 2 (determinismo) y la regla 1 (separación sim/presentación).
-# Ningún compilador ofrece una opción portable para prohibir el float, así que se
-# rechaza por texto. Se ejecuta como prueba de CTest: cmake -DSIM_DIR=... -P este_fichero
+# Barrier for rule 2 (determinism) and rule 1 (separation of sim and presentation).
+# No compiler offers a portable option to forbid float, so it is
+# rejected by text. It runs as a CTest test: cmake -DSIM_DIR=... -P this_file
 #
-# Tokens prohibidos en src/sim/:
-#   float, double, long double      -> no deterministas entre compiladores y CPU
-#   <cmath>, <chrono>, <random>     -> matemática en coma flotante, reloj real, RNG del sistema
-#   unordered_map, unordered_set    -> el orden de iteración cambia entre libstdc++, libc++ y MSVC STL
-#   std::rand, srand, time(         -> RNG y reloj globales
-#   SDL, imgui, <thread>, <fstream>, <iostream>, <filesystem> -> E/S o plataforma
+# Tokens forbidden in src/sim/:
+#   float, double, long double      -> not deterministic across compilers and CPUs
+#   <cmath>, <chrono>, <random>     -> floating-point maths, real clock, system RNG
+#   unordered_map, unordered_set    -> the iteration order changes between libstdc++, libc++ and the MSVC STL
+#   std::rand, srand, time(         -> global RNG and clock
+#   SDL, imgui, <thread>, <fstream>, <iostream>, <filesystem> -> I/O or platform
 if(NOT DEFINED SIM_DIR)
-    message(FATAL_ERROR "Falta -DSIM_DIR=<ruta a src/sim>")
+    message(FATAL_ERROR "-DSIM_DIR=<path to src/sim> is missing")
 endif()
 
 set(forbidden_patterns
@@ -34,8 +34,8 @@ set(forbidden_patterns
 file(GLOB_RECURSE sim_files "${SIM_DIR}/*.hpp" "${SIM_DIR}/*.cpp")
 set(violations 0)
 foreach(file IN LISTS sim_files)
-    # Las listas de CMake se rompen con ';' y con corchetes desparejados; se neutralizan
-    # antes de partir por líneas. Ningún patrón depende de esos caracteres.
+    # CMake lists break on ';' and on unbalanced brackets; they are neutralised
+    # before splitting into lines. No pattern depends on those characters.
     file(READ "${file}" content)
     string(REPLACE ";" "," content "${content}")
     string(REPLACE "[" "(" content "${content}")
@@ -45,13 +45,13 @@ foreach(file IN LISTS sim_files)
     set(line_no 0)
     foreach(line IN LISTS lines)
         math(EXPR line_no "${line_no} + 1")
-        # Se ignoran los comentarios de línea completos para poder documentar la prohibición.
+        # Whole-line comments are ignored so that the ban can be documented.
         if(line MATCHES "^[ \t]*//")
             continue()
         endif()
         foreach(pattern IN LISTS forbidden_patterns)
             if(line MATCHES "${pattern}")
-                message(SEND_ERROR "${file}:${line_no}: token prohibido en la simulación (${pattern}): ${line}")
+                message(SEND_ERROR "${file}:${line_no}: token forbidden in the simulation (${pattern}): ${line}")
                 math(EXPR violations "${violations} + 1")
             endif()
         endforeach()
@@ -60,6 +60,6 @@ endforeach()
 
 list(LENGTH sim_files file_count)
 if(violations GREATER 0)
-    message(FATAL_ERROR "src/sim/: ${violations} violaciones en ${file_count} ficheros")
+    message(FATAL_ERROR "src/sim/: ${violations} violations in ${file_count} files")
 endif()
-message(STATUS "src/sim/ limpio: ${file_count} ficheros revisados")
+message(STATUS "src/sim/ clean: ${file_count} files checked")

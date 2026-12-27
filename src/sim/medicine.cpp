@@ -7,7 +7,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -22,7 +22,7 @@ bool affordable(const Stock& stock, const Stock& cost) noexcept {
     return true;
 }
 
-// Cuántos de la lista (pares entidad, cuenta) tiene e; 0 si no está.
+// How many of the list (entity, count pairs) e has; 0 if it is not there.
 std::int32_t count_of(const std::vector<std::pair<entt::entity, std::int32_t>>& counts, entt::entity e) {
     const auto it = std::ranges::find(counts, e, &std::pair<entt::entity, std::int32_t>::first);
     return it != counts.end() ? it->second : 0;
@@ -69,7 +69,7 @@ void MedicineSystem::apply(entt::registry& registry, MovementSystem& movement, c
         return;
     }
     if (command.type == CommandType::Tend) {
-        // Personal que no es aldeano (los aldeanos los lleva la economía).
+        // Staff who are not villagers (villagers are handled by the economy).
         const auto post = static_cast<entt::entity>(command.object);
         if (command.object == kNoObject || !is_post(registry, post, command.player)) {
             return;
@@ -93,10 +93,10 @@ void MedicineSystem::apply(entt::registry& registry, MovementSystem& movement, c
         return;
     }
     for (const entt::entity e : units) {
-        registry.remove<Carer>(e);  // cualquier otra orden lo saca de su puesto
+        registry.remove<Carer>(e);  // any other order takes them away from their post
     }
     if (command.type != CommandType::Treat) {
-        // Cualquier otra orden saca del puesto (o del camino hacia él).
+        // Any other order takes them out of the post (or off the way to it).
         for (const entt::entity e : units) {
             if (const Patient* p = registry.try_get<Patient>(e)) {
                 if (p->admitted) {
@@ -116,13 +116,13 @@ void MedicineSystem::apply(entt::registry& registry, MovementSystem& movement, c
     for (const entt::entity e : units) {
         const Health& hp = registry.get<Health>(e);
         if (!units_[registry.get<Unit>(e).type].treatable || hp.hp >= hp.max_hp) {
-            continue;  // no es persona o no está herido
+            continue;  // not a person or not wounded
         }
         if (const Patient* p = registry.try_get<Patient>(e); p != nullptr && p->admitted) {
             if (p->post == post) {
-                continue;  // ya está ingresado aquí
+                continue;  // already admitted here
             }
-            discharge(registry, e);  // traslado: sale del otro puesto
+            discharge(registry, e);  // transfer: leaves the other post
         }
         going.push_back(e);
     }
@@ -141,15 +141,15 @@ void MedicineSystem::apply(entt::registry& registry, MovementSystem& movement, c
 
 void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& movement, EconomySystem& economy,
                                      std::uint32_t& next_order_id, Tick tick) {
-    // Camas ocupadas y enfermeros al alcance, por puesto.
+    // Occupied beds and nurses within reach, per post.
     std::vector<std::pair<entt::entity, std::int32_t>> occupied;
     for (const auto [e, p] : registry.view<const Patient>().each()) {
         if (p.admitted) {
             add_count(occupied, p.post);
         }
     }
-    // Personal al alcance de cada puesto: aldeanos enfermeros y cirujanos. Los que no
-    // son aldeanos se acercan por su cuenta; si no lo alcanzan tras dos llegadas, desisten.
+    // Staff within reach of each post: villager nurses and surgeons. Those who are not
+    // villagers move closer on their own; if they do not reach it after two arrivals, they give up.
     scratch_.clear();
     for (const entt::entity e : registry.view<Carer>()) {
         scratch_.push_back(e);
@@ -204,7 +204,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
     for (const auto [e, c] : registry.view<const Carer>().each()) {
         add_staff(e, c.post);
     }
-    // Por puesto, los más expertos primero (a igualdad, por entidad).
+    // Per post, the most skilled first (on a tie, by entity).
     std::ranges::sort(staff, [](const Staff& a, const Staff& b) {
         const auto pa = entt::to_integral(a.post);
         const auto pb = entt::to_integral(b.post);
@@ -213,7 +213,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
         }
         return a.skill != b.skill ? a.skill > b.skill : entt::to_integral(a.who) < entt::to_integral(b.who);
     });
-    // Pericia del que atiende al paciente de rango rank en el puesto post (0 = nadie).
+    // Skill of whoever tends the patient of rank rank at post post (0 = nobody).
     const auto carer_skill = [&](entt::entity post, std::int32_t rank, std::int32_t slots) {
         const auto first = std::ranges::find(staff, post, &Staff::post);
         const std::int32_t index = rank / params_.patients_per_nurse;
@@ -230,18 +230,18 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
     for (const entt::entity e : registry.view<Patient>()) {
         scratch_.push_back(e);
     }
-    // Ingresos y caídas de puestos; los ingresados, agrupados por puesto para curarlos.
-    std::vector<std::pair<entt::entity, entt::entity>> in_care;  // puesto, paciente
+    // Admissions and fallen posts; the admitted, grouped by post to heal them.
+    std::vector<std::pair<entt::entity, entt::entity>> in_care;  // post, patient
     for (const entt::entity e : scratch_) {
         Patient& p = registry.get<Patient>(e);
         const PlayerId player = registry.get<Owner>(e).player;
         if (!is_post(registry, p.post, player)) {
             if (!p.admitted) {
-                registry.remove<Patient>(e);  // el puesto ya no existe o no funciona
+                registry.remove<Patient>(e);  // the post no longer exists or does not work
             } else if (registry.valid(p.post)) {
-                discharge(registry, e);  // inutilizado (quemado) pero en pie: los sacan
+                discharge(registry, e);  // unusable (burnt) but standing: they are taken out
             } else {
-                dead_.push_back(e);  // el puesto cayó con ellos dentro
+                dead_.push_back(e);  // the post fell with them inside
             }
             continue;
         }
@@ -253,7 +253,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
             continue;
         }
         if (hp.hp >= target) {
-            registry.remove<Patient>(e);  // este puesto ya no puede hacer más por él
+            registry.remove<Patient>(e);  // this post can no longer do more for them
             continue;
         }
         const Footprint& f = registry.get<Footprint>(p.post);
@@ -263,7 +263,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
         if (distance_sq_to(f, {pos.x, pos.y}) > mul_wide(reach, reach)) {
             const bool arrived = g != nullptr && g->order_id == p.move_order && g->arrived;
             if (arrived && ++p.approaches >= 2) {
-                registry.remove<Patient>(e);  // llegó dos veces a lo más cerca que puede y no alcanza
+                registry.remove<Patient>(e);  // arrived twice at the closest it can get and does not reach it
                 continue;
             }
             if (g == nullptr || g->order_id != p.move_order || arrived) {
@@ -274,13 +274,13 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
             continue;
         }
         if (count_of(occupied, p.post) >= bt.beds) {
-            continue;  // sin cama libre: espera a la puerta
+            continue;  // no free bed: waits at the door
         }
-        // Ingreso: inoperativo y sin bienes.
+        // Admission: out of action and without belongings.
         add_count(occupied, p.post);
         p.admitted = true;
         p.heal_acc = 0;
-        p.ration_timer = params_.patient_ration_ticks - 1;  // llega sin bienes: come ya
+        p.ration_timer = params_.patient_ration_ticks - 1;  // arrives without belongings: eats right away
         p.fed = false;
         registry.remove<MoveGoal, PathFollow>(e);
         if (Supply* s = registry.try_get<Supply>(e)) {
@@ -299,9 +299,9 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
         in_care.emplace_back(p.post, e);
     }
 
-    // Cuidados: todos reposan; en cada puesto, por orden de entidad, cada miembro del
-    // personal (hasta nurses, los más expertos primero) atiende a patients_per_nurse
-    // pacientes, con su pericia.
+    // Care: everyone rests; at each post, in entity order, each member of the
+    // staff (up to nurses, the most skilled first) tends patients_per_nurse
+    // patients, with their skill.
     std::ranges::sort(in_care, [](const auto& a, const auto& b) {
         const auto pa = entt::to_integral(a.first);
         const auto pb = entt::to_integral(b.first);
@@ -315,7 +315,7 @@ void MedicineSystem::update_patients(entt::registry& registry, MovementSystem& m
         const std::int32_t skill = carer_skill(post, rank, bt.nurses);
         Patient& p = registry.get<Patient>(e);
         ++stats_.patients;
-        // Come como un aldeano, del almacén del jugador; sin comida no mejora.
+        // Eats like a villager, from the player's store; without food it does not improve.
         if (++p.ration_timer >= params_.patient_ration_ticks) {
             p.ration_timer = 0;
             Stock& stock = economy.player_state(registry.get<Owner>(e).player).stock;
@@ -355,14 +355,14 @@ void MedicineSystem::natural_healing(entt::registry& registry, Tick tick) const 
         }
         Health& hp = view.get<Health>(e);
         if (hp.hp >= hp.max_hp || std::int64_t{hp.hp} * kPercent < std::int64_t{hp.max_hp} * params_.light_wound_percent) {
-            continue;  // sano, o herida que no sana sola
+            continue;  // healthy, or a wound that does not heal on its own
         }
         if (const Hurt* h = registry.try_get<Hurt>(e); h != nullptr && tick - h->tick < static_cast<Tick>(params_.calm_ticks)) {
-            continue;  // aún en combate
+            continue;  // still in combat
         }
         if (const Supply* s = registry.try_get<Supply>(e);
             s != nullptr && units_[view.get<const Unit>(e).type].supply.rations > 0 && s->hungry()) {
-            continue;  // sin comer no sana
+            continue;  // without eating it does not heal
         }
         ++hp.hp;
     }
@@ -372,7 +372,7 @@ void MedicineSystem::update(entt::registry& registry, MovementSystem& movement, 
                             std::uint32_t& next_order_id, Tick tick) {
     stats_ = MedicineTickStats{};
     dead_.clear();
-    // Reorganización: cuenta atrás.
+    // Regrouping: countdown.
     scratch_.clear();
     for (const auto [e, r] : registry.view<Reorganizing>().each()) {
         if (--r.ticks_left <= 0) {
@@ -418,4 +418,4 @@ void MedicineSystem::hash_into(StateHasher& h, const entt::registry& registry) c
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

@@ -6,7 +6,7 @@
 
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
@@ -87,7 +87,7 @@ void MarketSystem::apply(entt::registry& registry, MovementSystem& movement, Eco
         }
         return;
     }
-    // Cualquier otra orden al bagaje deja la ruta de caravana.
+    // Any other order to the baggage leaves the caravan route.
     for (const entt::entity e : units) {
         registry.remove<Caravan>(e);
     }
@@ -102,7 +102,7 @@ void MarketSystem::apply(entt::registry& registry, MovementSystem& movement, Eco
         const Position& p = registry.get<Position>(e);
         const entt::entity from = nearest_market(registry, command.player, {p.x, p.y}, object);
         if (from == entt::null) {
-            continue;  // hace falta otro mercado propio del que salir
+            continue;  // another own market to leave from is needed
         }
         used_ = true;
         Caravan& c = registry.emplace_or_replace<Caravan>(e, Caravan{from, object, true, 0, 0});
@@ -115,7 +115,7 @@ void MarketSystem::update(entt::registry& registry, MovementSystem& movement, Ec
     if (!params_.enabled) {
         return;
     }
-    // Los precios vuelven poco a poco a su base.
+    // Prices gradually return to their base.
     if (tick % static_cast<Tick>(params_.recover_interval_ticks) == 0) {
         for (std::size_t r = 0; r < kResourceCount; ++r) {
             price_[r] += price_[r] < params_.base_price[r] ? 1 : (price_[r] > params_.base_price[r] ? -1 : 0);
@@ -130,14 +130,14 @@ void MarketSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         Caravan& c = registry.get<Caravan>(e);
         const PlayerId owner = registry.get<Owner>(e).player;
         if (!is_market(registry, c.from, owner) || !is_market(registry, c.to, owner)) {
-            registry.remove<Caravan>(e);  // un mercado cayó: se acabó la ruta
+            registry.remove<Caravan>(e);  // a market fell: the route is over
             continue;
         }
         const Position& p = registry.get<Position>(e);
         const entt::entity target = c.outbound ? c.to : c.from;
         const Fixed reach = registry.get<Unit>(e).radius + params_.caravan_reach;
         if (distance_sq_to(registry.get<Footprint>(target), FVec2{p.x, p.y}) <= mul_wide(reach, reach)) {
-            // Llegó: cobra según la distancia entre los mercados y da la vuelta.
+            // Arrived: it collects according to the distance between the markets and turns back.
             const TileCoord a = center_of(registry.get<Footprint>(c.from));
             const TileCoord b = center_of(registry.get<Footprint>(c.to));
             const std::int64_t tiles = std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
@@ -158,7 +158,7 @@ void MarketSystem::update(entt::registry& registry, MovementSystem& movement, Ec
         const MoveGoal* goal = registry.try_get<MoveGoal>(e);
         if (goal == nullptr || goal->order_id != c.move_order || goal->arrived) {
             if (++c.approaches >= 2) {
-                registry.remove<Caravan>(e);  // no llega al mercado: desiste
+                registry.remove<Caravan>(e);  // cannot reach the market: gives up
                 continue;
             }
             head_to(registry, movement, e, c, next_order_id, tick);
@@ -186,4 +186,4 @@ void MarketSystem::hash_into(StateHasher& h, const entt::registry& registry) con
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

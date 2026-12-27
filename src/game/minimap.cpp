@@ -2,7 +2,7 @@
 
 #include "sim/fog.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
 namespace {
 
@@ -37,7 +37,7 @@ std::vector<MinimapDot> minimap_dots(const sim::Snapshot& snap, std::optional<si
             dots.push_back({o.origin, o.size, color_of(player_colors, o.owner)});
         }
     }
-    // Edificios enemigos recordados que ahora no se ven.
+    // Remembered enemy buildings that are not seen now.
     if (viewer && *viewer < snap.memory.size()) {
         for (const sim::RememberedBuilding& m : snap.memory[*viewer]) {
             const bool live_seen = std::ranges::any_of(snap.objects, [&](const sim::SnapshotObject& o) {
@@ -56,4 +56,4 @@ std::vector<MinimapDot> minimap_dots(const sim::Snapshot& snap, std::optional<si
     return dots;
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

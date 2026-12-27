@@ -9,11 +9,11 @@
 #include "sim/formation.hpp"
 #include "sim/state_hash.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 namespace {
 
-// Vectores unitarios en 16.16 para las 8 direcciones candidatas. 46341 = round(65536/sqrt(2)).
+// Unit vectors in 16.16 for the 8 candidate directions. 46341 = round(65536/sqrt(2)).
 constexpr std::int32_t kOne = Fixed::kOneRaw;
 constexpr std::int32_t kDiag = 46341;
 constexpr std::array<std::array<std::int32_t, 2>, 8> kUnitDirs{{
@@ -26,7 +26,7 @@ constexpr std::array<std::array<std::int32_t, 2>, 8> kUnitDirs{{
     {0, -kOne},
     {kDiag, -kDiag},
 }};
-// Candidatas: la deseada, parado, 8 direcciones a velocidad máxima y 8 a media.
+// Candidates: the desired one, stopped, 8 directions at full speed and 8 at half.
 constexpr std::size_t kCandidates = 2 + 2 * kUnitDirs.size();
 constexpr std::int32_t kWideShift = 16;  // 32.32 -> 16.16
 
@@ -34,8 +34,8 @@ FVec2 dir_scaled(std::size_t k, Fixed len) noexcept {
     return {Fixed::from_raw(kUnitDirs[k][0]) * len, Fixed::from_raw(kUnitDirs[k][1]) * len};
 }
 
-// Radio de un racimo compacto de n discos de radio r: el empaquetado hexagonal da
-// ~0,53 * 2r * sqrt(n); se deja 0,6 * 2r * sqrt(n) = 2r * isqrt(36 n) / 10.
+// Radius of a compact cluster of n discs of radius r: hexagonal packing gives
+// ~0.53 * 2r * sqrt(n); 0.6 * 2r * sqrt(n) = 2r * isqrt(36 n) / 10 is used.
 Fixed cluster_radius(Fixed r, std::int32_t n) noexcept {
     const auto sqrt_36n = static_cast<std::int64_t>(isqrt(std::uint64_t{36} * static_cast<std::uint64_t>(n)));
     return Fixed::from_raw(static_cast<std::int32_t>(std::int64_t{(r * 2).raw()} * sqrt_36n / 10));
@@ -72,7 +72,7 @@ std::int32_t MovementSystem::terrain_speed_percent(FVec2 pos) const noexcept {
     if (!road_.empty()) {
         const TileCoord r = tile_of(pos);
         if (grid_.contains(r) && road_[grid_.index(r)] > 0) {
-            return road_[grid_.index(r)];  // el camino manda sobre el terreno
+            return road_[grid_.index(r)];  // the road prevails over the terrain
         }
     }
     if (tile_speed_.empty()) {
@@ -89,13 +89,19 @@ Fixed MovementSystem::effective_speed(const entt::registry& registry, entt::enti
                                       FVec2 pos) const noexcept {
     std::int64_t percent = terrain_speed_percent(pos);
     if (percent < kPercent) {
-        percent = percent * unit.rough_speed_percent / kPercent;  // fuera de llano
+        percent = percent * unit.rough_speed_percent / kPercent;  // off flat ground
     }
     if (const Fatigue* f = registry.try_get<Fatigue>(e)) {
-        percent = percent * f->speed_percent / kPercent;  // cansancio y paso
+        percent = percent * f->speed_percent / kPercent;  // tiredness and pace
     }
     if (const Formation* fm = registry.try_get<Formation>(e); fm != nullptr && fm->active) {
-        percent = percent * fm->speed_percent / kPercent;  // formación
+        percent = percent * fm->speed_percent / kPercent;  // formation
+    }
+    if (march_percent_ != kPercent) {
+        percent = percent * march_percent_ / kPercent;  // season: rain, mud, snow
+    }
+    if (const Sickness* sk = registry.try_get<Sickness>(e); sk != nullptr && sk->sick()) {
+        percent = percent * params_.sick_speed_percent / kPercent;  // sick
     }
     if (percent == kPercent) {
         return unit.speed;
@@ -130,7 +136,7 @@ void MovementSystem::set_road(TileCoord c, std::int32_t percent) {
         return;
     }
     road_[grid_.index(c)] = percent;
-    // La búsqueda de caminos también lo ve: el sector cambia de costes, no de paso.
+    // Pathfinding sees it too: the sector changes costs, not passability.
     grid_.set_speed_override(c, percent);
     dirty_sectors_[static_cast<std::size_t>(hpa_.sector_of(c))] = 1;
     costs_dirty_ = true;
@@ -168,7 +174,7 @@ void MovementSystem::commit_grid_changes(entt::registry& registry) {
     }
     stats_.sectors_rebuilt += hpa_.rebuild(grid_, dirty_sectors_, search_);
 
-    // Campos de flujo cuyo pasillo toca un sector cambiado: el mismo Dijkstra, otra vez.
+    // Flow fields whose corridor touches a changed sector: the same Dijkstra, again.
     for (CachedField& cf : fields_) {
         if (!cf.field) {
             continue;
@@ -185,8 +191,8 @@ void MovementSystem::commit_grid_changes(entt::registry& registry) {
         }
     }
 
-    // Caminos en curso que ahora pisan una casilla bloqueada: a replanificar. Un camino
-    // construido no los invalida: el que llevan sigue valiendo.
+    // Paths in progress that now step on a blocked tile: to be replanned. A
+    // built road does not invalidate them: the one they follow is still valid.
     if (grid_dirty_) {
         for (const auto [e, follow] : registry.view<PathFollow>().each()) {
             if (follow.waiting) {
@@ -241,18 +247,18 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
     std::vector<Resolved> resolved;
     for (const entt::entity e : units) {
         if (registry.get<Unit>(e).speed.raw() <= 0) {
-            continue;  // inmóvil (un trabuquete montado): no recibe desplazamientos
+            continue;  // immobile (an assembled trebuchet): it gets no movements
         }
         const Position& p = registry.get<Position>(e);
         const std::uint32_t comp = grid_.component(tile_of(FVec2{p.x, p.y}));
-        // Si el destino no es alcanzable desde aquí (agua, otra isla), la casilla
-        // alcanzable más cercana dentro del radio configurado.
+        // If the destination is not reachable from here (water, another island), the nearest
+        // reachable tile within the configured radius.
         const auto goal = grid_.nearest_in_component(target, comp, params_.retarget_radius_tiles);
         if (goal) {
             resolved.push_back({e, *goal});
         } else {
-            // Sin destino alcanzable: la orden nueva sustituye a la anterior igualmente,
-            // así que se detiene en vez de seguir hacia su destino viejo.
+            // With no reachable destination: the new order replaces the previous one anyway,
+            // so it stops instead of carrying on towards its old destination.
             registry.remove<MoveGoal, PathFollow>(e);
         }
     }
@@ -260,7 +266,7 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
         return;
     }
 
-    // Grupo grande con el mismo destino: un campo de flujo compartido.
+    // A large group with the same destination: a shared flow field.
     std::int32_t slot = -1;
     const TileCoord flow_goal = resolved.front().goal;
     std::vector<entt::entity> group;
@@ -273,13 +279,13 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
         slot = build_flow_field(registry, group, flow_goal, order_id, tick);
     }
 
-    // Huecos de llegada: cada unidad va al destino más su desplazamiento respecto al
-    // centroide del grupo, comprimido para caber en el radio de un racimo compacto.
-    // Conserva la disposición relativa y evita que todas peleen por el mismo punto.
+    // Arrival slots: each unit goes to the destination plus its offset from the
+    // group's centroid, compressed to fit in the radius of a compact cluster.
+    // It keeps the relative layout and stops them all from fighting over the same point.
     struct GroupShape {
         TileCoord goal;
         FVec2 centroid;
-        Fixed scale_num;  // escala = scale_num / scale_den (<= 1)
+        Fixed scale_num;  // scale = scale_num / scale_den (<= 1)
         Fixed scale_den;
         std::int32_t size = 0;
     };
@@ -326,7 +332,7 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
         const FVec2 offset = FVec2{p.x, p.y} - shape.centroid;
         const FVec2 scaled{offset.x * shape.scale_num / shape.scale_den, offset.y * shape.scale_num / shape.scale_den};
         FVec2 arrival = tile_center(r.goal) + scaled;
-        // Un hueco que cae en agua o fuera de la componente vuelve al centro del destino.
+        // A slot that falls in water or outside the component goes back to the centre of the destination.
         if (grid_.component(tile_of(arrival)) != grid_.component(r.goal)) {
             arrival = tile_center(r.goal);
         }
@@ -347,8 +353,8 @@ void MovementSystem::order_move(entt::registry& registry, std::span<const entt::
 
 std::int32_t MovementSystem::build_flow_field(entt::registry& registry, std::span<const entt::entity> units,
                                               TileCoord goal, std::uint32_t order_id, Tick tick) {
-    // Pasillo: sectores de las unidades, del destino y del camino abstracto desde la
-    // primera unidad, más un anillo alrededor para que el grupo pueda abrirse.
+    // Corridor: sectors of the units, of the destination and of the abstract path from the
+    // first unit, plus a ring around it so the group can spread out.
     const std::int32_t sw = hpa_.sectors_w();
     const std::int32_t sh = hpa_.sectors_h();
     std::vector<std::uint8_t> core(static_cast<std::size_t>(sw) * static_cast<std::size_t>(sh), 0);
@@ -382,7 +388,7 @@ std::int32_t MovementSystem::build_flow_field(entt::registry& registry, std::spa
         }
     }
 
-    // Hueco libre o, si no, el menos usado recientemente (empate: índice menor).
+    // A free slot or, if not, the least recently used (tie: lower index).
     std::size_t slot = 0;
     for (std::size_t i = 0; i < fields_.size(); ++i) {
         if (!fields_[i].field) {
@@ -411,13 +417,13 @@ void MovementSystem::run_planner(entt::registry& registry) {
         }
         PathFollow& follow = registry.get<PathFollow>(e);
         if (!follow.waiting) {
-            continue;  // entrada duplicada ya atendida
+            continue;  // duplicate entry already handled
         }
         MoveGoal& goal = registry.get<MoveGoal>(e);
         const Position& p = registry.get<Position>(e);
         auto waypoints = hpa_.find_waypoints(grid_, tile_of(FVec2{p.x, p.y}), goal.tile, search_);
         if (!waypoints) {
-            goal.arrived = true;  // inalcanzable: la orden termina aquí
+            goal.arrived = true;  // unreachable: the order ends here
             registry.remove<PathFollow>(e);
             continue;
         }
@@ -451,13 +457,13 @@ FVec2 MovementSystem::preferred_velocity(entt::registry& registry, entt::entity 
         const bool valid = cf.field && cf.order_id == goal.order_id &&
                            cf.field->cost(grid_, here) != kUnreached;
         if (!valid) {
-            // Fuera del pasillo o campo desalojado de la caché: camino individual.
+            // Outside the corridor or a field evicted from the cache: an individual path.
             goal.flow_field = -1;
             enqueue_path(e, registry.emplace_or_replace<PathFollow>(e));
             return {};
         }
         cf.last_used = tick;
-        // Cerca del destino (dentro del radio del racimo), cada una va directa a su hueco.
+        // Near the destination (within the cluster radius), each one goes straight to its slot.
         const Fixed near = cluster_radius(unit.radius, goal.group_size) + unit.radius * 4;
         const bool close = length_sq_wide(tile_center(goal.tile) - pos) <= mul_wide(near, near);
         if (const auto next = close ? std::nullopt : cf.field->next_step(grid_, here)) {
@@ -494,12 +500,12 @@ FVec2 MovementSystem::preferred_velocity(entt::registry& registry, entt::entity 
                     continue;
                 }
                 if (!hpa_.refine(grid_, from, to, search_, follow->segment)) {
-                    enqueue_path(e, *follow);  // la unidad se desvió demasiado: replanificar
+                    enqueue_path(e, *follow);  // the unit strayed too far: replan
                     return {};
                 }
                 continue;
             }
-            break;  // último tramo: directo al centro de la casilla destino
+            break;  // last stretch: straight to the centre of the destination tile
         }
     }
 
@@ -555,7 +561,7 @@ void MovementSystem::gather_neighbors(std::size_t n) {
                     if (d2 >= r_sq) {
                         continue;
                     }
-                    // Inserción ordenada por (distancia, índice) en una lista de k: determinista.
+                    // Insertion sorted by (distance, index) into a list of k: deterministic.
                     std::size_t at = count;
                     while (at > 0 && (dist[at - 1] > d2 || (dist[at - 1] == d2 && out[at - 1] > j))) {
                         if (at < k) {
@@ -577,8 +583,8 @@ void MovementSystem::gather_neighbors(std::size_t n) {
 }
 
 FVec2 MovementSystem::choose_velocity(std::size_t i) const {
-    // Una unidad que ya llegó se queda quieta: para las demás es un obstáculo estático
-    // (velocidad 0) que hay que rodear. Solo la separación física la desplaza.
+    // A unit that has already arrived stays still: for the others it is a static obstacle
+    // (speed 0) to go around. Only physical separation moves it.
     if (s_.order[i] != 0 && s_.arrived[i] != 0) {
         return {};
     }
@@ -604,23 +610,26 @@ FVec2 MovementSystem::choose_velocity(std::size_t i) const {
             cand = dir_scaled(c - 2 - kUnitDirs.size(), half_speed);
         }
 
-        // Tiempo hasta la primera colisión con alguna vecina, suponiendo que ella
-        // también se aparta a medias (RVO: velocidad relativa 2v' - v_i - v_j).
+        // Time to the first collision with some neighbour, assuming it
+        // also moves halfway aside (RVO: relative velocity 2v' - v_i - v_j).
         Fixed ttc = horizon;
         for (std::uint32_t nn = 0; nn < count; ++nn) {
             const std::uint32_t j = s_.neighbors[i * k + nn];
+            if (passes_through(i, j)) {
+                continue;
+            }
             const FVec2 p = s_.pos[j] - s_.pos[i];
             const FVec2 w = cand * 2 - s_.vel[i] - s_.vel[j];
             const Fixed r = s_.radius[i] + s_.radius[j];
-            // |p - w t| = r  =>  a t^2 - 2 b t + c = 0, con a = w.w, b = p.w, c = p.p - r^2.
-            // Se baja a 16.16 antes de elevar al cuadrado para que b^2 quepa en int64.
+            // |p - w t| = r  =>  a t^2 - 2 b t + c = 0, with a = w.w, b = p.w, c = p.p - r^2.
+            // It is brought down to 16.16 before squaring so that b^2 fits in int64.
             const std::int64_t b = dot_wide(p, w) >> kWideShift;
             const std::int64_t cc = (length_sq_wide(p) - mul_wide(r, r)) >> kWideShift;
             if (b <= 0) {
-                continue;  // se alejan (o ya se separan si están solapadas)
+                continue;  // they move apart (or are already separating if they overlap)
             }
             if (cc < 0) {
-                ttc = Fixed{};  // solapadas y acercándose
+                ttc = Fixed{};  // overlapping and getting closer
                 break;
             }
             const std::int64_t a = length_sq_wide(w) >> kWideShift;
@@ -629,7 +638,7 @@ FVec2 MovementSystem::choose_velocity(std::size_t i) const {
             }
             const std::int64_t disc = b * b - a * cc;
             if (disc < 0) {
-                continue;  // la trayectoria relativa no toca el círculo
+                continue;  // the relative trajectory does not touch the circle
             }
             const auto root = static_cast<std::int64_t>(isqrt(static_cast<std::uint64_t>(disc)));
             const std::int64_t t_raw = ((b - root) << kWideShift) / a;
@@ -651,14 +660,14 @@ FVec2 MovementSystem::choose_velocity(std::size_t i) const {
 }
 
 void MovementSystem::integrate_and_separate(std::size_t n) {
-    // 1. Integración con choque contra casillas bloqueadas: se desliza por el eje libre.
+    // 1. Integration with collision against blocked tiles: it slides along the free axis.
     for (std::size_t i = 0; i < n; ++i) {
         const FVec2 v = s_.chosen[i];
         const FVec2 p = s_.pos[i];
         FVec2 next = p + v;
         const std::int32_t owner = s_.owner[i];
-        // Quien ya está en una puerta ajena (se construyó encima, o la cruzaba cuando cambió
-        // de dueño) puede moverse dentro de ella para salir.
+        // Whoever is already on someone else's gate (it was built on top, or they were crossing it when it changed
+        // owner) can move inside it to get out.
         const auto enter = [&](FVec2 q) {
             return can_enter(tile_of(q), owner) || (tile_of(q) == tile_of(p) && grid_.passable(tile_of(q)));
         };
@@ -679,8 +688,8 @@ void MovementSystem::integrate_and_separate(std::size_t n) {
         s_.pos[i] = next;
     }
 
-    // 2. Separación de solapamientos (Jacobi: las correcciones se acumulan y se aplican
-    //    a la vez, así el resultado no depende del orden de los pares).
+    // 2. Separation of overlaps (Jacobi: the corrections are accumulated and applied
+    //    at once, so the result does not depend on the order of the pairs).
     s_.correction.assign(n, FVec2{});
     for (std::size_t i = 0; i < n; ++i) {
         const TileCoord t = tile_of(s_.pos[i]);
@@ -689,7 +698,7 @@ void MovementSystem::integrate_and_separate(std::size_t n) {
                 const std::size_t cell = grid_.index({cx, cy});
                 for (std::uint32_t u = s_.cell_start[cell]; u < s_.cell_start[cell + 1]; ++u) {
                     const std::uint32_t j = s_.cell_units[u];
-                    if (j <= i) {
+                    if (j <= i || passes_through(i, j) || passes_through(j, i)) {
                         continue;
                     }
                     const FVec2 d = s_.pos[j] - s_.pos[i];
@@ -699,7 +708,7 @@ void MovementSystem::integrate_and_separate(std::size_t n) {
                     }
                     const Fixed dist = length(d);
                     const Fixed half_overlap = (r - dist) * Fixed::from_ratio(1, 2);
-                    // Coincidencia exacta: se separan en x, el de índice menor hacia la izquierda.
+                    // Exact coincidence: they separate in x, the one with the lower index to the left.
                     const FVec2 push = dist.raw() == 0 ? FVec2{half_overlap, Fixed{}} : with_length(d, half_overlap);
                     s_.correction[i] = s_.correction[i] - push;
                     s_.correction[j] = s_.correction[j] + push;
@@ -720,7 +729,7 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
     const std::int64_t expanded_before = search_.expanded_total();
     run_planner(registry);
 
-    // Recoger las unidades en estructura de arrays (orden denso del pool: determinista).
+    // Gather the units into a structure of arrays (dense pool order: deterministic).
     auto view = registry.view<Position, Velocity, Unit>();
     s_.entity.clear();
     s_.pos.clear();
@@ -731,6 +740,8 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
     s_.order.clear();
     s_.arrived.clear();
     s_.stuck.clear();
+    s_.passing.clear();
+    s_.fighting.clear();
     s_.waiting.clear();
     s_.blob_radius.clear();
     s_.goal_point.clear();
@@ -742,10 +753,11 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
         std::uint32_t order = 0;
         bool arrived = true;
         std::int32_t stuck = 0;
+        std::int32_t passing = 0;
         std::int32_t group = 1;
         FVec2 goal_point = pos;
-        // Las ya llegadas conservan orden y destino: son el núcleo al que se encadenan
-        // las demás de su grupo.
+        // Those already arrived keep their order and destination: they are the core to which
+        // the others of their group chain.
         if (MoveGoal* goal = registry.try_get<MoveGoal>(e); goal != nullptr) {
             if (!goal->arrived) {
                 pref = preferred_velocity(registry, e, pos, unit, *goal, tick);
@@ -753,6 +765,7 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
             order = goal->order_id;
             arrived = goal->arrived;
             stuck = goal->stuck_ticks;
+            passing = goal->passing_ticks;
             group = goal->group_size;
             goal_point = goal->point;
         }
@@ -765,7 +778,10 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
         s_.order.push_back(order);
         s_.arrived.push_back(arrived ? 1 : 0);
         s_.stuck.push_back(stuck);
-        // Esperando camino del planificador: está parada por falta de ruta, no atascada.
+        s_.passing.push_back(passing);
+        const Combatant* fighter = registry.try_get<Combatant>(e);
+        s_.fighting.push_back(fighter != nullptr && (fighter->target != entt::null || fighter->attack_move) ? 1 : 0);
+        // Waiting for a path from the planner: it is stopped for lack of a route, not stuck.
         const PathFollow* follow = registry.try_get<PathFollow>(e);
         s_.waiting.push_back(follow != nullptr && follow->waiting ? 1 : 0);
         s_.blob_radius.push_back(cluster_radius(unit.radius, group) + params_.arrive_radius);
@@ -783,12 +799,12 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
     }
     integrate_and_separate(n);
 
-    // Llegada en cadena: una unidad que toca a otra de su misma orden ya llegada, y no
-    // está más lejos del destino que ella, también llega. Así un grupo se para en
-    // racimo alrededor del destino en lugar de empujarse para ocupar una sola casilla.
-    // Además, una unidad atascada (casi parada varios ticks) con una compañera llegada
-    // cerca también llega, y una atascada mucho tiempo desiste: sin esto, las últimas
-    // de un grupo grande empujan para siempre contra el racimo.
+    // Chain arrival: a unit that touches another of its same order that has already arrived, and is
+    // not further from the destination than it is, also arrives. That way a group stops in a
+    // cluster around the destination instead of pushing to occupy a single tile.
+    // Also, a stuck unit (almost stopped for several ticks) with an arrived comrade
+    // nearby also arrives, and one stuck for a long time gives up: without this, the last
+    // of a large group push forever against the cluster.
     const auto k = static_cast<std::size_t>(params_.max_neighbors);
     for (std::size_t i = 0; i < n; ++i) {
         if (s_.arrived[i] != 0 || s_.order[i] == 0) {
@@ -803,10 +819,18 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
             continue;
         }
         const Fixed my_dist = length(s_.goal_point[i] - s_.pos[i]);
-        // Fuera del radio esperado del racimo no hay llegada en cadena: evita que una
-        // columna que llega en fila se pare entera propagando la llegada hacia atrás.
-        // Una atascada se admite hasta 1,5 veces ese radio: el racimo real nunca es
-        // un círculo perfecto.
+        // Stuck far from its cluster: it passes through, for a while, its own units coming head-on.
+        // Not near the destination: there the jam is the cluster itself (chain arrival).
+        if (s_.passing[i] > 0) {
+            --s_.passing[i];
+        } else if (params_.pass_friends_ticks > 0 && s_.stuck[i] >= params_.pass_friends_after_ticks &&
+                   my_dist > s_.blob_radius[i] + s_.blob_radius[i] * Fixed::from_ratio(1, 2)) {
+            s_.passing[i] = params_.pass_friends_ticks;
+        }
+        // Outside the expected radius of the cluster there is no chain arrival: it prevents a
+        // column arriving in single file from stopping entirely by propagating the arrival backwards.
+        // A stuck unit is admitted up to 1.5 times that radius: the real cluster is never
+        // a perfect circle.
         const Fixed limit = stuck ? s_.blob_radius[i] + s_.blob_radius[i] * Fixed::from_ratio(1, 2) : s_.blob_radius[i];
         if (my_dist > limit) {
             continue;
@@ -816,8 +840,8 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
             if (s_.arrived[j] == 0 || s_.order[j] != s_.order[i]) {
                 continue;
             }
-            // "Tocarse" con holgura de medio radio; atascada, se admite otro diámetro de
-            // hueco (la evitación frena antes del contacto).
+            // "Touching" with a margin of half a radius; when stuck, another diameter of
+            // gap is admitted (avoidance brakes before contact).
             const Fixed contact = s_.radius[i] + s_.radius[j];
             const Fixed touch = contact + s_.radius[i] * Fixed::from_ratio(1, 2);
             const Fixed d = length(s_.pos[j] - s_.pos[i]);
@@ -837,9 +861,10 @@ void MovementSystem::update(entt::registry& registry, Tick tick) {
         registry.get<Velocity>(e).v = s_.chosen[i];
         if (MoveGoal* goal = registry.try_get<MoveGoal>(e); goal != nullptr) {
             goal->stuck_ticks = s_.stuck[i];
+            goal->passing_ticks = s_.arrived[i] != 0 ? 0 : s_.passing[i];
             if (s_.arrived[i] != 0) {
-                // Llegada por cualquier vía (también la de preferred_velocity): el camino
-                // ya no se sigue; si quedara, un cambio en la rejilla lo replanificaría.
+                // Arrival by any route (also that of preferred_velocity): the path is
+                // no longer followed; if any remained, a change in the grid would replan it.
                 goal->arrived = true;
                 registry.remove<PathFollow>(e);
             }
@@ -867,4 +892,4 @@ void MovementSystem::hash_into(StateHasher& h) const {
     }
 }
 
-}  // namespace rts::sim
+}  // namespace realms::sim

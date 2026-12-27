@@ -1,9 +1,9 @@
 #pragma once
 
-// IA básica (adelanto de M7). Vive dentro de la simulación: es determinista, corre
-// igual en todas las máquinas y no hay que enviar sus órdenes por la red. Solo LEE el
-// estado y emite las mismas órdenes que un jugador humano; no recibe recursos ni
-// ventajas. La dificultad futura saldrá de jugar mejor, nunca de hacer trampas.
+// Basic AI (early M7). It lives inside the simulation: it is deterministic, runs
+// the same on every machine and its orders do not have to be sent over the network. It only READS the
+// state and issues the same orders as a human player; it gets no resources or
+// advantages. Future difficulty will come from playing better, never from cheating.
 
 #include <array>
 #include <cstdint>
@@ -19,99 +19,99 @@
 #include "sim/tick.hpp"
 #include "sim/units.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 class MarketSystem;
 
 class StateHasher;
 
-// Módulos de comportamiento. Un perfil de IA es la lista ordenada de los que usa: la
-// dificultad sale de qué módulos juegan y de lo bien que piensan, nunca de ventajas
-// económicas (ningún parámetro de un perfil toca la economía ni las reglas).
+// Behaviour modules. An AI profile is the ordered list of the ones it uses: the
+// difficulty comes from which modules play and how well they think, never from economic
+// advantages (no profile parameter touches the economy or the rules).
 enum class AiBehavior : std::uint8_t {
-    Defend,     // el ejército ocioso sale a por los enemigos cerca de la base; los aldeanos huyen
-    Villagers,  // aldeanos hasta el objetivo
-    Houses,     // casa antes de quedarse sin plazas
-    Barracks,   // cuartel al llegar a cierto número de aldeanos
-    Farms,      // granjas cuando no queda comida natural cerca
-    Dropoffs,   // almacenes junto a recursos lejanos que ya se explotan
-    Builders,   // obras sin constructores suficientes
-    Gather,     // aldeanos ociosos al recurso con más déficit
-    Army,       // el cuartel entrena en ciclo
-    Attack,     // oleadas crecientes en ataque-movimiento
-    // Módulos que piensan mejor (perfil "normal").
-    ArmyCounter,     // entrena el tipo que mejor rinde contra el ejército enemigo conocido
-    AttackStrength,  // ataca cuando su fuerza supera a la enemiga; se retira si pierde la batalla
-    FocusFire,       // en combate, cada unidad remata al enemigo armado que antes puede matar
-    Workshop,        // taller de asedio cuando ya tiene cuartel
-    Extinguish,      // aldeanos a apagar los fuegos de sus edificios
-    Raid,            // incursiones de jinetes a quemar edificios de madera enemigos sin defensa
-    Resupply,        // tropas cortas de víveres o munición vuelven a abastecerse
-    Logistics,       // campamento avanzado camino del objetivo, abastecido por convoyes
-    Explore,         // con niebla de guerra: un explorador recorre lo no explorado
-    Assault,         // ante un recinto cerrado: brecha en el muro más cercano (ingenios, escalas, fuego)
-    Medicine,        // puesto médico, enfermeros, cirujanos y heridos al puesto
-    Ambush,          // con niebla: tiradores escondidos en el bosque, camino del enemigo
-    Towers,          // torres hacia el enemigo; si atacan la base, se guarnecen
-    Tactics,         // formaciones según la situación y paso forzado para volver a defender
-    Forge,           // herrería y mejoras para su ejército
-    Market,          // mercado: vende lo que sobra y compra lo que falta con el oro parado
+    Defend,     // the idle army goes out after enemies near the base; the villagers flee
+    Villagers,  // villagers up to the target
+    Houses,     // a house before running out of room
+    Barracks,   // barracks once there is a certain number of villagers
+    Farms,      // farms when there is no natural food left nearby
+    Dropoffs,   // stores next to distant resources that are already worked
+    Builders,   // construction without enough builders
+    Gather,     // idle villagers to the resource with the largest shortfall
+    Army,       // the barracks trains in a cycle
+    Attack,     // growing waves in attack-move
+    // Modules that think better ("normal" profile).
+    ArmyCounter,     // trains the type that does best against the known enemy army
+    AttackStrength,  // attacks when its strength exceeds the enemy's; retreats if it is losing the battle
+    FocusFire,       // in combat, each unit finishes off the armed enemy it can kill soonest
+    Workshop,        // siege workshop once it has barracks
+    Extinguish,      // villagers to put out the fires in their buildings
+    Raid,            // rider raids to burn undefended enemy wooden buildings
+    Resupply,        // troops short of rations or ammunition go back to resupply
+    Logistics,       // forward camp on the way to the target, supplied by convoys
+    Explore,         // with fog of war: an explorer covers the unexplored
+    Assault,         // against a closed enclosure: a breach in the nearest wall (engines, ladders, fire)
+    Medicine,        // medical post, nurses, surgeons and the wounded to the post
+    Ambush,          // with fog: ranged units hidden in the forest, on the enemy's way
+    Towers,          // towers towards the enemy; if the base is attacked, they garrison them
+    Tactics,         // formations depending on the situation and forced march to come back and defend
+    Forge,           // blacksmith and upgrades for its army
+    Market,          // market: sells what is spare and buys what is lacking with the idle gold
     Count,
 };
 
-// Perfil de IA: estrategia y umbrales (data/config/engine.toml, [[ai.profile]]).
+// AI profile: strategy and thresholds (data/config/engine.toml, [[ai.profile]]).
 struct AiProfile {
-    std::vector<AiBehavior> behaviors;       // en orden de ejecución
+    std::vector<AiBehavior> behaviors;       // in execution order
     std::int32_t villager_target = 0;
-    std::array<std::int32_t, kResourceCount> gather_percent{};  // reparto de aldeanos por recurso
-    std::int32_t house_margin = 0;           // construye casa cuando le quedan estas plazas o menos
+    std::array<std::int32_t, kResourceCount> gather_percent{};  // split of villagers by resource
+    std::int32_t house_margin = 0;           // builds a house when it has this much room left or less
     std::int32_t barracks_at_villagers = 0;
-    std::int32_t dropoff_distance_tiles = 0; // almacén nuevo si el recurso queda más lejos que esto
-    std::int32_t dropoff_min_gatherers = 0;  // ... y lo explotan al menos tantos aldeanos
-    std::int32_t builders = 1;               // aldeanos que manda a cada obra
-    std::int32_t gatherers_per_farm = 1;     // granjas deseadas = recolectores de comida deseados / esto
-    std::int32_t build_gap_tiles = 0;        // casillas libres alrededor de sus edificios
+    std::int32_t dropoff_distance_tiles = 0; // a new store if the resource is further than this
+    std::int32_t dropoff_min_gatherers = 0;  // ... and at least this many villagers work it
+    std::int32_t builders = 1;               // villagers it sends to each construction
+    std::int32_t gatherers_per_farm = 1;     // desired farms = desired food gatherers / this
+    std::int32_t build_gap_tiles = 0;        // free tiles around its buildings
     std::int32_t build_search_radius_tiles = 0;
-    std::int32_t first_wave = 0;             // tamaño del primer ataque
-    std::int32_t wave_growth = 0;            // cada oleada, tantas unidades más
-    std::int32_t defend_radius_tiles = 0;    // enemigos a esta distancia de su base: defensa
-    std::int32_t flee_enemy_tiles = 0;       // un aldeano con un enemigo a esto huye a la base...
-    std::int32_t safe_base_tiles = 0;        // ... salvo que ya esté a esto de ella
-    std::int32_t barracks_queue = 1;         // unidades en cola que mantiene en el cuartel
-    std::int32_t villager_queue = 1;         // aldeanos en cola que mantiene en el centro urbano
-    // ataque_fuerza: ataca si su fuerza total es al menos attack_ratio_percent % de la
-    // enemiga conocida y tiene min_attack_army unidades ociosas; se retira si, en un
-    // radio de engage_radius_tiles alrededor de su ejército en campaña, su fuerza baja
-    // del retreat_ratio_percent % de la enemiga (histéresis: no oscila).
+    std::int32_t first_wave = 0;             // size of the first attack
+    std::int32_t wave_growth = 0;            // each wave, this many more units
+    std::int32_t defend_radius_tiles = 0;    // enemies at this distance from its base: defence
+    std::int32_t flee_enemy_tiles = 0;       // a villager with an enemy this close flees to the base...
+    std::int32_t safe_base_tiles = 0;        // ... unless it is already this close to it
+    std::int32_t barracks_queue = 1;         // units in the queue it keeps in the barracks
+    std::int32_t villager_queue = 1;         // villagers in the queue it keeps in the town centre
+    // attack_in_force: attacks if its total strength is at least attack_ratio_percent % of the
+    // known enemy's and it has min_attack_army idle units; retreats if, within a
+    // radius of engage_radius_tiles around its army on campaign, its strength falls
+    // below retreat_ratio_percent % of the enemy's (hysteresis: it does not oscillate).
     std::int32_t attack_ratio_percent = 0;
     std::int32_t retreat_ratio_percent = 0;
     std::int32_t min_attack_army = 0;
     std::int32_t engage_radius_tiles = 0;
-    std::int32_t extinguishers_per_fire = 0;  // apagar: aldeanos por edificio en llamas
-    // ejercito_contra: con menos aldeanos que esto solo entrena si su ejército es más
-    // débil que el enemigo conocido (economía primero, sin quedar indefenso).
+    std::int32_t extinguishers_per_fire = 0;  // extinguish: villagers per burning building
+    // counter_army: with fewer villagers than this it only trains if its army is
+    // weaker than the known enemy (economy first, without being left defenceless).
     std::int32_t army_min_villagers = 0;
-    // ... salvo con niebla: lo que no se ve no es que no exista; mantiene al menos
-    // fog_guard_army tropas aunque no haya visto ningún ejército enemigo.
+    // ... except with fog: what is not seen is not necessarily absent; it keeps at least
+    // fog_guard_army troops even if it has not seen any enemy army.
     std::int32_t fog_guard_army = 0;
-    // incendiar: grupos de raid_group unidades de tipo raid_unit contra edificios de
-    // madera sin enemigos armados a raid_safe_radius_tiles.
+    // set_fire: groups of raid_group units of type raid_unit against wooden
+    // buildings with no armed enemies within raid_safe_radius_tiles.
     std::optional<UnitTypeId> raid_unit;
     std::int32_t raid_group = 0;
     std::int32_t raid_safe_radius_tiles = 0;
-    // Saqueo (C2): una granja enemiga con enemigos armados a esta distancia no se saquea.
+    // Pillage (C2): an enemy farm with armed enemies at this distance is not pillaged.
     std::int32_t pillage_guard_tiles = 0;
-    // Sanidad (D1): puesto médico con este ejército o más; heridos por debajo de este %
-    // de vida al puesto (los que no pelean); hasta tantos cirujanos.
+    // Medical (D1): medical post with this army or more; the wounded below this %
+    // of health to the post (those not fighting); up to this many surgeons.
     std::int32_t medical_min_army = 0;
     std::int32_t wounded_percent = 0;
     std::int32_t surgeons = 0;
-    // Guerra con niebla (D2). De noche ataca con esta ventaja (0 = como de día). Con el
-    // enemigo localizado, los exploradores siguen vigilando a patrol_radius_tiles de su
-    // base (0 = vuelven a ser tropa). Emboscada: ambush_size tiradores en un claro del
-    // bosque con al menos ambush_min_trees árboles a ambush_wood_tiles o menos, buscado a
-    // ambush_search_tiles del punto a ambush_distance_tiles de la base camino del
-    // enemigo. Torres: hasta `towers`, a tower_offset_tiles de la base hacia el enemigo.
+    // War with fog (D2). At night it attacks with this advantage (0 = as by day). With the
+    // enemy located, the explorers keep watching at patrol_radius_tiles from their
+    // base (0 = they become troops again). Ambush: ambush_size ranged units in a forest
+    // clearing with at least ambush_min_trees trees within ambush_wood_tiles, searched for within
+    // ambush_search_tiles of the point ambush_distance_tiles from the base on the enemy's
+    // way. Towers: up to `towers`, tower_offset_tiles from the base towards the enemy.
     std::int32_t night_attack_ratio_percent = 0;
     std::int32_t patrol_radius_tiles = 0;
     std::int32_t ambush_size = 0;
@@ -121,113 +121,113 @@ struct AiProfile {
     std::int32_t ambush_search_tiles = 0;
     std::int32_t towers = 0;
     std::int32_t tower_offset_tiles = 0;
-    // Moral y formaciones (D3): se retira si la moral media del ejército en campaña baja
-    // de retreat_morale (milésimas; 0 = no mira la moral). Forma a formation_engage_tiles
-    // de un enemigo armado. Herrería con forge_at_villagers aldeanos o más.
+    // Morale and formations (D3): it retreats if the average morale of the army on campaign falls
+    // below retreat_morale (thousandths; 0 = morale is ignored). It forms up formation_engage_tiles
+    // from an armed enemy. Blacksmith with forge_at_villagers villagers or more.
     std::int32_t retreat_morale = 0;
     std::int32_t formation_engage_tiles = 0;
     std::int32_t forge_at_villagers = 0;
-    // Mercado (C3): lo levanta con market_at_villagers aldeanos (0 = nunca). Vende un lote
-    // de lo que pase de market_sell_above (0 = nunca vende) y, con el oro que pase de
-    // market_keep_gold, compra lo que menos tiene según su reparto, si el lote no cuesta
-    // más de market_max_price. Lo ahorrado no se convierte en nada; cambiado, sí.
+    // Market (C3): it builds one with market_at_villagers villagers (0 = never). It sells a lot
+    // of whatever is above market_sell_above (0 = never sells) and, with the gold above
+    // market_keep_gold, buys what it has least of according to its split, if the lot costs no
+    // more than market_max_price. What is saved turns into nothing; traded, it does.
     std::int32_t market_at_villagers = 0;
     std::int32_t market_keep_gold = 0;
     std::int32_t market_sell_above = 0;
     std::int32_t market_max_price = 0;
-    bool defend_forced_march = false;  // vuelve a paso forzado si atacan la base
-    // Niveles (D4): decide solo una de cada think_every veces que le toca (tiempo de
-    // reacción; 1 = siempre). Pensar más despacio no es hacer trampas al revés.
+    bool defend_forced_march = false;  // back at forced march if the base is attacked
+    // Levels (D4): it decides only one in every think_every times it is its turn (reaction
+    // time; 1 = always). Thinking more slowly is not cheating in reverse.
     std::int32_t think_every = 1;
-    // abastecer: una unidad que no pelea vuelve a abastecerse cuando sus víveres o su
-    // munición bajan de este % de lo que puede llevar.
+    // supply: a unit that is not fighting goes back to resupply when its rations or its
+    // ammunition fall below this % of what it can carry.
     std::int32_t resupply_percent = 0;
-    // Reserva para las raciones: no gasta en otra cosa este % del coste de una ración
-    // por cada unidad propia que come (si se lo gasta todo, nadie podrá comer).
+    // Reserve for rations: it does not spend on anything else this % of the cost of a ration
+    // for each own unit that eats (if it spends it all, nobody will be able to eat).
     std::int32_t upkeep_reserve_percent = 0;
-    // logistica: si el objetivo queda a más de camp_distance_tiles de toda fuente de
-    // suministro propia, campamento a camp_offset_tiles de él (de camino desde la
-    // base), abastecido por convoy_carriers unidades de bagaje.
-    // camp_distance_tiles = 0: sin campamentos. El bagaje (convoy_carriers unidades)
-    // sigue al ejército en campaña baggage_offset_tiles por detrás, hacia la base.
+    // logistics: if the target is more than camp_distance_tiles from every own supply
+    // source, a camp camp_offset_tiles from it (on the way from the
+    // base), supplied by convoy_carriers baggage units.
+    // camp_distance_tiles = 0: no camps. The baggage (convoy_carriers units)
+    // follows the army on campaign baggage_offset_tiles behind, towards the base.
     std::int32_t camp_distance_tiles = 0;
     std::int32_t camp_offset_tiles = 0;
     std::int32_t convoy_carriers = 0;
     std::int32_t baggage_offset_tiles = 0;
-    // Asedio: con el campamento en uso, monta allí hasta tantos ingenios de asedio.
+    // Siege: with the camp in use, it assembles up to this many siege engines there.
     std::int32_t siege_engines = 0;
-    // El campamento se levanta solo con su ejército en campaña a esta distancia del
-    // objetivo o menos (domina el terreno).
+    // The camp is only built with its army on campaign at this distance from the
+    // target or less (it holds the ground).
     std::int32_t siege_front_tiles = 0;
-    // explorar: mientras no conozca ningún edificio vital enemigo, scouts unidades
-    // ociosas (las de raid_unit primero) recorren lo no explorado, por los puntos de una
-    // rejilla de explore_step_tiles casillas, el más cercano primero.
+    // explore: while it knows no vital enemy building, scouts idle units
+    // (those of raid_unit first) cover the unexplored, through the points of a
+    // grid of explore_step_tiles tiles, the nearest first.
     std::int32_t scouts = 0;
     std::int32_t explore_step_tiles = 1;
-    std::vector<UnitTypeId> army;            // ciclo de entrenamiento en el cuartel
+    std::vector<UnitTypeId> army;            // training cycle in the barracks
 };
 
-// data/config/engine.toml, sección [ai]. Tipos ya resueltos a ids.
+// data/config/engine.toml, section [ai]. Types already resolved to ids.
 struct AiParams {
-    std::int32_t think_interval_ticks = 1;  // cada cuánto decide (repartido entre jugadores)
-    // Con niebla, el ejército enemigo visto se recuerda y el recuerdo se desvanece esta
-    // fracción (por mil) en cada decisión: lo que ya no se ve se va olvidando.
+    std::int32_t think_interval_ticks = 1;  // how often it decides (spread among players)
+    // With fog, the enemy army seen is remembered and the memory fades by this
+    // fraction (per thousand) at every decision: what is no longer seen is gradually forgotten.
     std::int32_t enemy_memory_decay_permille = 0;
-    // Tipos que usa cualquier perfil (dependerán de la civilización, no de la dificultad).
+    // Types any profile uses (they will depend on the civilisation, not on the difficulty).
     UnitTypeId worker_type = 0;
     BuildingTypeId house = 0;
     BuildingTypeId barracks = 0;
     BuildingTypeId farm = 0;
-    std::optional<BuildingTypeId> workshop;  // taller de asedio (módulo taller)
-    std::optional<BuildingTypeId> camp;      // campamento de campaña (módulo logistica)
-    std::optional<UnitTypeId> carrier;       // bagaje de los convoyes (módulo logistica)
-    std::optional<UnitTypeId> siege_engine;  // se monta en el campamento (trabuquete)
-    std::array<BuildingTypeId, kResourceCount> dropoff{};  // almacén para cada recurso
-    Stock ladder_cost{};  // escala de asedio (de [climb]; módulo asalto)
-    std::optional<BuildingTypeId> medical_post;  // módulo sanidad
-    std::optional<UnitTypeId> surgeon;           // módulo sanidad
-    std::optional<BuildingTypeId> tower;         // módulo torres
-    std::optional<BuildingTypeId> forge;         // módulo herreria
-    std::optional<BuildingTypeId> market;        // módulo mercado
-    ArmorClassId cavalry_class = 0;              // módulo tactica (de [formation])
+    std::optional<BuildingTypeId> workshop;  // siege workshop (workshop module)
+    std::optional<BuildingTypeId> camp;      // field camp (logistics module)
+    std::optional<UnitTypeId> carrier;       // convoy baggage (logistics module)
+    std::optional<UnitTypeId> siege_engine;  // assembled at the camp (trebuchet)
+    std::array<BuildingTypeId, kResourceCount> dropoff{};  // store for each resource
+    Stock ladder_cost{};  // siege ladder (from [climb]; assault module)
+    std::optional<BuildingTypeId> medical_post;  // medical module
+    std::optional<UnitTypeId> surgeon;           // medical module
+    std::optional<BuildingTypeId> tower;         // towers module
+    std::optional<BuildingTypeId> forge;         // blacksmith module
+    std::optional<BuildingTypeId> market;        // market module
+    ArmorClassId cavalry_class = 0;              // tactics module (from [formation])
     std::vector<AiProfile> profiles;
 };
 
-// Jugador controlado por la IA y su perfil (índice en AiParams::profiles).
+// Player controlled by the AI and its profile (index in AiParams::profiles).
 struct AiSeat {
     PlayerId player = 0;
     std::uint8_t profile = 0;
 };
 
-// Estado propio de cada jugador controlado por la IA (entra en el hash).
+// Own state of each AI-controlled player (part of the hash).
 struct AiPlayerState {
     PlayerId player = 0;
     std::int32_t wave_size = 0;
     std::int32_t army_cycle = 0;
     std::int32_t waves_sent = 0;
-    std::vector<entt::entity> scouts;       // exploradores en curso
-    std::vector<TileCoord> scout_targets;   // punto al que va cada uno (paralelo a scouts)
-    std::vector<TileCoord> explore_done;    // puntos visitados o inalcanzables: no se repiten
-    std::vector<std::int64_t> enemy_seen_milli;  // por tipo: unidades enemigas recordadas (milésimas)
-    std::vector<entt::entity> ambushers;    // tiradores emboscados (módulo emboscada)
-    TileCoord ambush_spot{-1, -1};          // su claro del bosque (-1: sin elegir)
+    std::vector<entt::entity> scouts;       // explorers in progress
+    std::vector<TileCoord> scout_targets;   // point each one is heading for (parallel to scouts)
+    std::vector<TileCoord> explore_done;    // points visited or unreachable: not repeated
+    std::vector<std::int64_t> enemy_seen_milli;  // by type: remembered enemy units (thousandths)
+    std::vector<entt::entity> ambushers;    // ambushing ranged units (ambush module)
+    TileCoord ambush_spot{-1, -1};          // their forest clearing (-1: not chosen)
 };
 
 class AiSystem {
 public:
-    // supply: las mismas reglas de abastecimiento que aplica la simulación.
+    // supply: the same supply rules the simulation applies.
     AiSystem(const AiParams& params, const SupplyParams& supply, const std::vector<AiSeat>& seats);
 
-    // Decide para los jugadores a los que les toca este tick y añade sus órdenes a out
-    // (se aplican en este mismo tick, después de las del jugador humano).
-    // vision: niebla de guerra (la IA solo sabe lo que ve y recuerda); null = lo ve todo.
-    // market: precios del mercado (los mismos para todos); null = no hay comercio.
+    // Decides for the players whose turn it is this tick and adds their orders to out
+    // (they are applied in this same tick, after those of the human player).
+    // vision: fog of war (the AI only knows what it sees and remembers); null = sees everything.
+    // market: market prices (the same for everyone); null = no trade.
     void think(const entt::registry& registry, const EconomySystem& economy, const PassGrid& grid, Tick tick,
                std::vector<Command>& out, const VisionSystem* vision = nullptr, const MarketSystem* market = nullptr);
 
     [[nodiscard]] const std::vector<AiPlayerState>& players() const noexcept { return players_; }
-    // Un jugador más pasa a la IA (relevo de quien abandona). Se ignora si ya lo es, si
-    // no existe (player_count) o si el perfil no existe.
+    // One more player passes to the AI (taking over from someone who leaves). Ignored if it already is,
+    // if it does not exist (player_count) or if the profile does not exist.
     void add_seat(AiSeat seat, std::size_t player_count);
     void hash_into(StateHasher& h) const;
 
@@ -235,7 +235,7 @@ private:
     AiParams params_;
     SupplyParams supply_;
     std::vector<AiPlayerState> players_;
-    std::vector<std::uint8_t> profiles_;  // perfil de cada jugador de players_
+    std::vector<std::uint8_t> profiles_;  // profile of each player in players_
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

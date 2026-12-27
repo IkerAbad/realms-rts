@@ -1,80 +1,80 @@
-# Tipos de nodo de recurso. El identificador de cada tipo es su posición en la lista.
-# resource: comida, madera, piedra, oro o hierro. amount: unidades que contiene al empezar.
-# size_tiles: lado de la huella en casillas; el nodo bloquea esas casillas hasta que
-# se agota. blocks_sight: tapa la vista (los árboles; niebla de guerra, engine.toml
-# [vision]). color: RGB provisional.
+# Resource node types. The identifier of each type is its position in the list.
+# resource: food, wood, stone, gold or iron. amount: units it contains at the start.
+# size_tiles: side of the footprint in tiles; the node blocks those tiles until
+# it is exhausted. blocks_sight: it blocks sight (trees; fog of war, engine.toml
+# [vision]). color: provisional RGB.
 
 [[node]]
-name = "arbol"
-resource = "madera"
+name = "tree"
+resource = "wood"
 amount = 100
 size_tiles = 1
 blocks_sight = true
 color = [16, 50, 22]
 
 [[node]]
-name = "arbusto_bayas"
-resource = "comida"
+name = "berry_bush"
+resource = "food"
 amount = 125
 size_tiles = 1
 blocks_sight = false
 color = [168, 52, 92]
 
 [[node]]
-name = "mina_piedra"
-resource = "piedra"
+name = "stone_mine"
+resource = "stone"
 amount = 350
 size_tiles = 2
 blocks_sight = false
 color = [168, 168, 172]
 
 [[node]]
-name = "mina_oro"
-resource = "oro"
+name = "gold_mine"
+resource = "gold"
 amount = 800
 size_tiles = 2
 blocks_sight = false
 color = [232, 192, 56]
 
-# Mineral de hierro: de él salen armas, armaduras, herramientas y herraduras.
+# Iron ore: weapons, armour, tools and horseshoes come from it.
 [[node]]
-name = "mina_hierro"
-resource = "hierro"
+name = "iron_mine"
+resource = "iron"
 amount = 600
 size_tiles = 2
 blocks_sight = false
 color = [110, 92, 84]
 
-# Escombros de un edificio derribado o desmontado: sus materiales aprovechables, en
-# el solar, hasta que se recogen (cantidad y tamaño los pone el edificio).
+# Rubble of a building brought down or dismantled: its usable materials, on
+# the plot, until they are gathered (the building sets the amount and size).
 [[node]]
-name = "escombros_piedra"
-resource = "piedra"
+name = "stone_rubble"
+resource = "stone"
 amount = 1
 size_tiles = 1
 blocks_sight = false
 color = [150, 140, 130]
 
 [[node]]
-name = "escombros_madera"
-resource = "madera"
+name = "wood_rubble"
+resource = "wood"
 amount = 1
 size_tiles = 1
 blocks_sight = false
 color = [110, 85, 60]
 
-# Brecha: escombros de un muro o una puerta derribados. Se cruzan (economy.breach_*).
+# Breach: rubble of a wall or a gate brought down. Units cross it (economy.breach_*).
 [[node]]
-name = "brecha_piedra"
-resource = "piedra"
+name = "stone_breach"
+resource = "stone"
 amount = 1
 size_tiles = 1
 blocks_sight = false
 color = [140, 132, 124]
 
 [[node]]
-name = "brecha_madera"
-resource = "madera"
+name = "wood_breach"
+resource = "wood"
 amount = 1
 size_tiles = 1
 blocks_sight = false

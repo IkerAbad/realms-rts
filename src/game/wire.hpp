@@ -1,9 +1,9 @@
 #pragma once
 
-// Codificación binaria compartida por las repeticiones (M5) y la red (E1): enteros en
-// little-endian explícito, sin depender del orden de bytes de la máquina.
-// Una orden: u32 tick, u8 jugador, u8 tipo, u32 n + n x u32 unidades, i32 x, i32 y,
-// u32 objeto, u8 kind. Un str: u32 longitud + bytes.
+// Binary encoding shared by replays (M5) and the network (E1): integers in
+// explicit little-endian, without depending on the machine's byte order.
+// An order: u32 tick, u8 player, u8 type, u32 n + n x u32 units, i32 x, i32 y,
+// u32 object, u8 kind. A str: u32 length + bytes.
 
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +14,7 @@
 
 #include "sim/units.hpp"
 
-namespace rts::game {
+namespace realms::game {
 
 class ByteWriter {
 public:
@@ -36,7 +36,7 @@ private:
     std::vector<std::uint8_t> out_;
 };
 
-// Lector con límites: cualquier lectura fuera del búfer marca el error y devuelve 0.
+// Reader with bounds: any read outside the buffer marks the error and returns 0.
 class ByteReader {
 public:
     explicit ByteReader(std::span<const std::uint8_t> in) : in_(in) {}
@@ -45,7 +45,7 @@ public:
     std::uint32_t u32() { return static_cast<std::uint32_t>(le(sizeof(std::uint32_t))); }
     std::int32_t i32() { return static_cast<std::int32_t>(u32()); }
     std::uint64_t u64() { return le(sizeof(std::uint64_t)); }
-    // Número de elementos de al menos min_bytes cada uno: no puede superar lo que queda.
+    // Number of elements of at least min_bytes each: it cannot exceed what is left.
     std::size_t count(std::size_t min_bytes);
     std::string str();
     [[nodiscard]] bool ok() const noexcept { return ok_; }
@@ -60,7 +60,7 @@ private:
 };
 
 void write_command(ByteWriter& w, const sim::Command& c);
-// Falso si los bytes no forman una orden válida (truncada o de un tipo desconocido).
+// False if the bytes do not form a valid order (truncated or of an unknown type).
 bool read_command(ByteReader& r, sim::Command& c);
 
-}  // namespace rts::game
+}  // namespace realms::game

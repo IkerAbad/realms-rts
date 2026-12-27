@@ -1,14 +1,14 @@
 #pragma once
 
-// Macros de perfilado. Sin RTS_TRACY se reducen a nada: coste cero en el binario.
+// Profiling macros. Without REALMS_TRACY they reduce to nothing: zero cost in the binary.
 
-#if defined(RTS_TRACY)
+#if defined(REALMS_TRACY)
 #include <tracy/Tracy.hpp>
-#define RTS_PROFILE_ZONE() ZoneScoped
-#define RTS_PROFILE_ZONE_NAMED(name) ZoneScopedN(name)
-#define RTS_PROFILE_FRAME() FrameMark
+#define REALMS_PROFILE_ZONE() ZoneScoped
+#define REALMS_PROFILE_ZONE_NAMED(name) ZoneScopedN(name)
+#define REALMS_PROFILE_FRAME() FrameMark
 #else
-#define RTS_PROFILE_ZONE()
-#define RTS_PROFILE_ZONE_NAMED(name)
-#define RTS_PROFILE_FRAME()
+#define REALMS_PROFILE_ZONE()
+#define REALMS_PROFILE_ZONE_NAMED(name)
+#define REALMS_PROFILE_FRAME()
 #endif

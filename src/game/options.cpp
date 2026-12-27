@@ -4,7 +4,7 @@
 
 #include <toml++/toml.hpp>
 
-namespace rts::game {
+namespace realms::game {
 
 namespace {
 
@@ -27,14 +27,14 @@ std::expected<Options, std::string> parse_options(std::string_view text, const O
     const auto need = [&](std::string_view key) { return base == nullptr && !root.at_path(key); };
 
     if (need("language") || need("fullscreen") || need("width") || need("height") || need("resolutions")) {
-        return fail("faltan 'language', 'fullscreen', 'width', 'height' o 'resolutions'");
+        return fail("'language', 'fullscreen', 'width', 'height' or 'resolutions' is missing");
     }
     o.language = root["language"].value_or(o.language);
     o.fullscreen = root["fullscreen"].value_or(o.fullscreen);
     const auto width = root["width"].value_or(std::int64_t{o.width});
     const auto height = root["height"].value_or(std::int64_t{o.height});
     if (width < kMinSide || height < kMinSide || width > kMaxSide || height > kMaxSide) {
-        return fail(std::format("'width' y 'height' deben estar entre {} y {}", kMinSide, kMaxSide));
+        return fail(std::format("'width' and 'height' must be between {} and {}", kMinSide, kMaxSide));
     }
     o.width = static_cast<std::int32_t>(width);
     o.height = static_cast<std::int32_t>(height);
@@ -43,7 +43,7 @@ std::expected<Options, std::string> parse_options(std::string_view text, const O
         for (const auto& r : *list) {
             const toml::array* wh = r.as_array();
             if (wh == nullptr || wh->size() != 2) {
-                return fail("'resolutions' debe ser una lista de [ancho, alto]");
+                return fail("'resolutions' must be a list of [width, height]");
             }
             o.resolutions.emplace_back(static_cast<std::int32_t>((*wh)[0].value_or(std::int64_t{0})),
                                        static_cast<std::int32_t>((*wh)[1].value_or(std::int64_t{0})));
@@ -53,22 +53,22 @@ std::expected<Options, std::string> parse_options(std::string_view text, const O
                                     std::pair{"volume.effects", &o.effects_percent},
                                     std::pair{"volume.music", &o.music_percent}}) {
         if (need(key)) {
-            return fail(std::format("falta '{}'", key));
+            return fail(std::format("'{}' is missing", key));
         }
         const auto v = root.at_path(key).value_or(std::int64_t{*dest});
         if (v < 0 || v > kMaxPercent) {
-            return fail(std::format("'{}' debe estar entre 0 y {}", key, kMaxPercent));
+            return fail(std::format("'{}' must be between 0 and {}", key, kMaxPercent));
         }
         *dest = static_cast<std::int32_t>(v);
     }
     for (std::size_t i = 0; i < kKeyActionCount; ++i) {
         const std::string path = std::format("keys.{}", kKeyActionIds[i]);
         if (need(path)) {
-            return fail(std::format("falta '{}'", path));
+            return fail(std::format("'{}' is missing", path));
         }
         o.keys[i] = root.at_path(path).value_or(o.keys[i]);
         if (o.keys[i].empty()) {
-            return fail(std::format("'{}' no puede estar vacía", path));
+            return fail(std::format("'{}' cannot be empty", path));
         }
     }
     return o;
@@ -76,8 +76,8 @@ std::expected<Options, std::string> parse_options(std::string_view text, const O
 
 std::string options_toml(const Options& o) {
     std::string out = std::format(
-        "# Opciones del jugador (F5), escritas por el juego. Lo que falte se toma de\n"
-        "# data/opciones.toml.\nlanguage = \"{}\"\nfullscreen = {}\nwidth = {}\nheight = {}\n\n[volume]\n"
+        "# Player options (F5), written by the game. Anything missing is taken from\n"
+        "# data/options.toml.\nlanguage = \"{}\"\nfullscreen = {}\nwidth = {}\nheight = {}\n\n[volume]\n"
         "master = {}\neffects = {}\nmusic = {}\n\n[keys]\n",
         o.language, o.fullscreen ? "true" : "false", o.width, o.height, o.master_percent, o.effects_percent,
         o.music_percent);
@@ -87,4 +87,4 @@ std::string options_toml(const Options& o) {
     return out;
 }
 
-}  // namespace rts::game
+}  // namespace realms::game

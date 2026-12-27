@@ -1,15 +1,15 @@
 #pragma once
 
-// Rejilla de transitabilidad y búsquedas sobre ella. Movimiento en 8 direcciones con
-// coste octil entero (10 recto, 14 diagonal en llano) y sin atajar esquinas: una
-// diagonal solo es válida si las dos casillas ortogonales que roza también son
-// transitables.
+// Passability grid and searches over it. Movement in 8 directions with
+// integer octile cost (10 straight, 14 diagonal on flat ground) and no corner cutting: a
+// diagonal is only valid if the two orthogonal tiles it brushes are also
+// passable.
 //
-// El coste es tiempo: cada casilla pesa lo que se tarda en cruzarla (inverso de su %
-// de velocidad: bosque, colinas, vado, camino). Un paso cuesta el coste base por la
-// media de los pesos de sus dos casillas, así que es simétrico y un Dijkstra desde el
-// destino da el coste hacia él (campos de flujo). La heurística octil usa el peso más
-// bajo del mapa: nunca sobrestima y es consistente.
+// Cost is time: each tile weighs what it takes to cross it (the inverse of its %
+// of speed: forest, hills, ford, road). A step costs the base cost times the
+// average of the weights of its two tiles, so it is symmetric and a Dijkstra from the
+// destination gives the cost towards it (flow fields). The octile heuristic uses the lowest
+// weight on the map: it never overestimates and is consistent.
 
 #include <array>
 #include <cstdint>
@@ -20,12 +20,12 @@
 
 #include "sim/tile_map.hpp"
 
-namespace rts::sim {
+namespace realms::sim {
 
 inline constexpr std::int32_t kStraightCost = 10;
 inline constexpr std::int32_t kDiagonalCost = 14;
 inline constexpr std::int32_t kUnreached = std::numeric_limits<std::int32_t>::max();
-// Peso de una casilla: milésimas del tiempo de cruzar una de llano (100 % de velocidad).
+// Weight of a tile: thousandths of the time to cross a flat one (100 % speed).
 inline constexpr std::int32_t kWeightUnit = 1000;
 inline constexpr std::int32_t kSpeedFull = 100;
 
@@ -33,7 +33,7 @@ inline constexpr std::int32_t kSpeedFull = 100;
     return (kWeightUnit * kSpeedFull + speed_percent / 2) / speed_percent;
 }
 
-// Coste de un paso de coste base (10 o 14) entre dos casillas de pesos wa y wb.
+// Cost of a step of base cost (10 or 14) between two tiles of weights wa and wb.
 [[nodiscard]] constexpr std::int32_t weighted_step(std::int32_t base, std::int32_t wa, std::int32_t wb) noexcept {
     return (base * (wa + wb) + kWeightUnit) / (2 * kWeightUnit);
 }
@@ -44,7 +44,7 @@ struct Direction {
     std::int32_t cost;
 };
 
-// Orden fijo de vecinos: forma parte del determinismo de todas las búsquedas.
+// Fixed order of neighbours: it is part of the determinism of all searches.
 inline constexpr std::array<Direction, 8> kDirections{{
     {1, 0, kStraightCost},
     {0, 1, kStraightCost},
@@ -56,7 +56,7 @@ inline constexpr std::array<Direction, 8> kDirections{{
     {1, -1, kDiagonalCost},
 }};
 
-// Heurística octil admisible y consistente para los costes 10/14.
+// Admissible and consistent octile heuristic for the 10/14 costs.
 [[nodiscard]] constexpr std::int32_t octile_distance(TileCoord a, TileCoord b) noexcept {
     const std::int32_t dx = a.x > b.x ? a.x - b.x : b.x - a.x;
     const std::int32_t dy = a.y > b.y ? a.y - b.y : b.y - a.y;
@@ -65,13 +65,13 @@ inline constexpr std::array<Direction, 8> kDirections{{
     return kStraightCost * hi + (kDiagonalCost - kStraightCost) * lo;
 }
 
-// Transitabilidad = terreno transitable y sin objeto estático encima (edificio, árbol,
-// mina). La capa de bloqueo vive aquí y no en el TileMap: el mapa del terreno no cambia
-// durante la partida y los snapshots lo comparten sin copiarlo.
+// Passability = passable terrain with no static object on it (building, tree,
+// mine). The blocking layer lives here and not in the TileMap: the terrain map does not change
+// during the match and the snapshots share it without copying it.
 class PassGrid {
 public:
-    // passable_by_terrain[id] indica si el terreno id es transitable; speed_percent_by_terrain,
-    // su % de velocidad (vacío: todo pesa como llano).
+    // passable_by_terrain[id] says whether terrain id is passable; speed_percent_by_terrain,
+    // its % of speed (empty: everything weighs like flat ground).
     PassGrid(const TileMap& map, std::span<const std::uint8_t> passable_by_terrain,
              std::span<const std::int32_t> speed_percent_by_terrain = {});
 
@@ -88,30 +88,30 @@ public:
                 static_cast<std::int32_t>(i / static_cast<std::size_t>(width_))};
     }
     [[nodiscard]] bool passable(TileCoord c) const noexcept { return contains(c) && pass_[index(c)] != 0; }
-    // Solo el terreno, sin objetos: dónde se puede colocar algo.
+    // Only the terrain, without objects: where something can be placed.
     [[nodiscard]] bool terrain_passable(TileCoord c) const noexcept {
         return contains(c) && terrain_pass_[index(c)] != 0;
     }
     [[nodiscard]] bool blocked(TileCoord c) const noexcept { return contains(c) && blocked_[index(c)] != 0; }
 
-    // Marca o libera una casilla ocupada por un objeto estático. Las componentes quedan
-    // desfasadas hasta relabel_components(): los cambios de un tick se agrupan.
+    // Marks or frees a tile occupied by a static object. The components are
+    // out of date until relabel_components(): the changes of a tick are grouped.
     void set_blocked(TileCoord c, bool blocked) noexcept;
     void relabel_components() { label_components(); }
 
-    // % de velocidad que manda sobre el del terreno en c (camino); 0 lo quita. La
-    // heurística queda desfasada hasta refresh_heuristic().
+    // % of speed that prevails over the terrain's at c (road); 0 removes it. The
+    // heuristic is out of date until refresh_heuristic().
     void set_speed_override(TileCoord c, std::int32_t speed_percent) noexcept;
     void refresh_heuristic() noexcept;
     [[nodiscard]] std::int32_t weight(TileCoord c) const noexcept { return weight_[index(c)]; }
 
-    // Coste de un paso válido de c en la dirección d.
+    // Cost of a valid step from c in direction d.
     [[nodiscard]] std::int32_t step_cost(TileCoord c, const Direction& d) const noexcept {
         const std::size_t ci = index(c);
         const std::size_t ni = index({c.x + d.dx, c.y + d.dy});
         return weighted_step(d.cost, weight_[ci], weight_[ni]);
     }
-    // Cota inferior consistente del coste de a a b.
+    // Consistent lower bound of the cost from a to b.
     [[nodiscard]] std::int32_t heuristic(TileCoord a, TileCoord b) const noexcept {
         const std::int32_t dx = a.x > b.x ? a.x - b.x : b.x - a.x;
         const std::int32_t dy = a.y > b.y ? a.y - b.y : b.y - a.y;
@@ -120,19 +120,19 @@ public:
         return min_straight_ * hi + (min_diagonal_ - min_straight_) * lo;
     }
 
-    // ¿Se puede ir de c a c + d en un paso? (incluye la regla de no atajar esquinas)
+    // Can one go from c to c + d in one step? (includes the no-corner-cutting rule)
     [[nodiscard]] bool can_step(TileCoord c, const Direction& d) const noexcept;
 
-    // Componente conexa de la casilla (0 = no transitable). Dos casillas son mutuamente
-    // alcanzables si y solo si comparten componente.
+    // Connected component of the tile (0 = not passable). Two tiles are mutually
+    // reachable if and only if they share a component.
     [[nodiscard]] std::uint32_t component(TileCoord c) const noexcept { return passable(c) ? comp_[index(c)] : 0; }
-    // Casillas de una componente (0 si no existe).
+    // Tiles of a component (0 if it does not exist).
     [[nodiscard]] std::uint32_t component_size(std::uint32_t component) const noexcept {
         return component < comp_size_.size() ? comp_size_[component] : 0;
     }
 
-    // Casilla transitable más cercana a target (BFS en anillos) dentro de la componente
-    // pedida. nullopt si no hay ninguna en un radio de max_radius casillas.
+    // Passable tile nearest to target (BFS in rings) within the requested
+    // component. nullopt if there is none within a radius of max_radius tiles.
     [[nodiscard]] std::optional<TileCoord> nearest_in_component(TileCoord target, std::uint32_t component,
                                                                 std::int32_t max_radius) const;
 
@@ -145,15 +145,15 @@ private:
     std::vector<std::uint8_t> blocked_;
     std::vector<std::uint8_t> pass_;  // terrain_pass_ && !blocked_
     std::vector<std::int32_t> terrain_weight_;
-    std::vector<std::int32_t> weight_;  // el del terreno o el del camino que lo cubre
+    std::vector<std::int32_t> weight_;  // that of the terrain or of the road covering it
     std::int32_t min_weight_ = kWeightUnit;
     std::int32_t min_straight_ = kStraightCost;
     std::int32_t min_diagonal_ = kDiagonalCost;
     std::vector<std::uint32_t> comp_;
-    std::vector<std::uint32_t> comp_size_;  // por componente; [0] sin uso
+    std::vector<std::uint32_t> comp_size_;  // per component; [0] unused
 };
 
-// Rectángulo de casillas [x0, x1) x [y0, y1) al que se restringe una búsqueda.
+// Rectangle of tiles [x0, x1) x [y0, y1) a search is restricted to.
 struct SearchRect {
     std::int32_t x0 = 0;
     std::int32_t y0 = 0;
@@ -165,9 +165,9 @@ struct SearchRect {
     }
 };
 
-// Máscara opcional de sectores permitidos dentro del rectángulo (para campos de flujo).
+// Optional mask of allowed sectors within the rectangle (for flow fields).
 struct SectorMask {
-    std::span<const std::uint8_t> allowed;  // un byte por sector, fila a fila
+    std::span<const std::uint8_t> allowed;  // one byte per sector, row by row
     std::int32_t sector_size = 0;
     std::int32_t sectors_w = 0;
 
@@ -180,24 +180,24 @@ struct SectorMask {
     }
 };
 
-// Búsquedas reutilizables sobre la rejilla. Los búferes se reservan una vez (W*H) y se
-// invalidan con un sello de generación, así que cada consulta cuesta O(nodos visitados).
+// Reusable searches over the grid. The buffers are reserved once (W*H) and
+// invalidated with a generation stamp, so each query costs O(visited nodes).
 class GridSearch {
 public:
     explicit GridSearch(std::int32_t width, std::int32_t height);
 
-    // A* de start a goal dentro de rect. Devuelve el coste o nullopt. Si path no es
-    // nulo, recibe las casillas desde la siguiente a start hasta goal incluida.
+    // A* from start to goal within rect. Returns the cost or nullopt. If path is not
+    // null, it receives the tiles from the one after start up to goal included.
     std::optional<std::int32_t> astar(const PassGrid& grid, TileCoord start, TileCoord goal, const SearchRect& rect,
                                       std::vector<TileCoord>* path);
 
-    // Dijkstra desde source dentro de rect (y de la máscara). Los costes quedan
-    // disponibles en cost_at() hasta la siguiente búsqueda.
+    // Dijkstra from source within rect (and the mask). The costs remain
+    // available in cost_at() until the next search.
     void dijkstra(const PassGrid& grid, TileCoord source, const SearchRect& rect, const SectorMask& mask = {});
 
     [[nodiscard]] std::int32_t cost_at(const PassGrid& grid, TileCoord c) const noexcept;
 
-    // Nodos expandidos en total desde la creación: mide el trabajo para el presupuesto.
+    // Total nodes expanded since creation: measures the work for the budget.
     [[nodiscard]] std::int64_t expanded_total() const noexcept { return expanded_total_; }
 
 private:
@@ -221,4 +221,4 @@ private:
     std::int64_t expanded_total_ = 0;
 };
 
-}  // namespace rts::sim
+}  // namespace realms::sim

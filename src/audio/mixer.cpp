@@ -4,7 +4,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace rts::audio {
+namespace realms::audio {
 
 std::int32_t Mixer::add(std::vector<float> samples) {
     sounds_.push_back(std::move(samples));
@@ -15,7 +15,7 @@ void Mixer::play(std::int32_t sound, float volume, float pan) {
     if (sound < 0 || static_cast<std::size_t>(sound) >= sounds_.size() || volume <= 0.0f) {
         return;
     }
-    // Panorama de igual potencia: el volumen total no cambia al moverse.
+    // Equal-power pan: the total volume does not change as it moves.
     const float angle = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * std::numbers::pi_v<float> * 0.25f;
     const Voice v{sound, 0, volume * std::cos(angle), volume * std::sin(angle)};
     if (voices_.size() < max_voices_) {
@@ -48,7 +48,7 @@ void Mixer::set_ambient(std::size_t slot, std::int32_t sound, float volume) {
         sound = -1;
     }
     if (t.sound != sound) {
-        t = {sound, 0, 0.0f, 0.0f};  // otro bucle: entra desde el silencio
+        t = {sound, 0, 0.0f, 0.0f};  // another loop: it comes in from silence
     }
     t.target = std::clamp(volume, 0.0f, 1.0f);
 }
@@ -118,4 +118,4 @@ void Mixer::mix(std::span<float> out) {
     }
 }
 
-}  // namespace rts::audio
+}  // namespace realms::audio

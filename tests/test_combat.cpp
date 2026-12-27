@@ -1,6 +1,6 @@
-// Pruebas del combate (M4): fórmula de daño, muerte simultánea, proyectiles que se
-// esquivan, niveles y héroes con aura, posturas, ataque-movimiento, destrucción de
-// edificios con actualización del pathfinding y determinismo.
+// Combat tests (M4): damage formula, simultaneous death, projectiles that can be
+// dodged, levels and heroes with an aura, stances, attack-move, destruction of
+// buildings with pathfinding update, and determinism.
 
 #include <algorithm>
 #include <array>
@@ -18,27 +18,27 @@
 #include "sim/world.hpp"
 #include "test_helpers.hpp"
 
-using rts::sim::Combatant;
-using rts::sim::Command;
-using rts::sim::CommandType;
-using rts::sim::GridSearch;
-using rts::sim::Health;
-using rts::sim::HpaGraph;
-using rts::sim::Position;
-using rts::sim::TileCoord;
-using rts::sim::World;
-using rts::sim::WorldParams;
-using rts::test::kArcher;
-using rts::test::kCenter;
-using rts::test::kSoldier;
-using rts::test::kVillager;
+using realms::sim::Combatant;
+using realms::sim::Command;
+using realms::sim::CommandType;
+using realms::sim::GridSearch;
+using realms::sim::Health;
+using realms::sim::HpaGraph;
+using realms::sim::Position;
+using realms::sim::TileCoord;
+using realms::sim::World;
+using realms::sim::WorldParams;
+using realms::test::kArcher;
+using realms::test::kCenter;
+using realms::test::kSoldier;
+using realms::test::kVillager;
 
 namespace {
 
 WorldParams open_field() {
-    WorldParams p = rts::test::test_world_params(0, 16);
-    p.map.bands = {{rts::sim::kElevationRange, 1}};
-    p.demo.player = 1;  // dos jugadores (sin unidades de demostración: count = 0)
+    WorldParams p = realms::test::test_world_params(0, 16);
+    p.map.bands = {{realms::sim::kElevationRange, 1}};
+    p.demo.player = 1;  // two players (no demonstration units: count = 0)
     return p;
 }
 
@@ -46,8 +46,8 @@ entt::entity ent(std::uint32_t id) {
     return static_cast<entt::entity>(id);
 }
 
-Command order(CommandType type, rts::sim::PlayerId player, std::vector<std::uint32_t> units,
-              std::uint32_t object = rts::sim::kNoObject) {
+Command order(CommandType type, realms::sim::PlayerId player, std::vector<std::uint32_t> units,
+              std::uint32_t object = realms::sim::kNoObject) {
     Command c;
     c.type = type;
     c.player = player;
@@ -66,62 +66,62 @@ std::int32_t hp(const World& w, std::uint32_t id) {
 
 }  // namespace
 
-TEST_CASE("Combate: la fórmula de daño resta armadura por tipo, suma bonus y nunca baja de 1") {
+TEST_CASE("Combat: the damage formula subtracts armour by type, adds bonus and never goes below 1") {
     World world(open_field());
     const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
     const auto archer = world.spawn_unit(0, kArcher, {100, 104});
     const auto villager = world.spawn_unit(1, kVillager, {110, 100});
     const auto enemy_soldier = world.spawn_unit(1, kSoldier, {110, 104});
-    const auto house = world.spawn_building(1, rts::test::kHouse, {120, 120}, true);
+    const auto house = world.spawn_building(1, realms::test::kHouse, {120, 120}, true);
     REQUIRE(house);
     (void)soldier;
     (void)archer;
     const auto& reg = world.registry();
     const auto& cb = world.combat();
-    // Soldado 5 cuerpo contra soldado con armadura 1: 4.
+    // A soldier with 5 melee against a soldier with armour 1: 4.
     CHECK(cb.damage(kSoldier, 0, 100, reg, ent(enemy_soldier)) == 4);
-    // Contra un aldeano sin armadura: 5.
+    // Against an unarmoured villager: 5.
     CHECK(cb.damage(kSoldier, 0, 100, reg, ent(villager)) == 5);
-    // Arquero 4 proyectil + 1 de bonus contra infantería.
+    // Archer 4 pierce + 1 bonus against infantry.
     CHECK(cb.damage(kArcher, 0, 100, reg, ent(enemy_soldier)) == 5);
-    // Contra la casa (armadura 3/8): 5-3 = 2 cuerpo; 4-8 < 0 -> mínimo 1.
+    // Against the house (armour 3/8): 5-3 = 2 melee; 4-8 < 0 -> minimum 1.
     CHECK(cb.damage(kSoldier, 0, 100, reg, ent(*house)) == 2);
     CHECK(cb.damage(kArcher, 0, 100, reg, ent(*house)) == 1);
     CHECK(cb.damage(kVillager, 0, 100, reg, ent(*house)) == 1);
-    // Porcentaje de ataque (nivel/aura): 5 * 150 % = 7 -> 7 - 1 = 6.
+    // Attack percentage (level/aura): 5 * 150 % = 7 -> 7 - 1 = 6.
     CHECK(cb.damage(kSoldier, 0, 150, reg, ent(enemy_soldier)) == 6);
 }
 
-TEST_CASE("Combate: dos soldados iguales que se atacan mueren en el mismo tick") {
+TEST_CASE("Combat: two equal soldiers attacking each other die in the same tick") {
     World world(open_field());
-    // A 0,55 casillas entre centros: bordes a 0,05 < alcance 0,15.
+    // At 0.55 tiles between centres: edges at 0.05 < reach 0.15.
     const auto a = world.spawn_unit(0, kSoldier, {100, 100});
     const auto b = world.spawn_unit(1, kSoldier, {100, 100});
-    // Mismo centro de casilla: se separan en x; basta con que estén al alcance.
+    // Same tile centre: they separate in x; it is enough that they are within reach.
     world.issue(order(CommandType::Attack, 0, {a}, b));
     world.issue(order(CommandType::Attack, 1, {b}, a));
-    // Golpean en el mismo tick y suben de nivel a la vez: la vida es idéntica en cada
-    // tick y los dos mueren en el mismo, sin que importe cuál se procesa antes.
+    // They strike in the same tick and level up at the same time: health is identical in every
+    // tick and both die in the same one, regardless of which one is processed first.
     std::int32_t ticks = 0;
     while (alive(world, a) && alive(world, b) && ticks < 2000) {
         REQUIRE(hp(world, a) == hp(world, b));
         world.step();
         ++ticks;
     }
-    MESSAGE("duelo resuelto en " << ticks << " ticks");
+    MESSAGE("duel resolved in " << ticks << " ticks");
     CHECK_FALSE(alive(world, a));
     CHECK_FALSE(alive(world, b));
     CHECK(world.combat().last_stats().kills == 2);
 }
 
-TEST_CASE("Combate: un proyectil acierta a un blanco quieto y se esquiva moviéndose") {
+TEST_CASE("Combat: a projectile hits a still target and is dodged by moving") {
     auto shoot = [](bool target_moves) {
         World world(open_field());
         const auto archer = world.spawn_unit(0, kArcher, {100, 100});
         const auto target = world.spawn_unit(1, kSoldier, {100, 104});
         world.issue(order(CommandType::Attack, 0, {archer}, target));
         if (target_moves) {
-            // Cruza en perpendicular a la línea de tiro a 1,2 casillas/s.
+            // It crosses perpendicular to the line of fire at 1.2 tiles/s.
             Command run = order(CommandType::Move, 1, {target});
             run.target = {130, 104};
             world.issue(run);
@@ -129,7 +129,7 @@ TEST_CASE("Combate: un proyectil acierta a un blanco quieto y se esquiva movién
         std::int32_t hit = 0;
         std::int32_t missed = 0;
         std::int32_t fired = 0;
-        // Vuelo de ~4 casillas a 0,35 por tick: cae en el tick 12; la recarga es de 20.
+        // Flight of ~4 tiles at 0.35 per tick: it lands at tick 12; the reload is 20.
         for (int t = 0; t < 15; ++t) {
             world.step();
             fired += world.combat().last_stats().projectiles_fired;
@@ -148,13 +148,13 @@ TEST_CASE("Combate: un proyectil acierta a un blanco quieto y se esquiva movién
     CHECK(moving[2] == 1);
 }
 
-TEST_CASE("Combate: la experiencia sube de nivel, da vida y en el último nivel hace un héroe con aura") {
+TEST_CASE("Combat: experience levels up, gives health and at the last level makes a hero with an aura") {
     World world(open_field());
     const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
     const auto victim = world.spawn_unit(1, kVillager, {100, 100});
     world.issue(order(CommandType::Attack, 0, {soldier}, victim));
-    // Aldeano: 25 de vida. Golpes de 5 (nivel 0 y 1: 5 * 110 % = 5) y, desde el nivel 2
-    // (20 de experiencia), de 6: 5 + 5 + 5 + 5 + 6 = 26 de daño en los ticks 0..80, + 20 por la baja.
+    // Villager: 25 health. Blows of 5 (levels 0 and 1: 5 * 110 % = 5) and, from level 2
+    // (20 experience), of 6: 5 + 5 + 5 + 5 + 6 = 26 damage in ticks 0..80, + 20 for the kill.
     for (int t = 0; t < 81 && alive(world, victim); ++t) {
         world.step();
     }
@@ -163,20 +163,20 @@ TEST_CASE("Combate: la experiencia sube de nivel, da vida y en el último nivel 
     CHECK(c.xp == 46);
     CHECK(c.level == 3);
     CHECK(c.hero_name == 0);
-    // +10 % de 40 por nivel.
+    // +10 % of 40 per level.
     CHECK(world.registry().get<Health>(ent(soldier)).max_hp == 52);
     CHECK(world.combat().attack_percent(c, false) == 130);
     CHECK(world.combat().attack_percent(c, true) == 150);
 
-    // Aura: un aliado de nivel 0 junto al héroe pega un 20 % más (5 -> 6); lejos, no.
-    // Cada aliado comparte casilla con su blanco: al alcance desde el primer tick.
+    // Aura: a level-0 ally next to the hero hits 20 % harder (5 -> 6); far away, it does not.
+    // Each ally shares a tile with its target: within reach from the first tick.
     const auto near_ally = world.spawn_unit(0, kSoldier, {101, 100});
     const auto far_ally = world.spawn_unit(0, kSoldier, {140, 100});
     const auto dummy_near = world.spawn_unit(1, kVillager, {101, 100});
     const auto dummy_far = world.spawn_unit(1, kVillager, {140, 100});
-    // El héroe se queda quieto y sin perseguir, para no tocar a los blancos de prueba.
+    // The hero stays still and does not chase, so as not to touch the test targets.
     Command hold = order(CommandType::SetStance, 0, {soldier});
-    hold.kind = static_cast<std::uint8_t>(rts::sim::Stance::HoldGround);
+    hold.kind = static_cast<std::uint8_t>(realms::sim::Stance::HoldGround);
     world.issue(hold);
     world.issue(order(CommandType::Attack, 0, {near_ally}, dummy_near));
     world.issue(order(CommandType::Attack, 0, {far_ally}, dummy_far));
@@ -185,11 +185,11 @@ TEST_CASE("Combate: la experiencia sube de nivel, da vida y en el último nivel 
     CHECK(hp(world, dummy_far) == 25 - 5);
 }
 
-TEST_CASE("Combate: con mantener posición no persigue; agresiva sí") {
-    auto chases = [](rts::sim::Stance stance) {
+TEST_CASE("Combat: with hold position it does not chase; aggressive does") {
+    auto chases = [](realms::sim::Stance stance) {
         World world(open_field());
         const auto guard = world.spawn_unit(0, kSoldier, {100, 100});
-        world.spawn_unit(1, kVillager, {104, 100});  // a 4 casillas: dentro de la vista (6)
+        world.spawn_unit(1, kVillager, {104, 100});  // 4 tiles away: within sight (6)
         Command st = order(CommandType::SetStance, 0, {guard});
         st.kind = static_cast<std::uint8_t>(stance);
         world.issue(st);
@@ -199,11 +199,11 @@ TEST_CASE("Combate: con mantener posición no persigue; agresiva sí") {
         const Position& p = world.registry().get<Position>(ent(guard));
         return p.x.floor_to_int() != 100;
     };
-    CHECK(chases(rts::sim::Stance::Aggressive));
-    CHECK_FALSE(chases(rts::sim::Stance::HoldGround));
+    CHECK(chases(realms::sim::Stance::Aggressive));
+    CHECK_FALSE(chases(realms::sim::Stance::HoldGround));
 }
 
-TEST_CASE("Combate: ataque-movimiento pelea por el camino y sigue hasta el destino") {
+TEST_CASE("Combat: attack-move fights on the way and carries on to the destination") {
     World world(open_field());
     std::vector<std::uint32_t> army;
     for (int i = 0; i < 6; ++i) {
@@ -228,14 +228,14 @@ TEST_CASE("Combate: ataque-movimiento pelea por el camino y sigue hasta el desti
         const Position& p = world.registry().get<Position>(ent(e));
         near_dest += (p.x.floor_to_int() >= 95) ? 1 : 0;
     }
-    MESSAGE("unidades cerca del destino: " << near_dest << " de 6");
+    MESSAGE("units near the destination: " << near_dest << " of 6");
     CHECK(near_dest == 6);
 }
 
-TEST_CASE("Combate: un edificio destruido libera sus casillas y el grafo coincide con uno nuevo") {
+TEST_CASE("Combat: a destroyed building frees its tiles and the graph matches a new one") {
     WorldParams p = open_field();
     World world(p);
-    const auto house = world.spawn_building(1, rts::test::kHouse, {110, 110}, true);
+    const auto house = world.spawn_building(1, realms::test::kHouse, {110, 110}, true);
     REQUIRE(house);
     std::vector<std::uint32_t> army;
     for (int i = 0; i < 8; ++i) {
@@ -244,7 +244,7 @@ TEST_CASE("Combate: un edificio destruido libera sus casillas y el grafo coincid
     world.issue(order(CommandType::Attack, 0, army, *house));
     world.step();
     REQUIRE_FALSE(world.movement().grid().passable({110, 110}));
-    // 500 de vida, 2 por golpe cada 20 ticks y 8 soldados (los que llegan): < 1000 ticks.
+    // 500 health, 2 per blow every 20 ticks and 8 soldiers (those who arrive): < 1000 ticks.
     for (int t = 0; t < 1500 && alive(world, *house); ++t) {
         world.step();
     }
@@ -256,7 +256,7 @@ TEST_CASE("Combate: un edificio destruido libera sus casillas y el grafo coincid
     CHECK(world.movement().hpa().same_graph(HpaGraph(world.movement().grid(), p.movement.hpa, search)));
 }
 
-TEST_CASE("Combate: dos batallas iguales coinciden tick a tick") {
+TEST_CASE("Combat: two equal battles match tick by tick") {
     auto make = []() {
         auto w = std::make_unique<World>(open_field());
         std::vector<std::uint32_t> a;
@@ -282,11 +282,11 @@ TEST_CASE("Combate: dos batallas iguales coinciden tick a tick") {
         kills += w1->combat().last_stats().kills;
         REQUIRE(w1->state_hash() == w2->state_hash());
     }
-    MESSAGE("bajas en 600 ticks: " << kills);
+    MESSAGE("casualties in 600 ticks: " << kills);
     CHECK(kills > 10);
 }
 
-TEST_CASE("Regresión: hash de una batalla de 30 contra 30 tras 600 ticks") {
+TEST_CASE("Regression: hash of a 30 against 30 battle after 600 ticks") {
     World world(open_field());
     std::vector<std::uint32_t> a;
     std::vector<std::uint32_t> b;
@@ -304,13 +304,13 @@ TEST_CASE("Regresión: hash de una batalla de 30 contra 30 tras 600 ticks") {
         world.step();
     }
     constexpr std::uint64_t kExpectedHash = 0x3b28efa245fb5b83ULL;
-    INFO(std::format("hash obtenido: 0x{:016x}", world.state_hash()));
+    INFO(std::format("hash obtained: 0x{:016x}", world.state_hash()));
     CHECK(world.state_hash() == kExpectedHash);
 }
 
-TEST_CASE("Combate: al alcance del blanco la unidad se detiene, aunque viniera en ataque-movimiento") {
+TEST_CASE("Combat: within reach of the target the unit stops, even if it came in attack-move") {
     World world(open_field());
-    const auto house = world.spawn_building(1, rts::test::kHouse, {102, 99}, true);
+    const auto house = world.spawn_building(1, realms::test::kHouse, {102, 99}, true);
     REQUIRE(house.has_value());
     const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
     Command c = order(CommandType::AttackMove, 0, {soldier});
@@ -321,19 +321,19 @@ TEST_CASE("Combate: al alcance del blanco la unidad se detiene, aunque viniera e
         world.step();
         max_x = std::max(max_x, world.registry().get<Position>(ent(soldier)).x.floor_to_int());
     }
-    // Se queda junto a la casa golpeándola en vez de seguir andando hacia su destino.
+    // It stays next to the house striking it instead of walking on to its destination.
     CHECK(max_x <= 104);
-    // 5 - 3 de armadura = 2 por golpe, uno cada 20 ticks: unos 20 golpes en 400 ticks.
+    // 5 - 3 armour = 2 per blow, one every 20 ticks: about 20 blows in 400 ticks.
     CHECK(world.registry().get<Health>(ent(*house)).hp <= 500 - 2 * 17);
 }
 
-TEST_CASE("Combate: un ataque-movimiento sin camino a su destino termina en vez de quedar pendiente") {
+TEST_CASE("Combat: an attack-move with no path to its destination ends instead of staying pending") {
     World world(open_field());
     const auto soldier = world.spawn_unit(0, kSoldier, {100, 100});
-    // Un bolsillo de 2x2 casillas cerrado por casas: nada fuera es alcanzable.
+    // A 2x2-tile pocket closed off by houses: nothing outside is reachable.
     for (const TileCoord o : {TileCoord{98, 98}, TileCoord{100, 98}, TileCoord{102, 98}, TileCoord{98, 100},
                               TileCoord{102, 100}, TileCoord{98, 102}, TileCoord{100, 102}, TileCoord{102, 102}}) {
-        REQUIRE(world.spawn_building(1, rts::test::kHouse, o, true).has_value());
+        REQUIRE(world.spawn_building(1, realms::test::kHouse, o, true).has_value());
     }
     world.step();
     Command c = order(CommandType::AttackMove, 0, {soldier});
@@ -344,14 +344,14 @@ TEST_CASE("Combate: un ataque-movimiento sin camino a su destino termina en vez 
     CHECK_FALSE(world.registry().get<Combatant>(ent(soldier)).attack_move);
 }
 
-TEST_CASE("Combate: el daño de un golpe no desborda con ataques y niveles extremos") {
-    rts::sim::CombatStats a;
+TEST_CASE("Combat: the damage of a blow does not overflow with extreme attacks and levels") {
+    realms::sim::CombatStats a;
     a.attack_melee = 1'000'000;
     a.attack_pierce = 1'000'000;
-    // 64 niveles a +1000 % y aura: más de 650 veces el ataque base.
-    CHECK(rts::sim::hit_damage(a, 65'100, 0, 0, 0) == 1'000'000);
-    CHECK(rts::sim::hit_damage(a, 100, 0, 0, 0) == 1'000'000);
-    rts::sim::CombatStats weak;
+    // 64 levels at +1000 % and aura: more than 650 times the base attack.
+    CHECK(realms::sim::hit_damage(a, 65'100, 0, 0, 0) == 1'000'000);
+    CHECK(realms::sim::hit_damage(a, 100, 0, 0, 0) == 1'000'000);
+    realms::sim::CombatStats weak;
     weak.attack_melee = 1;
-    CHECK(rts::sim::hit_damage(weak, 100, 50, 0, 0) == 1);  // el mínimo se mantiene
+    CHECK(realms::sim::hit_damage(weak, 100, 50, 0, 0) == 1);  // the minimum holds
 }

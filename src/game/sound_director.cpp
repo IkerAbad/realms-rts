@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <unordered_map>
 
-namespace rts::game {
+namespace realms::game {
 
 namespace {
 constexpr float kPercentF = 100.0f;
@@ -28,7 +28,7 @@ void SoundDirector::cue(std::int32_t recipe, float volume, float pan, double now
         return;
     }
     const auto r = static_cast<std::size_t>(recipe);
-    // El mismo sonido no se repite antes de su espera: cien espadas no suenan cien veces.
+    // The same sound is not repeated before its wait: a hundred swords do not sound a hundred times.
     if (now_ms - last_played_[r] < spec_->recipes[r].cooldown_ms) {
         return;
     }
@@ -37,7 +37,7 @@ void SoundDirector::cue(std::int32_t recipe, float volume, float pan, double now
 }
 
 void SoundDirector::cue_at(std::int32_t recipe, render::Vec2 at, render::Vec2 screen, double now_ms) {
-    // Dentro de la pantalla, a plena voz; fuera, cada vez más bajo hasta el margen.
+    // Inside the screen, at full voice; outside, quieter and quieter up to the margin.
     const float out_x = std::max({0.0f, -at.x, at.x - screen.x});
     const float out_y = std::max({0.0f, -at.y, at.y - screen.y});
     const float beyond = std::max(out_x, out_y);
@@ -63,7 +63,7 @@ std::int32_t SoundDirector::hit_sound(const sim::SnapshotHit& h) const {
     if (c.projectile_speed.raw() != 0) {
         return e.ranged_hit;
     }
-    // Filo contra filo, o golpe sordo, según el arma del dibujo (F1).
+    // Edge against edge, or a dull blow, according to the drawn weapon (F1).
     if (h.attacker_type < data_->art.units.size()) {
         const render::Weapon w = data_->art.units[h.attacker_type].weapon;
         if (w == render::Weapon::Sword || w == render::Weapon::Axe) {
@@ -88,8 +88,8 @@ void SoundDirector::on_tick(const sim::Snapshot& prev, const sim::Snapshot& curr
             cue_at(e.shot, *at, screen, now_ms);
         }
     }
-    // Bajas: lo que estaba y ya no está (sin contar a quien entra en una torre, que
-    // sigue en el snapshot marcado como guarnecido).
+    // Casualties: what was there and is no longer (not counting whoever enters a tower, who
+    // stays in the snapshot marked as garrisoned).
     if (!curr.hits.empty() || prev.entities.size() != curr.entities.size()) {
         std::unordered_map<std::uint32_t, bool> alive;
         alive.reserve(curr.entities.size());
@@ -104,7 +104,7 @@ void SoundDirector::on_tick(const sim::Snapshot& prev, const sim::Snapshot& curr
             }
         }
     }
-    // Derrumbes y obras terminadas.
+    // Collapses and finished construction.
     std::unordered_map<std::uint32_t, const sim::SnapshotObject*> now_objects;
     now_objects.reserve(curr.objects.size());
     for (const sim::SnapshotObject& o : curr.objects) {
@@ -122,7 +122,7 @@ void SoundDirector::on_tick(const sim::Snapshot& prev, const sim::Snapshot& curr
                 cue_at(e.collapse, *at, screen, now_ms);
             }
         } else if (!o.complete && it->second->complete && o.owner == me) {
-            cue(e.built, 1.0f, 0.0f, now_ms);  // propio: se oye esté donde esté
+            cue(e.built, 1.0f, 0.0f, now_ms);  // own: heard wherever it is
         }
     }
 }
@@ -140,6 +140,7 @@ void SoundDirector::on_alert(AlertKind kind, double now_ms) {
             break;
         case AlertKind::Hunger:
         case AlertKind::NoFood:
+        case AlertKind::Sickness:
         case AlertKind::Count:
             break;
     }
@@ -161,7 +162,7 @@ void SoundDirector::on_fires(const std::vector<render::Vec2>& burning, render::V
     if (recipe < 0 || now_ms - last_played_[static_cast<std::size_t>(recipe)] < spec_->config.fire_interval_ms) {
         return;
     }
-    // El más cercano al centro de la pantalla.
+    // The one nearest to the centre of the screen.
     const render::Vec2 mid = screen * 0.5f;
     const auto nearest = std::ranges::min_element(burning, {}, [&](render::Vec2 p) {
         const render::Vec2 d = p - mid;
@@ -178,7 +179,7 @@ std::vector<audio::SoundCue> SoundDirector::take() {
 
 void SoundDirector::on_view(const AmbientView& view, double now_ms) {
     const audio::AmbientSounds& a = spec_->ambient;
-    // Parte de lo que se ve que es agua o bosque; con *_full_percent ya es el máximo.
+    // Share of what is in view that is water or forest; with *_full_percent it is already the maximum.
     const auto share = [&](std::int32_t n, std::int32_t full_percent) {
         if (view.tiles <= 0) {
             return 0.0f;
@@ -186,7 +187,7 @@ void SoundDirector::on_view(const AmbientView& view, double now_ms) {
         const float part = static_cast<float>(n) * kPercentF / static_cast<float>(view.tiles);
         return std::min(1.0f, part / static_cast<float>(std::max(full_percent, 1)));
     };
-    // Luz: 1 de día, 0 de noche cerrada (la vista nocturna marca el fondo de la escala).
+    // Light: 1 by day, 0 at dead of night (night sight marks the bottom of the scale).
     const std::int32_t night = data_->engine.world.vision.night_sight_percent;
     const float day = night >= static_cast<std::int32_t>(kPercentF)
                           ? 1.0f
@@ -200,7 +201,7 @@ void SoundDirector::on_view(const AmbientView& view, double now_ms) {
     target[static_cast<std::size_t>(audio::AmbientSlot::Birds)] =
         static_cast<float>(a.birds_percent) / kPercentF * share(view.forest, a.forest_full_percent) * day;
     target[static_cast<std::size_t>(audio::AmbientSlot::Night)] = static_cast<float>(a.night_percent) / kPercentF * (1.0f - day);
-    // Se acerca al objetivo en fade_ms: mover la cámara no da saltos de volumen.
+    // It approaches the target over fade_ms: moving the camera gives no jumps in volume.
     float k = 1.0f;
     if (a.fade_ms > 0 && last_view_ms_ >= 0.0) {
         k = std::clamp(static_cast<float>(now_ms - last_view_ms_) / static_cast<float>(a.fade_ms), 0.0f, 1.0f);
@@ -215,4 +216,4 @@ std::int32_t SoundDirector::music(double now_ms) const noexcept {
     return now_ms - last_combat_ms_ < spec_->config.battle_hold_ms ? spec_->battle_music : spec_->peace_music;
 }
 
-}  // namespace rts::game
+}  // namespace realms::game
