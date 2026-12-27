@@ -93,7 +93,7 @@ TEST_CASE("Normal AI: fire concentrated on the armed enemy that falls soonest") 
     // soldier in 10 (40 / (5 - 1)).
     const auto soldier = world.spawn_unit(kRival, kSoldier, {102, 100});
     const auto archer = world.spawn_unit(kRival, kArcher, {104, 101});
-    const auto villager = world.spawn_unit(kRival, kVillager, {101, 102});  // desarmado: no es prioridad
+    const auto villager = world.spawn_unit(kRival, kVillager, {101, 102});  // unarmed: not a priority
     Command c;
     c.player = kAi;
     c.type = CommandType::AttackMove;

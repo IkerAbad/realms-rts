@@ -132,4 +132,4 @@ realms_set_warnings(realms)
 add_custom_command(TARGET realms POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${PROJECT_SOURCE_DIR}/data $<TARGET_FILE_DIR:realms>/data
-    COMMENT "Copiando data/ junto al ejecutable")
+    COMMENT "Copying data/ next to the executable")

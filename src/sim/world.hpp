@@ -81,7 +81,7 @@ struct SetupParams {
 struct ScenarioPlacement {
     enum class Kind : std::uint8_t { Unit, Building, Node };
     Kind kind = Kind::Unit;
-    std::uint8_t type = 0;  // UnitTypeId, BuildingTypeId o NodeTypeId
+    std::uint8_t type = 0;  // UnitTypeId, BuildingTypeId or NodeTypeId
     PlayerId owner = 0;     // units and buildings
     TileCoord at;           // tile of the unit, or origin of the building or resource
     Stock store{};          // camps (F4): their supply store at the start
@@ -189,7 +189,7 @@ enum class ObjectKind : std::uint8_t { Building, Resource };
 struct SnapshotObject {
     std::uint32_t id = 0;
     ObjectKind kind = ObjectKind::Resource;
-    std::uint8_t type = 0;  // BuildingTypeId o NodeTypeId
+    std::uint8_t type = 0;  // BuildingTypeId or NodeTypeId
     PlayerId owner = 0;     // buildings only
     TileCoord origin;
     std::int32_t size = 1;

@@ -201,7 +201,7 @@ TEST_CASE("Movement: an unreachable destination is replaced by the nearest reach
 TEST_CASE("Movement: the budget spreads the searches across ticks and Stop stops") {
     WorldParams p = test_world_params(40, 64);
     p.movement.path_node_budget_per_tick = 300;  // ~1 search per tick
-    p.movement.flow_field_min_group = 1000;      // obliga a A* individual
+    p.movement.flow_field_min_group = 1000;      // forces individual A*
     World world(p);
     const auto ids = all_unit_ids(world);
     world.issue(move_order(0, ids, {200, 60}));
@@ -324,6 +324,6 @@ TEST_CASE("Movement: two groups crossing head-on on a one-tile bridge both get t
         world.step();
         REQUIRE(all_on_passable_tiles(world));
     }
-    MESSAGE("cruzaron ", crossed(), " of 12 in ", t, " ticks");
+    MESSAGE("crossed ", crossed(), " of 12 in ", t, " ticks");
     CHECK(crossed() == 12);
 }

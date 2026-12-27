@@ -137,7 +137,7 @@ TEST_CASE("Scenario: clear errors in the file") {
         return realms::game::parse_scenario_doc(t, d);
     };
     CHECK(broken("players = 2", "players = 9").error().find("players") != std::string::npos);
-    CHECK(broken("type = \"town_centre\"", "type = \"castillo\"").error().find("castillo") != std::string::npos);
+    CHECK(broken("type = \"town_centre\"", "type = \"castle\"").error().find("castle") != std::string::npos);
     CHECK(broken("width = 256", "width = 255").error().find("tiles") != std::string::npos);
     // A letter that is not a terrain.
     std::string bad_letter = good;
@@ -234,9 +234,9 @@ terrain = "ford"
     p.scenario = doc->params;
     p.ai_players.clear();
     const realms::sim::World world(p);
-    const auto casa = std::ranges::find(d.buildings.types, std::string("house"), &realms::game::BuildingInfo::name);
-    REQUIRE(casa != d.buildings.types.end());
-    const auto type = static_cast<realms::sim::BuildingTypeId>(casa - d.buildings.types.begin());
+    const auto house = std::ranges::find(d.buildings.types, std::string("house"), &realms::game::BuildingInfo::name);
+    REQUIRE(house != d.buildings.types.end());
+    const auto type = static_cast<realms::sim::BuildingTypeId>(house - d.buildings.types.begin());
     CHECK(world.can_place(type, {3, 5}));
     CHECK_FALSE(world.can_place(type, {9, 5}));   // it stands on the ford
     CHECK_FALSE(world.can_place(type, {11, 5}));  // too

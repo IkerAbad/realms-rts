@@ -98,7 +98,7 @@ private:
 
 int main(int argc, char** argv) {
     std::string data_dir = "data";
-    std::string out = "hoja.pam";
+    std::string out = "sheet.pam";
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string_view arg = argv[i];
         if (arg == "--data") {

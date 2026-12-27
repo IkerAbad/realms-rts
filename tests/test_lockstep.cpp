@@ -349,8 +349,8 @@ TEST_CASE("Network: in the lobby, the host starts when they want and the setting
     CHECK(host->state() == LockstepState::Lobby);
     CHECK(guest->state() == LockstepState::Lobby);
     // Chat in the lobby, in both directions.
-    guest->send_chat("hola");
-    host->send_chat("buenas");
+    guest->send_chat("hello");
+    host->send_chat("hi there");
     host->start("seed = 7\n", 2);
     for (int i = 0; i < 10'000 && guest->state() == LockstepState::Lobby; ++i) {
         host->poll(1);
@@ -369,9 +369,9 @@ TEST_CASE("Network: in the lobby, the host starts when they want and the setting
         REQUIRE(s->chat().size() == 2);
         CHECK(s->chat()[0].text != s->chat()[1].text);
     }
-    CHECK(host->chat()[0].text == "buenas");  // one's own, at once
+    CHECK(host->chat()[0].text == "hi there");  // one's own, at once
     CHECK(host->chat()[1].player == 1);
-    CHECK(host->chat()[1].text == "hola");
+    CHECK(host->chat()[1].text == "hello");
 }
 
 TEST_CASE("Network: the chat is cut at the maximum without splitting a character") {

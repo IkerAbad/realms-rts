@@ -409,7 +409,7 @@ struct AudioSystem {
 // Chat log and the line to type in (lobby and networked match).
 void draw_chat(LockstepSession& net, const GameData& data, std::string& input) {
     const float input_h = ImGui::GetFrameHeightWithSpacing();
-    ImGui::BeginChild("lineas", {0.0f, -input_h});
+    ImGui::BeginChild("lines", {0.0f, -input_h});
     for (const ChatLine& line : net.chat()) {
         const auto& c = line.player < data.engine.seat_colors.size() ? data.engine.seat_colors[line.player]
                                                                        : std::array<std::uint8_t, 3>{kOpaque, kOpaque,
@@ -1609,7 +1609,7 @@ private:
         if (!show_help_) {
             ImGui::SetNextWindowPos({display.x - kPanelMarginPx, display.y - kPanelMarginPx}, ImGuiCond_Always,
                                     {1.0f, 1.0f});
-            ImGui::Begin("AyudaOculta", nullptr,
+            ImGui::Begin("HiddenHelp", nullptr,
                          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoInputs);
             ImGui::TextDisabled("%s", TF("{}: help · {}: debug", key_label(KeyAction::Help), key_label(KeyAction::Debug)).c_str());
@@ -2128,7 +2128,7 @@ private:
     void draw_stats_table() const {
         const auto mins = curr_.tick / static_cast<sim::Tick>(sim::kTicksPerSecond * 60);
         ImGui::Text(T("Duration: %u min"), mins);
-        if (!ImGui::BeginTable("estadisticas", 7, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit)) {
+        if (!ImGui::BeginTable("statistics", 7, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit)) {
             return;
         }
         for (const char* h : {TK("Player"), TK("Gathered"), TK("Trained"), TK("Lost"), TK("Killed"),
@@ -3063,7 +3063,7 @@ std::optional<LaunchOptions> parse_arguments(int argc, char** argv) {
         } else if (has_extension(arg, kSaveExtensions)) {
             options.load = argv[i];  // dragging a saved game onto the executable
         } else {
-            spdlog::error("Argumento no reconocido: '{}'", arg);
+            spdlog::error("Unrecognised argument: '{}'", arg);
             print_usage();
             return std::nullopt;
         }
@@ -3460,7 +3460,7 @@ MenuChoice run_menu(Display& d, const GameData& base, MatchSettings& settings, N
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-        ImGui::InputText("##direccion", net.address.data(), net.address.size());
+        ImGui::InputText("##address", net.address.data(), net.address.size());
         ImGui::SameLine();
         if (ImGui::Button(T("Join"))) {
             choice.kind = MenuChoice::Kind::Join;
@@ -3888,7 +3888,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
         std::optional<ChapterPick> pick;
         bool back = false;
         constexpr float kListShare = 0.28f;
-        ImGui::BeginChild("capitulos", {ImGui::GetContentRegionAvail().x * kListShare, 0.0f}, ImGuiChildFlags_Borders);
+        ImGui::BeginChild("chapters", {ImGui::GetContentRegionAvail().x * kListShare, 0.0f}, ImGuiChildFlags_Borders);
         ImGui::TextWrapped("%s", c.intro.get().c_str());
         ImGui::Separator();
         for (std::size_t i = 0; i < c.chapters.size(); ++i) {
@@ -3907,7 +3907,7 @@ std::optional<ChapterPick> run_campaign_menu(Display& d, const GameData& base, c
         }
         ImGui::EndChild();
         ImGui::SameLine();
-        ImGui::BeginChild("detalle", {0.0f, 0.0f}, ImGuiChildFlags_Borders);
+        ImGui::BeginChild("detail", {0.0f, 0.0f}, ImGuiChildFlags_Borders);
         const CampaignChapter& ch = c.chapters[selected];
         constexpr float kTitleScale = 1.5f;
         ImGui::SetWindowFontScale(kTitleScale);

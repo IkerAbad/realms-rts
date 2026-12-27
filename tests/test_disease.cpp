@@ -110,7 +110,7 @@ TEST_CASE("Disease: a stopped camp of 30 falls sick, and not before 3 minutes") 
     CHECK(fell_sick(world, kSickAfter) == 0);  // nobody before the lowest threshold
     CHECK(exposed_now(world) == 30);           // but they are all being exposed
     const std::int32_t later = fell_sick(world, 3000);
-    MESSAGE("enfermaron ", later, " out of 30 between minute 3 and 5.5");
+    MESSAGE("fell sick: ", later, " out of 30 between minute 3 and 5.5");
     CHECK(later >= 15);
 }
 

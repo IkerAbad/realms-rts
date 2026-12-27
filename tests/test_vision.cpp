@@ -118,7 +118,7 @@ TEST_CASE("Vision: trees let a couple of forest tiles be seen and hide whoever i
     v.update(f.registry, 0, true);
     CHECK(v.visible(0, {12, 20}));
     CHECK(v.visible(0, {14, 20}));        // 2 tiles of forest ahead
-    CHECK_FALSE(v.visible(0, {15, 20}));  // 3: ya no
+    CHECK_FALSE(v.visible(0, {15, 20}));  // 3: no longer
     // An enemy unit among trees 4 tiles away is not seen; at 2, it is.
     const auto far = f.unit(1, {14, 20});
     const auto close = f.unit(1, {12, 20});

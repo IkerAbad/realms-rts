@@ -86,8 +86,8 @@ void beats_idle_rival(std::uint8_t profile) {
         waves_seen = world.ai().players()[0].waves_sent;
     }
     const Census c = census(world, 1);
-    MESSAGE("AI at 11 min: " << c.workers << " villagers, " << c.army << " soldados, " << c.houses << " houses, "
-                                 << c.barracks << " cuarteles, " << c.farms << " farms, " << waves_seen << " oleadas");
+    MESSAGE("AI at 11 min: " << c.workers << " villagers, " << c.army << " soldiers, " << c.houses << " houses, "
+                                 << c.barracks << " barracks, " << c.farms << " farms, " << waves_seen << " waves");
     CHECK(c.workers >= 12);
     CHECK(c.houses >= 1);
     CHECK(c.barracks >= 1);

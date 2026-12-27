@@ -313,7 +313,7 @@ TEST_CASE("Ambience: a loop lasts what it says and closes without a jump") {
     // A sustained 437.5 Hz sine does not fit a whole number of times in 1 s: without the
     // crossfade, the seam would give a click.
     SoundRecipe r;
-    r.name = "zumbido";
+    r.name = "buzz";
     r.loop_ms = 1000;
     Layer l;
     l.wave = Wave::Sine;
@@ -333,7 +333,7 @@ TEST_CASE("Ambience: a loop lasts what it says and closes without a jump") {
 
 TEST_CASE("Ambience: hits that go past the end play at the start; the ripple reaches silence") {
     SoundRecipe r;
-    r.name = "gota";
+    r.name = "drop";
     r.loop_ms = 1000;
     Layer l;
     l.wave = Wave::Sine;
@@ -350,7 +350,7 @@ TEST_CASE("Ambience: hits that go past the end play at the start; the ripple rea
     CHECK(rms(a, kRate / 2, kRate / 2 + kRate / 10) < 1e-6);  // in the middle, nothing
 
     SoundRecipe w;
-    w.name = "rafagas";
+    w.name = "gusts";
     w.loop_ms = 2000;
     Layer n;
     n.wave = Wave::Noise;

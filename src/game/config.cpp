@@ -790,7 +790,7 @@ void read_named_art(Reader& root, std::string_view array, std::string_view sourc
             return;
         }
         if (seen[*idx]) {
-            r.fail(std::format("'{}' = \"{}\": repetido", r.full("name"), name));
+            r.fail(std::format("'{}' = \"{}\": repeated", r.full("name"), name));
             return;
         }
         seen[*idx] = true;

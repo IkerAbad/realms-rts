@@ -979,9 +979,9 @@ count = 2
     CHECK(sc->orders[2].count == 2);
     CHECK_FALSE(parse_scenario(replaced(ok, "tick = 9", "tick = 2"), c.get()).has_value());
     CHECK_FALSE(parse_scenario(replaced(ok, "[10, 20]", "[10]"), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "\"gather\"", "\"volar\""), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "\"gold\"", "\"plata\""), c.get()).has_value());
-    CHECK_FALSE(parse_scenario(replaced(ok, "unit = \"peasant\"", "unit = \"grifo\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "\"gather\"", "\"fly\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "\"gold\"", "\"silver\""), c.get()).has_value());
+    CHECK_FALSE(parse_scenario(replaced(ok, "unit = \"peasant\"", "unit = \"imp\""), c.get()).has_value());
 }
 
 TEST_CASE("Economy: costs, stores and production are read from the catalogues") {
@@ -1001,9 +1001,9 @@ TEST_CASE("Economy: costs, stores and production are read from the catalogues") 
     // Typos: unknown resource in a cost, non-existent produced unit, a
     // villager that cannot carry anything.
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "food = 60", "comdia = 60")).has_value());
-    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "[\"peasant\"]", "[\"grifo\"]"), c.unit_catalog).has_value());
+    CHECK_FALSE(parse_building_catalog(replaced(kBuildings, "[\"peasant\"]", "[\"imp\"]"), c.unit_catalog).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "carry_capacity = 10", "carry_capacity = 0")).has_value());
-    CHECK_FALSE(parse_node_catalog(replaced(kNodes, "\"wood\"", "\"plata\"")).has_value());
+    CHECK_FALSE(parse_node_catalog(replaced(kNodes, "\"wood\"", "\"silver\"")).has_value());
     // Combat: unknown class, bonus against a non-existent class, odd attack key.
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "class = \"infantry\"", "class = \"dragon\"")).has_value());
     CHECK_FALSE(parse_unit_catalog(replaced(kUnits, "bonus = { building = 2 }", "bonus = { ship = 2 }")).has_value());
@@ -1077,7 +1077,7 @@ TEST_CASE("Configuration: players, economy and setup") {
         CHECK_FALSE(parse_engine(replaced(kEngine, "stone = 70", "stone = 0")).has_value());
     }
     SUBCASE("unknown starting building") {
-        const auto bad = parse_engine(replaced(kEngine, "start_building = \"fort\"", "start_building = \"castillo\""));
+        const auto bad = parse_engine(replaced(kEngine, "start_building = \"fort\"", "start_building = \"castle\""));
         REQUIRE_FALSE(bad.has_value());
         CHECK(bad.error().find("setup.start_building") != std::string::npos);
     }
@@ -1125,7 +1125,7 @@ TEST_CASE("Configuration: the match settings from the menu travel as one more da
     const auto again = realms::game::with_match_settings(*d, s);
     REQUIRE(again.has_value());
     CHECK(std::ranges::count(again->files, realms::game::kMatchSettingsFile, &realms::game::DataFile::path) == 1);
-    s.rival = "inexistente";
+    s.rival = "nonexistent";
     CHECK_FALSE(realms::game::with_match_settings(*base, s).has_value());
 }
 

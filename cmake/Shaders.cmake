@@ -73,7 +73,7 @@ function(realms_add_shaders target)
         COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${generated}" "-DNAMESPACE=${ARG_NAMESPACE}" "-DENTRIES=${entries_arg}"
                 -P "${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake"
         DEPENDS ${blobs} "${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake"
-        COMMENT "Empaquetando shaders en ${target}"
+        COMMENT "Packing shaders into ${target}"
         VERBATIM)
     target_sources(${target} PRIVATE "${generated}")
 endfunction()

@@ -514,7 +514,7 @@ void paint_head(Painter& p, const UnitArt& art, Vec2 head) {
     const Color metal = rgb(art.metal);
     switch (art.helmet) {
         case Helmet::None:
-            p.circle(head + Vec2{-0.8f, -1.6f}, 2.6f, shade(rgb(art.garment), 0.55f));  // pelo
+            p.circle(head + Vec2{-0.8f, -1.6f}, 2.6f, shade(rgb(art.garment), 0.55f));  // hair
             p.circle(head + Vec2{0.6f, 0.2f}, kHeadR * 0.8f, skin);
             break;
         case Helmet::Hood:
@@ -623,7 +623,7 @@ void paint_beast(Painter& p, const UnitArt& art, Pose pose, bool pack, bool capa
     // Neck and head.
     p.capsule(at + Vec2{5.5f, body_y - 1.0f}, at + Vec2{8.5f, body_y - 7.0f * h}, 2.0f, hide);
     p.capsule(at + Vec2{8.5f, body_y - 7.0f * h}, at + Vec2{11.5f, body_y - 4.5f * h}, 1.5f, hide);
-    p.circle(at + Vec2{8.0f, body_y - 8.5f * h}, 0.8f, dark);  // oreja
+    p.circle(at + Vec2{8.0f, body_y - 8.5f * h}, 0.8f, dark);  // ear
     leg(-4.0f, gait * kLegSwing, hide);
     leg(6.5f, -gait * kLegSwing, hide);
     if (caparison) {

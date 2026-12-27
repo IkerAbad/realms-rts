@@ -70,7 +70,7 @@ TEST_CASE("Art: a name that does not exist, a repeated one or a missing one are 
     CHECK(unknown.error().find("dragon") != std::string::npos);
     const auto repeated = replaced("name = \"levy\"", "name = \"villager\"");
     REQUIRE_FALSE(repeated.has_value());
-    CHECK(repeated.error().find("repetido") != std::string::npos);
+    CHECK(repeated.error().find("repeated") != std::string::npos);
     const auto bad_value = replaced("figure = \"person\"", "figure = \"robot\"");
     REQUIRE_FALSE(bad_value.has_value());
     CHECK(bad_value.error().find("robot") != std::string::npos);
