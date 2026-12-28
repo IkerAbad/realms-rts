@@ -101,7 +101,7 @@ struct ObjectivesView {
 // for square two-player maps; otherwise, it returns the scenario as it is.
 [[nodiscard]] ScenarioDoc mirrored_scenario(const ScenarioDoc& doc, const GameData& data);
 
-// --- Ediciones -------------------------------------------------------------------
+// --- Edits -----------------------------------------------------------------------
 
 // Terrain in a diamond of radius radius around center.
 void paint_terrain(sim::ScenarioParams& s, sim::TileCoord center, std::int32_t radius, sim::TerrainId terrain);

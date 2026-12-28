@@ -352,7 +352,7 @@ bool CombatSystem::is_enemy_target(const entt::registry& registry, entt::entity 
 std::size_t CombatSystem::priority_of(TargetClass k) const noexcept {
     const auto& order = params_.target_priority;
     const auto it = std::ranges::find(order, k);
-    return order.empty() ? 0 : static_cast<std::size_t>(it - order.begin());  // no listada: al final
+    return order.empty() ? 0 : static_cast<std::size_t>(it - order.begin());  // not listed: at the end
 }
 
 entt::entity CombatSystem::acquire(const entt::registry& registry, std::size_t i, Fixed sight) const {

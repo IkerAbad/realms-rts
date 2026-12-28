@@ -250,21 +250,21 @@ TEST_CASE("Medicine: light wounds heal on their own when calm; serious ones do n
     World world(mw.params);
     world.set_stock(0, stock(1000, 0, 0, 0));
     const auto light = world.spawn_unit(0, kSoldier, {100, 100});
-    const auto grave = world.spawn_unit(0, kSoldier, {100, 104});
+    const auto serious = world.spawn_unit(0, kSoldier, {100, 104});
     world.set_hp(light, 30);  // 75 %: light
-    world.set_hp(grave, 20);  // 50 %: grave
+    world.set_hp(serious, 20);  // 50 %: serious
     run(world, 400);
     CHECK(hp(world, light) == 40);
-    CHECK(hp(world, grave) == 20);
+    CHECK(hp(world, serious) == 20);
     // Aid: it raises it to 70 % (28) and, now light, it heals on its own.
     const auto aid = *world.spawn_building(0, mw.aid, {104, 103}, true);
-    world.issue(order(CommandType::Treat, 0, {grave}, aid));
-    for (std::int32_t t = 0; t < 3000 && !world.registry().all_of<realms::sim::Reorganizing>(ent(grave)); ++t) {
+    world.issue(order(CommandType::Treat, 0, {serious}, aid));
+    for (std::int32_t t = 0; t < 3000 && !world.registry().all_of<realms::sim::Reorganizing>(ent(serious)); ++t) {
         world.step();
     }
-    CHECK(hp(world, grave) == 28);
+    CHECK(hp(world, serious) == 28);
     run(world, 400);
-    CHECK(hp(world, grave) == 40);
+    CHECK(hp(world, serious) == 40);
 }
 
 namespace {

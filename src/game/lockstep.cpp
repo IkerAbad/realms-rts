@@ -274,7 +274,7 @@ void LockstepSession::handle_host_frame(Peer& from, std::vector<std::uint8_t> fr
         if (!reason.empty()) {
             from.conn.send(reject_frame(reason));
             from.conn.pump();
-            from.conn.close("rechazado: " + reason);
+            from.conn.close("rejected: " + reason);
             return;
         }
         from.welcomed = true;

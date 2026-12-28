@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
         }
     }
     for (const auto& m : spec.music) {
-        if (!write_wav(out_dir / ("musica_" + m.name + ".wav"), realms::audio::compose(m, spec.config.sample_rate),
+        if (!write_wav(out_dir / ("music_" + m.name + ".wav"), realms::audio::compose(m, spec.config.sample_rate),
                        spec.config.sample_rate)) {
             return 1;
         }

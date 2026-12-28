@@ -332,13 +332,13 @@ unit = "*"
     CHECK(status(0) == ObjectiveStatus::Pending);  // a house out of two
 
     // A house under construction does not count; finished, it does.
-    const auto casa = d.buildings.find("house");
-    REQUIRE(casa.has_value());
+    const auto house = d.buildings.find("house");
+    REQUIRE(house.has_value());
     Command place;
     place.type = CommandType::Place;
     place.player = 0;
     place.units = units_of(world, 0);
-    place.kind = static_cast<std::uint8_t>(*casa);
+    place.kind = static_cast<std::uint8_t>(*house);
     place.target = {12, 12};
     world.issue(place);
     for (int t = 0; t < 100; ++t) {
@@ -468,12 +468,12 @@ kind = "survive"
 seconds = 90
 )");
     const auto& d = game_data();
-    const auto agua = d.terrain.find("water");
-    REQUIRE(agua);
+    const auto water = d.terrain.find("water");
+    REQUIRE(water);
     const auto at = [&](std::int32_t x, std::int32_t y) { return static_cast<std::size_t>(y * 40 + x); };
-    CHECK(doc.params.terrain[at(5, 5)] == *agua);
-    CHECK(doc.params.terrain[at(30, 6)] == *agua);
-    CHECK(doc.params.terrain[at(5, 8)] != *agua);
+    CHECK(doc.params.terrain[at(5, 5)] == *water);
+    CHECK(doc.params.terrain[at(30, 6)] == *water);
+    CHECK(doc.params.terrain[at(5, 8)] != *water);
     CHECK(doc.params.elevation[at(20, 20)] == 4);
     CHECK(doc.params.elevation[at(20, 24)] == 2);
     const auto units = std::ranges::count(doc.params.placements, realms::sim::ScenarioPlacement::Kind::Unit,
@@ -882,7 +882,7 @@ TEST_CASE("Campaign: Calatrava is taken with rams, a supplied camp and an assaul
         world.step();
     }
     const auto w = world.objectives().winner();
-    MESSAGE("calatrava: ganador ", w ? static_cast<int>(*w) : -1, " at tick ", world.tick());
+    MESSAGE("calatrava: winner ", w ? static_cast<int>(*w) : -1, " at tick ", world.tick());
     CHECK(breached);
     REQUIRE(w);
     CHECK(*w == 0);
@@ -963,7 +963,7 @@ TEST_CASE("Tutorial: the easy AI, as an apprentice, fulfils every step and wins"
     for (std::size_t i = 0; i < done_at.size(); ++i) {
         MESSAGE("step ", i + 1, " (", doc->objective_texts[i].get(), "): ", done_at[i] / 20, " s");
     }
-    MESSAGE("tutorial: ganador ", world.objectives().winner() ? static_cast<int>(*world.objectives().winner()) : -1,
+    MESSAGE("tutorial: winner ", world.objectives().winner() ? static_cast<int>(*world.objectives().winner()) : -1,
             " at minute ", world.tick() / 1200);
     REQUIRE(world.objectives().winner());
     CHECK(*world.objectives().winner() == 0);

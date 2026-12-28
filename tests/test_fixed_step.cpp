@@ -48,7 +48,7 @@ TEST_CASE("Fixed step: alpha is the fraction of the next tick") {
 
 TEST_CASE("Fixed step: a long stall does not cause the spiral of death") {
     FixedStepClock clock(kConfig);
-    const auto plan = clock.advance(1'010 * kMs);  // 20 ticks debidos + 10 ms
+    const auto plan = clock.advance(1'010 * kMs);  // 20 ticks due + 10 ms
     CHECK(plan.ticks == 5);
     CHECK(plan.dropped_ticks == 15);
     CHECK(clock.accumulated_ns() == 10 * kMs);

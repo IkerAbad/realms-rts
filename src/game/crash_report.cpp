@@ -37,7 +37,7 @@ constexpr std::string_view kCompiler = "unknown";
 #endif
 
 #ifdef NDEBUG
-constexpr std::string_view kBuild = "optimizada";
+constexpr std::string_view kBuild = "optimised";
 #else
 constexpr std::string_view kBuild = "debug";
 #endif

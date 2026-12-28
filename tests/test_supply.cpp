@@ -162,7 +162,7 @@ TEST_CASE("Supply: the ranged unit uses ammunition, without it does not shoot an
     const std::int32_t after_volley = world.registry().get<Health>(ent(dummy)).hp;
     CHECK(after_volley < world.registry().get<Health>(ent(dummy)).max_hp);
     run(world, 200);
-    CHECK(world.registry().get<Health>(ent(dummy)).hp == after_volley);  // ya no dispara
+    CHECK(world.registry().get<Health>(ent(dummy)).hp == after_volley);  // it no longer shoots
     // With wood, next to the centre, it replenishes kBundle at a time.
     world.set_stock(0, stock(1000, 1, 0, 0));
     run(world, 2);
@@ -466,7 +466,7 @@ TEST_CASE("Foraging: in the forest, free but much more slowly") {
 }
 
 TEST_CASE("Foraging: on the march or disabled, there is no foraging") {
-    SUBCASE("desactivado") {
+    SUBCASE("turned off") {
         WorldParams p = foraging_world();
         p.supply.forage = false;
         World w(p);

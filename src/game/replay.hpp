@@ -129,7 +129,7 @@ private:
 
 struct VerifyResult {
     bool ok = false;
-    sim::Tick ticks = 0;                 // ticks simulados
+    sim::Tick ticks = 0;                 // ticks simulated
     std::size_t checkpoints = 0;         // checkpoints compared
     std::optional<sim::Tick> diverged_at;  // first tick with a different hash
     std::uint64_t expected_hash = 0;

@@ -110,7 +110,7 @@ std::int32_t HpaGraph::rebuild(const PassGrid& grid, std::span<const std::uint8_
         }
     }
 
-    // 3. Compactar a CSR.
+    // 3. Compact into CSR.
     edge_begin_.assign(nodes_.size() + 1, 0);
     edge_to_.clear();
     edge_cost_.clear();
